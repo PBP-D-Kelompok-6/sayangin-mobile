@@ -34,6 +34,7 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _api.addToCart(widget.productId);
+      if (!mounted) return;
       messenger.showSnackBar(SnackBar(
         content: const Text('Masuk keranjang.'),
         action: SnackBarAction(

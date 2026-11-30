@@ -49,7 +49,7 @@ class _OrdersPageState extends State<OrdersPage> {
                 contentPadding: EdgeInsets.zero,
                 leading: ClipRRect(
                   borderRadius: BorderRadius.circular(8),
-                  child: ProductPhoto(order.items.first.photo, size: 56),
+                  child: ProductPhoto(order.items.firstOrNull?.photo ?? '', size: 56),
                 ),
                 title: Text('${order.code} · ${order.statusLabel}'),
                 subtitle: Text('${order.items.length} barang dari @${order.seller} · ${_date.format(order.createdAt)}'),

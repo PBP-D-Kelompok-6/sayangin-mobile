@@ -28,6 +28,7 @@ class _CartPageState extends State<CartPage> {
   Future<void> _remove(Product product) async {
     try {
       final cart = await _api.removeFromCart(product.id);
+      if (!mounted) return;
       setState(() => _cart = Future.value(cart));
     } on MarketplaceApiException catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));

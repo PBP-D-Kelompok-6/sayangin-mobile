@@ -5,14 +5,8 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
+import '../config.dart';
 import 'models.dart';
-
-// Alamat situs Django; bisa diganti saat run, mis.
-// flutter run --dart-define=BASE_URL=http://10.0.2.2:8000
-const String baseUrl = String.fromEnvironment(
-  'BASE_URL',
-  defaultValue: 'https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id',
-);
 
 // Error dari API, mis. belum login (403) atau barang sudah terjual (404)
 class MarketplaceApiException implements Exception {
@@ -53,7 +47,18 @@ class MarketplaceApi {
       Uri.parse('$baseUrl/marketplace/api/keranjang/$productId/'),
       headers: request.headers,
     );
-    return Cart.fromJson(_check(jsonDecode(utf8.decode(response.bodyBytes))));
+    final dynamic json;
+    try {
+      json = jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      // mis. error 500 berupa halaman HTML, bukan JSON
+      throw MarketplaceApiException('Terjadi kesalahan (${response.statusCode}).');
+    }
+    _check(json);
+    if (response.statusCode >= 400) {
+      throw MarketplaceApiException('Terjadi kesalahan (${response.statusCode}).');
+    }
+    return Cart.fromJson(json);
   }
 
   Future<List<Order>> orders() async {
