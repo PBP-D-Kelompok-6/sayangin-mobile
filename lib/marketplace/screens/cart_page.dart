@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../marketplace_api.dart';
 import '../models.dart';
 import '../widgets.dart';
+import 'checkout_page.dart';
 
 class CartPage extends StatefulWidget {
   const CartPage({super.key});
@@ -81,8 +82,23 @@ class _CartPageState extends State<CartPage> {
                   padding: const EdgeInsets.all(16),
                   child: Row(
                     children: [
-                      Expanded(child: Text('${cart.count} barang')),
-                      Text('Subtotal ${cart.subtotalLabel}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text('${cart.count} barang'),
+                            Text('Subtotal ${cart.subtotalLabel}', style: const TextStyle(fontWeight: FontWeight.w700)),
+                          ],
+                        ),
+                      ),
+                      FilledButton(
+                        onPressed: () async {
+                          await Navigator.push(context, MaterialPageRoute(builder: (_) => const CheckoutPage()));
+                          if (mounted) setState(() => _cart = _api.cart()); // keranjang kosong setelah bayar
+                        },
+                        child: const Text('Checkout'),
+                      ),
                     ],
                   ),
                 ),

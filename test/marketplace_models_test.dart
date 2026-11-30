@@ -52,4 +52,30 @@ void main() {
     expect(order.steps.single.done, isTrue);
     expect(order.items.single.name, 'Blazer wol abu');
   });
+
+  test('Checkout.fromJson: alamat, kurir per penjual, metode bayar', () {
+    final product = {
+      'id': 1, 'name': 'Blazer wol abu', 'price': 185000, 'price_label': 'Rp185.000', 'category': 'atasan',
+      'category_label': 'Atasan', 'condition_label': 'Bekas, terawat', 'city': 'Jakarta', 'seller': 'nadia',
+      'photo': 'http://x/blazer.jpg',
+    };
+    final checkout = Checkout.fromJson({
+      'address': {'address_id': 3, 'label_display': 'Rumah', 'recipient': 'Ira', 'phone': '0812',
+                  'address': 'Jl. Margonda 1', 'city': 'Depok'},
+      'addresses': [],
+      'groups': [
+        {'seller_id': 7, 'seller': 'nadia', 'items': [product],
+         'couriers': [{'value': 'reguler', 'label': 'Reguler · 2–4 hari', 'cost': 15000}]},
+      ],
+      'payments': [{'value': 'transfer', 'label': 'Transfer bank'}],
+      'subtotal': 185000,
+    });
+    expect(checkout.address!.id, 3);
+    expect(checkout.groups.single.sellerId, 7);
+    expect(checkout.groups.single.couriers.single.cost, 15000);
+    expect(checkout.payments.single.value, 'transfer');
+
+    expect(Checkout.fromJson({'address': null, 'addresses': [], 'groups': [], 'payments': [], 'subtotal': 0}).address,
+        isNull);
+  });
 }

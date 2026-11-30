@@ -23,9 +23,25 @@ class MarketplaceApi {
 
   MarketplaceApi(this.request);
 
-  // q = kata kunci, category = "" untuk semua kategori (filter sama dengan web)
-  Future<Catalog> catalog({String q = '', String category = ''}) async {
-    final query = Uri(queryParameters: {'q': q, 'kategori': category}).query;
+  // Filter sama dengan web; nilai kosong = tanpa filter. kondisi & ukuran boleh lebih dari satu.
+  Future<Catalog> catalog({
+    String q = '',
+    String category = '',
+    Set<String> conditions = const {},
+    Set<String> sizes = const {},
+    String min = '',
+    String max = '',
+    String sort = 'terbaru',
+  }) async {
+    final query = Uri(queryParameters: {
+      'q': q,
+      'kategori': category,
+      'kondisi': conditions.toList(),
+      'ukuran': sizes.toList(),
+      'min': min,
+      'maks': max,
+      'urut': sort,
+    }).query;
     return Catalog.fromJson(_check(await request.get('$baseUrl/marketplace/api/katalog/?$query')));
   }
 
@@ -59,6 +75,24 @@ class MarketplaceApi {
       throw MarketplaceApiException('Terjadi kesalahan (${response.statusCode}).');
     }
     return Cart.fromJson(json);
+  }
+
+  // Pilihan checkout: alamat, kurir + ongkir per penjual, metode bayar.
+  // Untuk alamat baru, kirim city supaya ongkir dihitung ke kota tujuan.
+  Future<Checkout> checkout({int? addressId, String city = ''}) async {
+    final query = addressId != null
+        ? '?address_id=$addressId'
+        : city.isNotEmpty
+            ? '?${Uri(queryParameters: {'city': city}).query}'
+            : '';
+    return Checkout.fromJson(_check(await request.get('$baseUrl/marketplace/api/checkout/$query')));
+  }
+
+  // data: address_id (atau recipient, phone, address, city), courier_<id penjual>, payment
+  // Mengembalikan id pesanan yang dibuat (satu per penjual)
+  Future<List<int>> pay(Map<String, String> data) async {
+    final json = _check(await request.post('$baseUrl/marketplace/api/checkout/', data));
+    return [for (final id in json['orders']) id as int];
   }
 
   Future<List<Order>> orders() async {

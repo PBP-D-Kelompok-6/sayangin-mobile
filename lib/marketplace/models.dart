@@ -56,10 +56,12 @@ class Choice {
 class Catalog {
   final List<Product> products;
   final List<Choice> categories;
+  final List<Choice> conditions;
 
   Catalog.fromJson(Map<String, dynamic> json)
       : products = [for (final p in json['results']) Product.fromJson(p)],
-        categories = [for (final c in json['categories']) Choice.fromJson(c)];
+        categories = [for (final c in json['categories']) Choice.fromJson(c)],
+        conditions = [for (final c in json['conditions'] ?? []) Choice.fromJson(c)];
 }
 
 // Keranjang dikelompokkan per penjual, karena satu pesanan = satu penjual
@@ -147,4 +149,63 @@ class Order {
         city = json['city'] ?? '',
         trackingNumber = json['tracking_number'] ?? '',
         steps = [for (final s in json['steps'] ?? []) OrderStep.fromJson(s)];
+}
+
+// ---------- Checkout (/api/checkout/) ----------
+
+class CheckoutAddress {
+  final int? id; // null = belum tersimpan di profil
+  final String labelDisplay;
+  final String recipient;
+  final String phone;
+  final String address;
+  final String city;
+
+  CheckoutAddress.fromJson(Map<String, dynamic> json)
+      : id = json['address_id'],
+        labelDisplay = json['label_display'] ?? '',
+        recipient = json['recipient'] ?? '',
+        phone = json['phone'] ?? '',
+        address = json['address'] ?? '',
+        city = json['city'] ?? '';
+}
+
+class CourierOption {
+  final String value;
+  final String label;
+  final int cost;
+
+  CourierOption.fromJson(Map<String, dynamic> json)
+      : value = json['value'],
+        label = json['label'],
+        cost = json['cost'];
+}
+
+// Satu penjual = satu pesanan, jadi kurir dipilih per penjual
+class CheckoutGroup {
+  final int sellerId;
+  final String seller;
+  final List<Product> items;
+  final List<CourierOption> couriers;
+
+  CheckoutGroup.fromJson(Map<String, dynamic> json)
+      : sellerId = json['seller_id'],
+        seller = json['seller'],
+        items = [for (final p in json['items']) Product.fromJson(p)],
+        couriers = [for (final c in json['couriers']) CourierOption.fromJson(c)];
+}
+
+class Checkout {
+  final CheckoutAddress? address;
+  final List<CheckoutAddress> addresses;
+  final List<CheckoutGroup> groups;
+  final List<Choice> payments;
+  final int subtotal;
+
+  Checkout.fromJson(Map<String, dynamic> json)
+      : address = json['address'] == null ? null : CheckoutAddress.fromJson(json['address']),
+        addresses = [for (final a in json['addresses']) CheckoutAddress.fromJson(a)],
+        groups = [for (final g in json['groups']) CheckoutGroup.fromJson(g)],
+        payments = [for (final p in json['payments']) Choice.fromJson(p)],
+        subtotal = json['subtotal'];
 }
