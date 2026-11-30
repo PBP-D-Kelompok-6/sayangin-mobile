@@ -12,7 +12,10 @@ import 'challenge_list_page.dart';
 import 'leaderboard_page.dart';
 
 class ImpactDashboardPage extends StatefulWidget {
-  const ImpactDashboardPage({super.key});
+  /// Callback dari aplikasi utama untuk membuka halaman login saat modul digabung.
+  final VoidCallback? onLoginRequested;
+
+  const ImpactDashboardPage({super.key, this.onLoginRequested});
 
   @override
   State<ImpactDashboardPage> createState() => _ImpactDashboardPageState();
@@ -49,14 +52,25 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             // tamu & akun lembaga tidak punya dashboard; arahkan ke papan peringkat publik (sama seperti web)
+            final isGuest = !context.read<CookieRequest>().loggedIn;
             return ErrorView(
-              error: context.read<CookieRequest>().loggedIn
-                  ? snapshot.error!
-                  : 'Masuk dengan akun personal untuk melihat dampakmu.',
+              error: isGuest
+                  ? 'Masuk dengan akun personal untuk melihat dampakmu.'
+                  : snapshot.error!,
               onRetry: _reload,
-              action: TextButton(
-                onPressed: () => _open(const LeaderboardPage()),
-                child: const Text('Lihat papan peringkat'),
+              action: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (isGuest && widget.onLoginRequested != null)
+                    FilledButton(
+                      onPressed: widget.onLoginRequested,
+                      child: const Text('Masuk'),
+                    ),
+                  TextButton(
+                    onPressed: () => _open(const LeaderboardPage()),
+                    child: const Text('Lihat papan peringkat'),
+                  ),
+                ],
               ),
             );
           }
