@@ -31,23 +31,31 @@ class ImpactApi {
   ImpactApi(this.request);
 
   Future<Dashboard> dashboard(String period) async {
-    final json = await request.get('$baseUrl/dampak/api/dashboard/?periode=$period');
-    _throwIfError(json);
+    final json = await _getJson('$baseUrl/dampak/api/dashboard/?periode=$period');
     return Dashboard.fromJson(json);
   }
 
   // tamu boleh membuka; nama pengguna lain disamarkan oleh server
   Future<Leaderboard> leaderboard(String period) async {
-    final json = await request.get('$baseUrl/dampak/api/peringkat/?periode=$period');
-    _throwIfError(json);
+    final json = await _getJson('$baseUrl/dampak/api/peringkat/?periode=$period');
     return Leaderboard.fromJson(json);
   }
 
   // jenis & status: "" = semua (sama dengan filter di web)
   Future<List<Challenge>> challenges({String kind = '', String status = ''}) async {
-    final json = await request.get('$baseUrl/dampak/api/tantangan/?jenis=$kind&status=$status');
-    _throwIfError(json);
+    final json = await _getJson('$baseUrl/dampak/api/tantangan/?jenis=$kind&status=$status');
     return [for (final row in json) Challenge.fromJson(row)];
+  }
+
+  Future<dynamic> _getJson(String url) async {
+    try {
+      final json = await request.get(url);
+      _throwIfError(json);
+      return json;
+    } on FormatException {
+      // Misalnya server mengalihkan sesi yang kedaluwarsa ke halaman HTML login.
+      throw ImpactApiException('Respons server bukan JSON. Periksa koneksi dan sesi login, lalu coba lagi.');
+    }
   }
 
   Future<Challenge> createChallenge(Map<String, dynamic> data) async {
@@ -70,7 +78,12 @@ class ImpactApi {
       ..headers['Content-Type'] = 'application/json; charset=UTF-8';
     if (data != null) req.body = jsonEncode(data);
     final response = await http.Response.fromStream(await req.send());
-    final json = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
+    dynamic json;
+    try {
+      json = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
+    } on FormatException {
+      throw ImpactApiException('Respons server bukan JSON. Periksa koneksi dan sesi login, lalu coba lagi.');
+    }
     if (response.statusCode >= 400) {
       if (json is Map<String, dynamic> && !json.containsKey('detail')) {
         throw ImpactApiException('Periksa kembali isian tantangan.', json);

@@ -62,10 +62,11 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _api.deleteChallenge(challenge.id);
+      if (!mounted) return;
       messenger.showSnackBar(const SnackBar(content: Text('Tantangan dihapus.')));
       _reload();
     } catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text('Gagal menghapus: $e')));
+      if (mounted) messenger.showSnackBar(SnackBar(content: Text('Gagal menghapus: $e')));
     }
   }
 
