@@ -1,26 +1,475 @@
-// Widget kecil yang dipakai bersama oleh halaman-halaman Modul Dampak
+// Komponen dan token visual bersama Modul Dampak.
+// Warna, bentuk tombol pil, dan gaya editorial mengikuti tokens.css & Figma (05 · Dampak Sosial).
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import 'models.dart';
 
-// Warna mengikuti static/css/tokens.css di web, supaya tampilan web & aplikasi selaras
 class ImpactColors {
-  static const ink = Color(0xFF1A1210); // teks utama, tombol gelap
+  static const ink = Color(0xFF1A1210);
   static const inkSoft = Color(0xFF4A3F3B);
   static const inkMuted = Color(0xFF6E625E);
-  static const maroon = Color(0xFF6B1420); // aksen
-  static const night = Color(0xFF120B09); // kartu gelap
-  static const paper = Color(0xFFFAFAF8); // latar halaman
+  static const maroon = Color(0xFF6B1420);
+  static const maroonGlow = Color(0xFF7A1E2A);
+  static const maroonSoft = Color(0xFFF3C9CF);
+  static const night = Color(0xFF120B09);
+  static const paper = Color(0xFFFAFAF8);
+  static const white = Color(0xFFFFFFFF);
+  static const grey50 = Color(0xFFF6F5F3);
   static const grey100 = Color(0xFFF1F1EF);
+  static const grey150 = Color(0xFFEFEDEB);
+  static const grey200 = Color(0xFFD9D5D2);
   static const border = Color(0x1F1A1210);
+  static const borderStrong = Color(0x401A1210);
+  static const inputBorder = Color(0x2E1A1210);
+
+  static const silverGradient = LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    stops: [0.0, 0.3, 0.62, 0.85, 1.0],
+    colors: [
+      Color(0xFFFFFFFF),
+      Color(0xFFF3F4F5),
+      Color(0xFFE4E6E8),
+      Color(0xFFD9DBDE),
+      Color(0xFFEEEFF1),
+    ],
+  );
 }
 
 final _dateFormat = DateFormat('d MMM yyyy');
+final _shortDateFormat = DateFormat('d MMM');
 
 String formatDate(DateTime date) => _dateFormat.format(date);
 
-// Pilihan periode "Bulan ini" / "Semua"; dipakai dashboard & peringkat
+String formatDateRange(DateTime start, DateTime end) {
+  if (start.year == end.year) {
+    return '${_shortDateFormat.format(start)} – ${_dateFormat.format(end)}';
+  }
+  return '${_dateFormat.format(start)} – ${_dateFormat.format(end)}';
+}
+
+TextStyle impactSerif({
+  double fontSize = 24,
+  FontWeight fontWeight = FontWeight.w400,
+  FontStyle fontStyle = FontStyle.normal,
+  Color color = ImpactColors.ink,
+  double height = 1.12,
+}) {
+  return TextStyle(
+    fontFamily: 'serif',
+    fontFamilyFallback: const ['Georgia', 'Times New Roman'],
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    fontStyle: fontStyle,
+    color: color,
+    height: height,
+  );
+}
+
+TextStyle impactMono({
+  double fontSize = 12,
+  FontWeight fontWeight = FontWeight.w500,
+  Color color = ImpactColors.inkMuted,
+  double letterSpacing = 0.2,
+}) {
+  return TextStyle(
+    fontFamily: 'monospace',
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    color: color,
+    letterSpacing: letterSpacing,
+  );
+}
+
+class ImpactEyebrow extends StatelessWidget {
+  final String text;
+  final Color color;
+
+  const ImpactEyebrow(this.text, {super.key, this.color = ImpactColors.inkMuted});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      style: TextStyle(
+        fontFamily: 'monospace',
+        fontSize: 11,
+        fontWeight: FontWeight.w600,
+        letterSpacing: 1.4,
+        color: color,
+      ),
+    );
+  }
+}
+
+/// Judul editorial dengan bagian akhir miring berwarna maroon (seperti "Dampak kecil, nyata.").
+class ImpactHeading extends StatelessWidget {
+  final String leading;
+  final String emphasis;
+  final String trailing;
+  final double fontSize;
+  final Color color;
+  final Color emphasisColor;
+
+  const ImpactHeading({
+    super.key,
+    required this.leading,
+    this.emphasis = '',
+    this.trailing = '',
+    this.fontSize = 28,
+    this.color = ImpactColors.ink,
+    this.emphasisColor = ImpactColors.maroon,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        style: impactSerif(fontSize: fontSize, color: color),
+        children: [
+          TextSpan(text: leading),
+          if (emphasis.isNotEmpty)
+            TextSpan(
+              text: emphasis,
+              style: TextStyle(fontStyle: FontStyle.italic, color: emphasisColor),
+            ),
+          if (trailing.isNotEmpty) TextSpan(text: trailing),
+        ],
+      ),
+    );
+  }
+}
+
+class ImpactBreadcrumb extends StatelessWidget {
+  final String parent;
+  final String current;
+  final VoidCallback? onParentTap;
+
+  const ImpactBreadcrumb({
+    super.key,
+    required this.parent,
+    required this.current,
+    this.onParentTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      crossAxisAlignment: WrapCrossAlignment.center,
+      spacing: 6,
+      children: [
+        GestureDetector(
+          onTap: onParentTap ?? () => Navigator.maybePop(context),
+          child: Text(
+            parent,
+            style: const TextStyle(
+              fontSize: 13,
+              color: ImpactColors.inkMuted,
+              decoration: TextDecoration.underline,
+              decorationColor: ImpactColors.inkMuted,
+            ),
+          ),
+        ),
+        const Text('/', style: TextStyle(fontSize: 13, color: ImpactColors.inkMuted)),
+        Text(current, style: const TextStyle(fontSize: 13, color: ImpactColors.ink)),
+      ],
+    );
+  }
+}
+
+class ImpactAvatar extends StatelessWidget {
+  final double size;
+
+  const ImpactAvatar({super.key, this.size = 34});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: SweepGradient(
+          colors: [
+            Color(0xFF3A221C),
+            Color(0xFFD8C6BF),
+            Color(0xFF7A1E2A),
+            Color(0xFFF4ECE8),
+            Color(0xFF4E2E26),
+            Color(0xFFB7A39B),
+            Color(0xFF3A221C),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+PreferredSizeWidget buildImpactAppBar(
+  BuildContext context, {
+  required String title,
+  bool showAvatar = true,
+}) {
+  return AppBar(
+    backgroundColor: ImpactColors.paper,
+    surfaceTintColor: Colors.transparent,
+    elevation: 0,
+    scrolledUnderElevation: 0,
+    titleSpacing: 16,
+    shape: const Border(bottom: BorderSide(color: ImpactColors.border)),
+    title: Text(title, style: impactSerif(fontSize: 26)),
+    actions: [
+      if (showAvatar)
+        const Padding(
+          padding: EdgeInsets.only(right: 16),
+          child: ImpactAvatar(),
+        ),
+    ],
+  );
+}
+
+class ImpactCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color color;
+  final Gradient? gradient;
+  final BorderSide? borderSide;
+  final double radius;
+
+  const ImpactCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(16),
+    this.color = ImpactColors.white,
+    this.gradient,
+    this.borderSide,
+    this.radius = 14,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: padding,
+      decoration: BoxDecoration(
+        color: gradient == null ? color : null,
+        gradient: gradient,
+        borderRadius: BorderRadius.circular(radius),
+        border: Border.fromBorderSide(
+          borderSide ?? const BorderSide(color: ImpactColors.border),
+        ),
+      ),
+      child: child,
+    );
+  }
+}
+
+class ImpactDashedCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final double radius;
+  final Color color;
+  final Color strokeColor;
+
+  const ImpactDashedCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(14),
+    this.radius = 12,
+    this.color = ImpactColors.white,
+    this.strokeColor = ImpactColors.borderStrong,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      painter: _DashedBorderPainter(radius: radius, color: strokeColor),
+      child: Container(
+        padding: padding,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(radius),
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+class _DashedBorderPainter extends CustomPainter {
+  final double radius;
+  final Color color;
+
+  const _DashedBorderPainter({required this.radius, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..strokeWidth = 1.1
+      ..style = PaintingStyle.stroke;
+
+    final path = Path()
+      ..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)));
+
+    const dashWidth = 5.0;
+    const dashSpace = 4.0;
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final next = (distance + dashWidth).clamp(0.0, metric.length).toDouble();
+        canvas.drawPath(metric.extractPath(distance, next), paint);
+        distance += dashWidth + dashSpace;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.radius != radius || oldDelegate.color != color;
+}
+
+class ImpactProgressBar extends StatelessWidget {
+  final double value;
+  final Color color;
+  final Color backgroundColor;
+
+  const ImpactProgressBar({
+    super.key,
+    required this.value,
+    this.color = ImpactColors.maroon,
+    this.backgroundColor = ImpactColors.grey100,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(999),
+      child: LinearProgressIndicator(
+        value: value.clamp(0.0, 1.0),
+        minHeight: 6,
+        color: color,
+        backgroundColor: backgroundColor,
+      ),
+    );
+  }
+}
+
+class StatusPill extends StatelessWidget {
+  final String text;
+  final bool active;
+
+  const StatusPill(this.text, {super.key, this.active = true});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: active ? ImpactColors.ink : ImpactColors.grey100,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+          color: active ? ImpactColors.white : ImpactColors.inkSoft,
+        ),
+      ),
+    );
+  }
+}
+
+class SilverPillButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool expand;
+  final bool loading;
+  final double height;
+
+  const SilverPillButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.expand = false,
+    this.loading = false,
+    this.height = 44,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !loading;
+    return Opacity(
+      opacity: enabled ? 1 : 0.55,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: enabled ? onPressed : null,
+          borderRadius: BorderRadius.circular(999),
+          child: Ink(
+            width: expand ? double.infinity : null,
+            height: height,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            decoration: BoxDecoration(
+              gradient: ImpactColors.silverGradient,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: const Color(0x24000000)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x14000000),
+                  blurRadius: 10,
+                  offset: Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Center(
+              widthFactor: expand ? null : 1,
+              child: loading
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: ImpactColors.ink),
+                    )
+                  : Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: ImpactColors.ink,
+                      ),
+                    ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+ButtonStyle impactOutlinePillStyle({Color foreground = ImpactColors.ink, Color border = ImpactColors.borderStrong, double height = 38}) {
+  return OutlinedButton.styleFrom(
+    foregroundColor: foreground,
+    side: BorderSide(color: border),
+    shape: const StadiumBorder(),
+    minimumSize: Size(0, height),
+    padding: const EdgeInsets.symmetric(horizontal: 16),
+    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+  );
+}
+
+ButtonStyle impactDarkPillStyle({double height = 42}) {
+  return FilledButton.styleFrom(
+    backgroundColor: ImpactColors.ink,
+    foregroundColor: ImpactColors.white,
+    shape: const StadiumBorder(),
+    minimumSize: Size(0, height),
+    padding: const EdgeInsets.symmetric(horizontal: 18),
+    textStyle: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+  );
+}
+
+// Pilihan periode "Bulan ini" / "Sepanjang waktu"; dipakai dashboard & peringkat.
 class PeriodToggle extends StatelessWidget {
   final String period;
   final ValueChanged<String> onChanged;
@@ -29,14 +478,59 @@ class PeriodToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SegmentedButton<String>(
-      segments: const [
-        ButtonSegment(value: 'bulan', label: Text('Bulan ini')),
-        ButtonSegment(value: 'semua', label: Text('Semua')),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        _PeriodChip(
+          label: 'Bulan ini',
+          selected: period == 'bulan',
+          onTap: () => onChanged('bulan'),
+        ),
+        _PeriodChip(
+          label: 'Sepanjang waktu',
+          selected: period == 'semua',
+          onTap: () => onChanged('semua'),
+        ),
       ],
-      selected: {period},
-      showSelectedIcon: false,
-      onSelectionChanged: (selected) => onChanged(selected.first),
+    );
+  }
+}
+
+class _PeriodChip extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _PeriodChip({required this.label, required this.selected, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        height: 34,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          color: selected ? ImpactColors.ink : ImpactColors.white,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(
+            color: selected ? ImpactColors.ink : ImpactColors.inputBorder,
+          ),
+        ),
+        child: Center(
+          widthFactor: 1,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: selected ? ImpactColors.white : ImpactColors.ink,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
@@ -53,7 +547,7 @@ class SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Row(
         children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          Expanded(child: Text(text, style: impactSerif(fontSize: 22))),
           ?trailing,
         ],
       ),
@@ -61,69 +555,86 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-// Kartu tantangan: judul, jenis, progres, dan tanggal
+// Kartu tantangan versi daftar dengan tombol Ubah & Hapus langsung (sesuai Figma).
 class ChallengeCard extends StatelessWidget {
   final Challenge challenge;
   final VoidCallback? onTap;
-  final Widget? trailing; // mis. menu ubah/hapus di halaman daftar
+  final VoidCallback? onEdit;
+  final VoidCallback? onDelete;
+  final Widget? trailing;
 
-  const ChallengeCard({super.key, required this.challenge, this.onTap, this.trailing});
+  const ChallengeCard({
+    super.key,
+    required this.challenge,
+    this.onTap,
+    this.onEdit,
+    this.onDelete,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final finished = challenge.remaining == 0;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
+    final statusLabel = !challenge.isRunning
+        ? 'Berakhir'
+        : (finished ? 'Selesai' : 'Berjalan');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(14),
         onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 8, 16),
+        child: ImpactCard(
+          padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(
                 children: [
+                  StatusPill(statusLabel, active: challenge.isRunning && !finished),
+                  const SizedBox(width: 8),
                   Expanded(
-                    child: Text(challenge.kindLabel.toUpperCase(),
-                        style: text.labelSmall?.copyWith(color: ImpactColors.inkMuted, letterSpacing: 0.8)),
+                    child: Text(
+                      challenge.kindLabel,
+                      style: impactMono(fontSize: 12, color: ImpactColors.inkMuted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  if (!challenge.isRunning) const _Tag('Berakhir'),
-                  if (challenge.isRunning && finished) const _Tag('Selesai'),
                   ?trailing,
                 ],
               ),
-              const SizedBox(height: 4),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Text(challenge.title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
-              ),
-              const SizedBox(height: 12),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: challenge.percent / 100,
-                    minHeight: 6,
-                    color: ImpactColors.maroon,
-                    backgroundColor: ImpactColors.grey100,
-                  ),
-                ),
-              ),
+              const SizedBox(height: 10),
+              Text(challenge.title, style: impactSerif(fontSize: 22)),
+              const SizedBox(height: 10),
+              ImpactProgressBar(value: challenge.percent / 100),
               const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: Row(
+              Text(
+                '${challenge.done} / ${challenge.target} · ${formatDateRange(challenge.startDate, challenge.endDate)}',
+                style: const TextStyle(fontSize: 13, color: ImpactColors.inkSoft),
+              ),
+              if (onEdit != null || onDelete != null) ...[
+                const SizedBox(height: 12),
+                Row(
                   children: [
-                    Text('${challenge.done}/${challenge.target}', style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
-                    const Spacer(),
-                    Text('${formatDate(challenge.startDate)} – ${formatDate(challenge.endDate)}',
-                        style: text.bodySmall?.copyWith(color: ImpactColors.inkMuted)),
+                    if (onEdit != null)
+                      OutlinedButton(
+                        onPressed: onEdit,
+                        style: impactOutlinePillStyle(height: 36),
+                        child: const Text('Ubah'),
+                      ),
+                    if (onEdit != null && onDelete != null) const SizedBox(width: 8),
+                    if (onDelete != null)
+                      OutlinedButton(
+                        onPressed: onDelete,
+                        style: impactOutlinePillStyle(
+                          foreground: ImpactColors.maroon,
+                          border: const Color(0x596B1420),
+                          height: 36,
+                        ),
+                        child: const Text('Hapus'),
+                      ),
                   ],
                 ),
-              ),
+              ],
             ],
           ),
         ),
@@ -132,51 +643,114 @@ class ChallengeCard extends StatelessWidget {
   }
 }
 
-class _Tag extends StatelessWidget {
-  final String text;
-
-  const _Tag(this.text);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: ImpactColors.grey100, borderRadius: BorderRadius.circular(20)),
-      child: Text(text, style: Theme.of(context).textTheme.labelSmall),
-    );
-  }
-}
-
-// Baris papan peringkat; baris milik sendiri diberi latar & tulisan "(kamu)"
+// Baris papan peringkat; baris milik sendiri diberi latar & tulisan "(kamu)".
 class LeaderTile extends StatelessWidget {
   final LeaderRow row;
+  final bool isMeOverride;
 
-  const LeaderTile(this.row, {super.key});
+  const LeaderTile(this.row, {super.key, this.isMeOverride = false});
 
   @override
   Widget build(BuildContext context) {
+    final isMe = row.isMe || isMeOverride;
+    final isFirst = row.rank == 1;
     return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       decoration: BoxDecoration(
-        color: row.isMe ? ImpactColors.grey100 : null,
-        borderRadius: BorderRadius.circular(8),
+        color: isMe ? ImpactColors.grey50 : null,
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: ListTile(
-        dense: true,
-        leading: CircleAvatar(
-          radius: 16,
-          backgroundColor: row.rank <= 3 ? ImpactColors.maroon : ImpactColors.grey100,
-          foregroundColor: row.rank <= 3 ? Colors.white : ImpactColors.ink,
-          child: Text('${row.rank}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-        ),
-        title: Text(row.isMe ? '${row.username} (kamu)' : row.username,
-            style: TextStyle(fontWeight: row.isMe ? FontWeight.w700 : FontWeight.w500)),
-        trailing: Text('${row.points} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: isFirst ? ImpactColors.maroon : ImpactColors.grey100,
+            ),
+            child: Center(
+              child: Text(
+                '${row.rank}',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: isFirst ? ImpactColors.white : ImpactColors.ink,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              isMe ? '@${row.username} (kamu)' : '@${row.username}',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: isMe ? FontWeight.w600 : FontWeight.w400,
+                color: ImpactColors.ink,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '${row.points} poin',
+            style: impactMono(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: ImpactColors.ink,
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-// Tampilan saat gagal memuat data, dengan tombol coba lagi
+void showImpactToast(BuildContext context, String message) {
+  final messenger = ScaffoldMessenger.of(context);
+  messenger.hideCurrentSnackBar();
+  messenger.showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: ImpactColors.night,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      content: Row(
+        children: [
+          Container(
+            width: 24,
+            height: 24,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color(0x26FFFFFF),
+            ),
+            child: const Icon(Icons.check, size: 15, color: ImpactColors.white),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: const TextStyle(color: Color(0xFFF4EEEB), fontWeight: FontWeight.w600),
+            ),
+          ),
+          TextButton(
+            onPressed: () => messenger.hideCurrentSnackBar(),
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFFF4EEEB),
+              side: const BorderSide(color: Color(0x59FFFFFF)),
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+              minimumSize: const Size(0, 30),
+            ),
+            child: const Text('Tutup', style: TextStyle(fontSize: 12)),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// Tampilan saat gagal memuat data, dengan tombol coba lagi.
 class ErrorView extends StatelessWidget {
   final Object error;
   final VoidCallback onRetry;
@@ -189,16 +763,23 @@ class ErrorView extends StatelessWidget {
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(Icons.cloud_off_outlined, size: 48, color: ImpactColors.inkMuted),
-            const SizedBox(height: 12),
-            Text('$error', textAlign: TextAlign.center),
-            const SizedBox(height: 16),
-            OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),
-            if (action != null) ...[const SizedBox(height: 8), action!],
-          ],
+        child: ImpactCard(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.cloud_off_outlined, size: 42, color: ImpactColors.maroon),
+              const SizedBox(height: 12),
+              Text('$error', textAlign: TextAlign.center, style: const TextStyle(color: ImpactColors.inkSoft)),
+              const SizedBox(height: 16),
+              OutlinedButton(
+                onPressed: onRetry,
+                style: impactOutlinePillStyle(),
+                child: const Text('Coba lagi'),
+              ),
+              if (action != null) ...[const SizedBox(height: 10), action!],
+            ],
+          ),
         ),
       ),
     );
