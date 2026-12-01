@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../impact/screens/impact_dashboard_page.dart';
 import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart';
+import '../../lemari/screens/lemari_page.dart';
 
 class MainNavigationPage extends StatefulWidget {
   final int initialIndex;
@@ -25,8 +26,12 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   @override
   Widget build(BuildContext context) {
     final pages = <Widget>[
-      HomePage(onNavigateToImpact: () => _selectTab(1)),
+      HomePage(
+        onNavigateToImpact: () => _selectTab(1),
+        onNavigateToLemari: () => _selectTab(2),
+      ),
       const ImpactDashboardPage(),
+      const LemariPage(),
     ];
 
     return Scaffold(
@@ -54,6 +59,11 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               selectedIcon: Icon(Icons.auto_awesome, color: ImpactColors.maroon),
               label: 'Dampak',
             ),
+            NavigationDestination(
+              icon: Icon(Icons.checkroom_outlined),
+              selectedIcon: Icon(Icons.checkroom, color: ImpactColors.maroon),
+              label: 'Lemari',
+            ),
           ],
         ),
       ),
@@ -63,8 +73,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToImpact;
+  final VoidCallback? onNavigateToLemari;
 
-  const HomePage({super.key, this.onNavigateToImpact});
+  const HomePage({super.key, this.onNavigateToImpact, this.onNavigateToLemari});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -101,6 +112,17 @@ class _HomePageState extends State<HomePage> {
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const ImpactDashboardPage()),
+      );
+    }
+  }
+
+  void _openLemari() {
+    if (widget.onNavigateToLemari != null) {
+      widget.onNavigateToLemari!();
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const LemariPage()),
       );
     }
   }
@@ -165,6 +187,7 @@ class _HomePageState extends State<HomePage> {
       ),
       drawer: _AppDrawer(
         onOpenImpact: _openImpact,
+        onOpenLemari: _openLemari,
         onOpenLeaderboard: _openLeaderboard,
         onComingSoon: _showComingSoon,
       ),
@@ -235,6 +258,7 @@ class _HomePageState extends State<HomePage> {
           SectionTitle('Jelajahi modul'),
           _ModuleGrid(
             onOpenImpact: _openImpact,
+            onOpenLemari: _openLemari,
             onOpenLeaderboard: _openLeaderboard,
             onComingSoon: _showComingSoon,
           ),
@@ -376,11 +400,13 @@ class _StatementCard extends StatelessWidget {
 
 class _ModuleGrid extends StatelessWidget {
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenLemari;
   final VoidCallback onOpenLeaderboard;
   final ValueChanged<String> onComingSoon;
 
   const _ModuleGrid({
     required this.onOpenImpact,
+    required this.onOpenLemari,
     required this.onOpenLeaderboard,
     required this.onComingSoon,
   });
@@ -418,7 +444,7 @@ class _ModuleGrid extends StatelessWidget {
         subtitle: 'Catat & rawat isi lemarimu dengan pengingat',
         icon: Icons.checkroom_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Lemari Digital'),
+        onTap: onOpenLemari,
       ),
       (
         number: '05',
@@ -640,11 +666,13 @@ class _FaqSection extends StatelessWidget {
 
 class _AppDrawer extends StatelessWidget {
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenLemari;
   final VoidCallback onOpenLeaderboard;
   final ValueChanged<String> onComingSoon;
 
   const _AppDrawer({
     required this.onOpenImpact,
+    required this.onOpenLemari,
     required this.onOpenLeaderboard,
     required this.onComingSoon,
   });
@@ -712,11 +740,12 @@ class _AppDrawer extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.checkroom_outlined, color: ImpactColors.inkMuted),
+              leading: const Icon(Icons.checkroom_outlined, color: ImpactColors.ink),
               title: const Text('Lemari Digital'),
+              subtitle: const Text('Isi lemari & pengingat barang lama'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Lemari Digital');
+                onOpenLemari();
               },
             ),
             ListTile(
