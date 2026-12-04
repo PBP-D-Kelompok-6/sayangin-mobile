@@ -72,12 +72,9 @@ Alamat dasar: `https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id`
 ### Autentikasi dan Profil Pengguna (Ghazi)
 | Method | Endpoint | Fungsi | Akses |
 |:---|:---|:---|:---|
-| POST | `/auth/login/` | Login sesi mobile (`pbp_django_auth` / `CookieRequest.login`) | Semua |
-| POST | `/auth/register/` | Registrasi akun baru (`pbp_django_auth`) | Semua |
-| POST | `/auth/logout/` | Logout sesi mobile (`pbp_django_auth` / `CookieRequest.logout`) | Semua |
-| POST | `/api/auth/login/` | Login akun (email/username & kata sandi) beserta ringkasan user dan `next_step` | Semua |
+| POST | `/api/auth/login/` | Login akun (email/username & kata sandi) via `CookieRequest.login`, mengembalikan ringkasan user dan `next_step` | Semua |
 | POST | `/api/auth/register/` | Registrasi akun personal atau lembaga mitra | Semua |
-| POST | `/api/auth/logout/` | Mengakhiri sesi login pengguna | Pengguna login |
+| POST | `/api/auth/logout/` | Mengakhiri sesi login pengguna (`CookieRequest.logout`) | Semua |
 | GET | `/api/auth/me/` | Mengecek status sesi pengguna aktif beserta profil dan alamat utama / data lembaga | Pengguna login |
 | POST | `/api/auth/google/` | Login, registrasi, atau menautkan akun Google (`id_token`) | Semua / Pengguna login |
 | GET | `/api/profile/` | Mengambil data profil, ringkasan dampak, preferensi, dan daftar alamat | Pengguna login |
