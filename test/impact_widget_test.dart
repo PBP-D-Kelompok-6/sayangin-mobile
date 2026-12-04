@@ -117,16 +117,29 @@ Map<String, dynamic> _sampleDashboardJson({String period = 'bulan'}) => {
     };
 
 void main() {
-  testWidgets('ImpactDashboardPage menampilkan state tamu dan memanggil onLoginRequested', (tester) async {
+  testWidgets('Tamu yang membuka Dampak langsung melihat papan peringkat dan ajakan masuk', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
     var loginTapped = false;
+    final requestedUrls = <String>[];
     final req = _FakeCookieRequest(
       isLoggedIn: false,
-      onGet: (_) async => {'detail': 'Authentication credentials were not provided.'},
+      onGet: (url) async {
+        requestedUrls.add(url);
+        return {
+          'period': 'bulan',
+          'leaderboard': [
+            {'rank': 1, 'username': 'r***a', 'points': 20},
+          ],
+          'my_rank': null,
+          'points_info': [
+            {'label': 'Donasi diterima', 'points': 20},
+          ],
+        };
+      },
     );
 
     await tester.pumpWidget(
@@ -137,9 +150,12 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Masuk dengan akun personal untuk melihat dampakmu.'), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
-    await tester.tap(find.text('Masuk'));
+    expect(find.text('@r***a'), findsOneWidget);
+    expect(find.text('Mau tahu '), findsNothing); // judul dipecah TextSpan
+    expect(find.text('Masuk untuk lihat posisimu'), findsOneWidget);
+    expect(requestedUrls.any((u) => u.contains('/dampak/api/dashboard/')), isFalse);
+
+    await tester.tap(find.text('Masuk untuk lihat posisimu'));
     expect(loginTapped, isTrue);
   });
 
