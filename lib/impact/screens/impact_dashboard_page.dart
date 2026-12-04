@@ -198,7 +198,7 @@ class _StatsGrid extends StatelessWidget {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 12,
       crossAxisSpacing: 12,
-      childAspectRatio: 1.32,
+      childAspectRatio: 1.12,
       children: [
         for (final stat in stats)
           ImpactCard(
@@ -208,9 +208,11 @@ class _StatsGrid extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 ImpactEyebrow(stat.label),
-                Text('${stat.value}', style: impactSerif(fontSize: 36)),
+                Text('${stat.value}', style: impactSerif(fontSize: 34)),
                 Text(
                   '+${stat.points} poin / aksi',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   style: impactMono(fontSize: 11, color: ImpactColors.inkMuted),
                 ),
               ],

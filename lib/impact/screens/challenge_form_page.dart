@@ -175,11 +175,15 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
                   const _FieldLabel('Jenis aksi'),
                   DropdownButtonFormField<String>(
                     initialValue: _kind,
+                    isExpanded: true,
                     hint: const Text('-----------'),
                     decoration: _fieldDecoration(errorText: _serverError('kind')),
                     items: [
                       for (final entry in challengeKinds.entries)
-                        DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                        ),
                     ],
                     onChanged: (value) => setState(() => _kind = value),
                     validator: (value) =>
