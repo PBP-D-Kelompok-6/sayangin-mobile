@@ -27,9 +27,9 @@ class ImpactApiException implements Exception {
 
 class ImpactApi {
   final CookieRequest request;
-  final http.Client? _client;
+  final http.Client? client;
 
-  ImpactApi(this.request, {http.Client? client}) : _client = client;
+  ImpactApi(this.request, {this.client});
 
   Future<Dashboard> dashboard(String period) async {
     final json = await _getJson('$baseUrl/dampak/api/dashboard/?periode=$period');
@@ -92,13 +92,13 @@ class ImpactApi {
   // CookieRequest hanya punya get/post, jadi PATCH & DELETE dikirim lewat http
   // dengan header cookie yang sama (session login ikut terkirim)
   Future<dynamic> _send(String method, String url, [Map<String, dynamic>? data]) async {
-    final client = _client ?? http.Client();
+    final httpClient = client ?? http.Client();
     try {
       final req = http.Request(method, Uri.parse(url))
         ..headers.addAll(request.headers)
         ..headers['Content-Type'] = 'application/json; charset=UTF-8';
       if (data != null) req.body = jsonEncode(data);
-      final response = await http.Response.fromStream(await client.send(req));
+      final response = await http.Response.fromStream(await httpClient.send(req));
       dynamic json;
       try {
         json = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
@@ -114,7 +114,7 @@ class ImpactApi {
       }
       return json;
     } finally {
-      if (_client == null) client.close();
+      if (client == null) httpClient.close();
     }
   }
 
