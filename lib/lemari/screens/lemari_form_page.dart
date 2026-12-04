@@ -1,13 +1,14 @@
-// Form tambah / ubah barang Lemari (POST /lemari/api/barang/, PATCH /lemari/api/barang/<id>/).
+// Form tambah / ubah barang Lemari (POST /lemari/api/barang/, PATCH /lemari/api/barang/<id>/),
+// sesuai desain Figma "App · B1 Tambah barang" (+ keadaan error dan sesudah "Simpan & tambah lagi").
 // Isian & batas karakter sama dengan form web (lemari/templates/lemari/tambah_barang.html).
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../../impact/widgets.dart';
 import '../lemari_api.dart';
 import '../models.dart';
+import '../style.dart';
 import '../widgets.dart';
 
 class LemariFormPage extends StatefulWidget {
@@ -22,6 +23,7 @@ class LemariFormPage extends StatefulWidget {
 
 class _LemariFormPageState extends State<LemariFormPage> {
   final _formKey = GlobalKey<FormState>();
+  final _scroll = ScrollController();
   late final _name = TextEditingController(text: widget.item?.name);
   late final _color = TextEditingController(text: widget.item?.color);
   late final _notes = TextEditingController(text: widget.item?.notes);
@@ -31,8 +33,11 @@ class _LemariFormPageState extends State<LemariFormPage> {
   late String _purchasedAt = widget.item?.purchasedAt ?? '';
   PickedPhoto? _photo;
   bool _saving = false;
-  String? _photoError; // foto wajib untuk barang baru (sama dengan web)
-  LemariApiException? _error; // error dari server (per field atau umum)
+  int _resets = 0; // dropdown dibuat ulang (kosong) setelah "Simpan & tambah lagi"
+  bool _submitted = false; // tampilkan error isian wajib setelah mencoba menyimpan
+  String? _banner; // "Lengkapi ..." atau error umum dari server
+  String? _saved; // "Blazer wol abu berhasil ditambahkan ke lemarimu."
+  LemariApiException? _error; // error per field dari server
 
   bool get _isEdit => widget.item != null;
 
@@ -41,25 +46,15 @@ class _LemariFormPageState extends State<LemariFormPage> {
     _name.dispose();
     _color.dispose();
     _notes.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
   Future<void> _pickPhoto() async {
     final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
     if (file == null) return;
-    final bytes = await file.readAsBytes();
-    setState(() {
-      _photo = PickedPhoto(bytes, _photoName(file));
-      _photoError = null;
-    });
-  }
-
-  // Server mengecek ekstensi file; di web nama file bisa tanpa ekstensi, jadi diambil dari mimeType
-  static String _photoName(XFile file) {
-    const extensions = {'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/jpeg': 'jpg'};
-    final ext = file.name.contains('.') ? file.name.split('.').last.toLowerCase() : '';
-    if (const ['jpg', 'jpeg', 'png', 'webp', 'gif'].contains(ext)) return file.name;
-    return 'foto.${extensions[file.mimeType] ?? 'jpg'}';
+    final photo = await pickedPhotoFrom(file);
+    if (mounted) setState(() => _photo = photo);
   }
 
   Future<void> _pickMonth() async {
@@ -78,13 +73,22 @@ class _LemariFormPageState extends State<LemariFormPage> {
     }
   }
 
-  Future<void> _save() async {
+  bool get _photoMissing => !_isEdit && _photo == null;
+
+  // addAnother: "Simpan & tambah lagi" -> form dikosongkan, tetap di halaman ini
+  Future<void> _save({bool addAnother = false}) async {
     setState(() {
+      _submitted = true;
       _error = null;
-      _photoError = !_isEdit && _photo == null ? 'Tambahkan foto barang.' : null;
+      _saved = null;
+      _banner = null;
     });
     final valid = _formKey.currentState!.validate();
-    if (!valid || _photoError != null) return;
+    if (!valid || _photoMissing || _lastUsed == null) {
+      setState(() => _banner = 'Lengkapi foto, nama barang, kategori, dan terakhir dipakai.');
+      _scrollToTop();
+      return;
+    }
     setState(() => _saving = true);
     try {
       final saved = await LemariApi(context.read<CookieRequest>()).saveItem(
@@ -101,245 +105,298 @@ class _LemariFormPageState extends State<LemariFormPage> {
         photo: _photo,
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text(_isEdit ? '${saved.name} berhasil diubah.' : '${saved.name} berhasil ditambahkan ke lemarimu.'),
-        behavior: SnackBarBehavior.floating,
-      ));
+      if (addAnother) {
+        _resetForm();
+        setState(() => _saved = '${saved.name} berhasil ditambahkan ke lemarimu.');
+        _scrollToTop();
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_isEdit ? '${saved.name} berhasil diubah.' : '${saved.name} berhasil ditambahkan ke lemarimu.'),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
       Navigator.pop(context, saved);
     } on LemariApiException catch (error) {
-      setState(() => _error = error);
+      setState(() {
+        _error = error;
+        _banner = error.message;
+      });
+      _scrollToTop();
     } catch (error) {
-      setState(() => _error = LemariApiException('Tidak bisa menyimpan: $error'));
+      setState(() => _banner = 'Tidak bisa menyimpan: $error');
+      _scrollToTop();
     } finally {
       if (mounted) setState(() => _saving = false);
     }
   }
 
+  void _resetForm() {
+    _name.clear();
+    _color.clear();
+    _notes.clear();
+    _formKey.currentState?.reset();
+    _category = null;
+    _size = '';
+    _lastUsed = null;
+    _purchasedAt = '';
+    _photo = null;
+    _submitted = false;
+    _resets++;
+  }
+
+  void _scrollToTop() {
+    if (_scroll.hasClients) {
+      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    final sizes = [
-      if (_size.isNotEmpty && !widget.options.sizes.contains(_size)) _size,
-      ...widget.options.sizes,
-    ];
-    return Scaffold(
-      appBar: AppBar(title: Text(_isEdit ? 'Ubah barang' : 'Tambah barang')),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+    final sizes = [if (_size.isNotEmpty && !widget.options.sizes.contains(_size)) _size, ...widget.options.sizes];
+    return Theme(
+      data: lemariTheme(context),
+      child: Scaffold(
+        appBar: AppBar(
+          toolbarHeight: 64,
+          titleSpacing: 0,
+          title: SerifTitle(_isEdit ? 'Ubah' : 'Tambah', 'barang', size: 30),
+        ),
+        bottomNavigationBar: BottomActionBar(
           children: [
-            _PhotoField(
-              photo: _photo,
-              existingUrl: widget.item?.photoUrl,
-              error: _photoError ?? _error?.fieldError('photo'),
-              onTap: _saving ? null : _pickPhoto,
-            ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _name,
-              maxLength: 160,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Nama barang *',
-                hintText: 'Contoh: Jaket denim biru',
-                border: const OutlineInputBorder(),
-                errorText: _error?.fieldError('name'),
-              ),
-              validator: (value) => (value ?? '').trim().isEmpty ? 'Isi nama barang.' : null,
-            ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _category,
-              decoration: InputDecoration(
-                labelText: 'Kategori *',
-                border: const OutlineInputBorder(),
-                errorText: _error?.fieldError('category'),
-              ),
-              items: [
-                for (final entry in widget.options.categories.entries)
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-              onChanged: (value) => setState(() => _category = value),
-              validator: (value) => value == null ? 'Pilih kategori.' : null,
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              initialValue: _size,
-              decoration: const InputDecoration(labelText: 'Ukuran', border: OutlineInputBorder()),
-              items: [
-                const DropdownMenuItem(value: '', child: Text('Tidak ada / tidak tahu')),
-                for (final size in sizes) DropdownMenuItem(value: size, child: Text(size)),
-              ],
-              onChanged: (value) => setState(() => _size = value ?? ''),
-            ),
-            const SizedBox(height: 16),
-            FormField<String>(
-              initialValue: _lastUsed,
-              validator: (_) => _lastUsed == null ? 'Pilih kapan terakhir dipakai.' : null,
-              builder: (field) => Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Terakhir dipakai *', style: text.titleSmall),
-                  const SizedBox(height: 2),
-                  Text('Kira-kira saja.', style: text.bodySmall?.copyWith(color: ImpactColors.inkMuted)),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final option in widget.options.lastUsedOptions)
-                        ChoiceChip(
-                          label: Text(option),
-                          selected: _lastUsed == option,
-                          onSelected: (_) {
-                            setState(() => _lastUsed = option);
-                            field.didChange(option);
-                          },
-                        ),
-                    ],
-                  ),
-                  if (field.errorText != null || _error?.fieldError('last_used') != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 6),
-                      child: Text(field.errorText ?? _error!.fieldError('last_used')!,
-                          style: text.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error)),
-                    ),
-                ],
+            InkWell(
+              onTap: _saving ? null : () => Navigator.pop(context),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text('Batal', style: sans(14).copyWith(decoration: TextDecoration.underline)),
               ),
             ),
-            const SizedBox(height: 20),
-            TextFormField(
-              controller: _color,
-              maxLength: 80,
-              decoration: InputDecoration(
-                labelText: 'Warna',
-                hintText: 'Contoh: abu tua',
-                border: const OutlineInputBorder(),
-                errorText: _error?.fieldError('color'),
+            const SizedBox(width: 12),
+            if (!_isEdit) ...[
+              Expanded(
+                child: PillButton(
+                  'Simpan & tambah lagi',
+                  style: PillStyle.outline,
+                  onPressed: _saving ? null : () => _save(addAnother: true),
+                ),
               ),
-            ),
-            const SizedBox(height: 8),
-            InputDecorator(
-              decoration: InputDecoration(
-                labelText: 'Kapan dibeli',
-                border: const OutlineInputBorder(),
-                errorText: _error?.fieldError('purchased_at'),
-                suffixIcon: _purchasedAt.isEmpty
-                    ? const Icon(Icons.calendar_month_outlined)
-                    : IconButton(
-                        tooltip: 'Kosongkan',
-                        icon: const Icon(Icons.close),
-                        onPressed: () => setState(() => _purchasedAt = ''),
-                      ),
+              const SizedBox(width: 8),
+            ],
+            Expanded(
+              child: PillButton(
+                _isEdit ? 'Simpan perubahan' : 'Simpan ke lemari',
+                loading: _saving,
+                onPressed: _saving ? null : _save,
               ),
-              child: InkWell(
-                onTap: _pickMonth,
-                child: Text(_purchasedAt.isEmpty ? 'Pilih bulan & tahun' : monthLabel(_purchasedAt),
-                    style: _purchasedAt.isEmpty ? const TextStyle(color: ImpactColors.inkMuted) : null),
-              ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _notes,
-              maxLength: 2000,
-              minLines: 2,
-              maxLines: 5,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: 'Catatan',
-                hintText: 'Contoh: kancing kedua sedikit longgar',
-                border: const OutlineInputBorder(),
-                errorText: _error?.fieldError('notes'),
-              ),
-            ),
-            if (_error != null && _error!.fieldErrors.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Text(_error!.message, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-              ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              style: FilledButton.styleFrom(
-                backgroundColor: ImpactColors.ink,
-                padding: const EdgeInsets.symmetric(vertical: 14),
-              ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : Text(_isEdit ? 'Simpan perubahan' : 'Simpan ke lemari'),
             ),
           ],
+        ),
+        body: Form(
+          key: _formKey,
+          // Bukan ListView: semua isian harus tetap dibangun supaya validasi & pesan error-nya tidak hilang
+          child: SingleChildScrollView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Cukup isi detail barang yang ingin kamu simpan.', style: sans(14, color: LemariColors.soft)),
+                const SizedBox(height: 16),
+                if (_saved != null) ...[FormBanner(_saved!, error: false), const SizedBox(height: 16)],
+                if (_banner != null) ...[FormBanner(_banner!), const SizedBox(height: 16)],
+                _PhotoSquare(
+                  photo: _photo,
+                  existingUrl: widget.item?.photoUrl,
+                  missing: _submitted && _photoMissing,
+                  onTap: _saving ? null : _pickPhoto,
+                ),
+                FieldHint(
+                  _error?.fieldError('photo') ?? 'Tambahkan foto barang yang jelas.',
+                  color: _error?.fieldError('photo') != null ? LemariColors.maroon : LemariColors.soft,
+                ),
+                const SizedBox(height: 20),
+                const FieldLabel('Nama barang', required: true),
+                TextFormField(
+                  controller: _name,
+                  maxLength: 160,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'Contoh: Jaket denim biru',
+                    counterText: '',
+                    errorText: _error?.fieldError('name'),
+                  ),
+                  validator: (value) => (value ?? '').trim().isEmpty ? 'Isi nama barang.' : null,
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      flex: 2,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const FieldLabel('Kategori', required: true),
+                          DropdownButtonFormField<String>(
+                            key: ValueKey('kategori-$_resets'),
+                            initialValue: _category,
+                            isExpanded: true,
+                            hint: const Text('Pilih kategori'),
+                            decoration: InputDecoration(errorText: _error?.fieldError('category')),
+                            items: [
+                              for (final entry in widget.options.categories.entries)
+                                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                            ],
+                            onChanged: (value) => setState(() => _category = value),
+                            validator: (value) => value == null ? 'Pilih kategori.' : null,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const FieldLabel('Ukuran'),
+                          DropdownButtonFormField<String>(
+                            key: ValueKey('ukuran-$_resets'),
+                            initialValue: _size.isEmpty ? null : _size,
+                            isExpanded: true,
+                            hint: const Text('Pilih'),
+                            items: [
+                              const DropdownMenuItem(value: '', child: Text('—')),
+                              for (final size in sizes) DropdownMenuItem(value: size, child: Text(size)),
+                            ],
+                            onChanged: (value) => setState(() => _size = value ?? ''),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                const FieldLabel('Terakhir dipakai', required: true),
+                OptionPills(
+                  options: [for (final option in widget.options.lastUsedOptions) (option, shortLastUsed(option))],
+                  selected: _lastUsed,
+                  onSelected: (value) => setState(() => _lastUsed = value),
+                ),
+                if (_submitted && _lastUsed == null)
+                  const FieldHint('Pilih kapan terakhir dipakai.', color: LemariColors.maroon)
+                else
+                  FieldHint(
+                    _error?.fieldError('last_used') ?? 'Kira-kira saja.',
+                    color: _error?.fieldError('last_used') != null ? LemariColors.maroon : LemariColors.soft,
+                  ),
+                const SizedBox(height: 20),
+                const FieldLabel('Warna'),
+                TextFormField(
+                  controller: _color,
+                  maxLength: 80,
+                  decoration: InputDecoration(
+                    hintText: 'Contoh: abu tua',
+                    counterText: '',
+                    errorText: _error?.fieldError('color'),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const FieldLabel('Kapan dibeli'),
+                InkWell(
+                  onTap: _pickMonth,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InputDecorator(
+                    decoration: InputDecoration(
+                      errorText: _error?.fieldError('purchased_at'),
+                      suffixIcon: _purchasedAt.isEmpty
+                          ? const Icon(Icons.calendar_month_outlined, size: 20)
+                          : IconButton(
+                              tooltip: 'Kosongkan',
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: () => setState(() => _purchasedAt = ''),
+                            ),
+                    ),
+                    child: Text(
+                      _purchasedAt.isEmpty ? 'Pilih bulan & tahun' : monthLabel(_purchasedAt),
+                      style: sans(15, color: _purchasedAt.isEmpty ? LemariColors.muted : LemariColors.ink),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                const FieldLabel('Catatan'),
+                TextFormField(
+                  controller: _notes,
+                  maxLength: 2000,
+                  minLines: 3,
+                  maxLines: 6,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: 'Contoh: kancing kedua sedikit longgar',
+                    counterText: '',
+                    errorText: _error?.fieldError('notes'),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-// Kotak foto: pratinjau foto baru, foto lama dari server, atau ajakan menambah foto
-class _PhotoField extends StatelessWidget {
+// Kotak foto persegi bergaris putus-putus merah marun; pratinjau foto baru atau foto lama
+class _PhotoSquare extends StatelessWidget {
   final PickedPhoto? photo;
   final String? existingUrl;
-  final String? error;
+  final bool missing;
   final VoidCallback? onTap;
 
-  const _PhotoField({required this.photo, required this.existingUrl, required this.error, required this.onTap});
+  const _PhotoSquare({required this.photo, required this.existingUrl, required this.missing, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
     final hasPhoto = photo != null || existingUrl != null;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            height: 220,
-            decoration: BoxDecoration(
-              color: ImpactColors.grey100,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: error != null ? Theme.of(context).colorScheme.error : ImpactColors.border),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                if (photo != null)
-                  Image.memory(photo!.bytes, fit: BoxFit.cover)
-                else if (existingUrl != null)
-                  LemariPhoto(existingUrl, iconSize: 48)
-                else
-                  const Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.add_a_photo_outlined, size: 36, color: ImpactColors.inkMuted),
-                      SizedBox(height: 8),
-                      Text('+ Foto barang *', style: TextStyle(color: ImpactColors.inkSoft)),
-                    ],
-                  ),
-                if (hasPhoto)
-                  Positioned(
-                    right: 10,
-                    bottom: 10,
-                    child: FilledButton.tonalIcon(
-                      onPressed: onTap,
-                      icon: const Icon(Icons.photo_library_outlined, size: 18),
-                      label: const Text('Ganti foto'),
-                    ),
-                  ),
-              ],
+    return AspectRatio(
+      aspectRatio: 1,
+      child: DashedBox(
+        color: missing ? LemariColors.maroon : LemariColors.dashed,
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(16),
+            child: Padding(
+              padding: const EdgeInsets.all(1),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(15),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (photo != null)
+                      ColoredBox(
+                        color: LemariColors.tile,
+                        child: Image.memory(photo!.bytes, fit: BoxFit.contain),
+                      )
+                    else if (existingUrl != null)
+                      ColoredBox(
+                        color: LemariColors.tile,
+                        child: LemariPhoto(existingUrl, iconSize: 48, fit: BoxFit.contain),
+                      )
+                    else
+                      Center(
+                        child: Text('+ Foto barang', style: sans(15, color: LemariColors.soft)),
+                      ),
+                    if (hasPhoto)
+                      Positioned(right: 12, bottom: 12, child: PillButton('Ganti foto', height: 36, onPressed: onTap)),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-        if (error != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 6, left: 4),
-            child: Text(error!,
-                style: Theme.of(context).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.error)),
-          ),
-      ],
+      ),
     );
   }
 }

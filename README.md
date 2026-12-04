@@ -108,6 +108,8 @@ Alamat dasar: `https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id`
 | PATCH | `/lemari/api/barang/<id>/` | Mengubah data barang | Pemilik barang |
 | DELETE | `/lemari/api/barang/<id>/` | Menghapus barang dari lemari | Pemilik barang |
 | POST | `/lemari/api/barang/<id>/toggle-reminder/` | Menyalakan/mematikan pengingat barang | Pemilik barang |
+| GET | `/lemari/api/barang/<id>/jual/` | Isian awal form jual (dari barang atau iklan yang masih tayang) dan pilihan kategori, ukuran, kondisi | Pemilik barang |
+| POST | `/lemari/api/barang/<id>/jual/` | Menayangkan barang di Marketplace, atau mengubah iklannya kalau masih tayang (foto opsional, maks 4) | Pemilik barang |
 
 ### Donasi Tepat Sasaran (Zaki)
 *Menyusul.*

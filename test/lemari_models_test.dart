@@ -5,9 +5,19 @@ import 'package:sayangin_mobile/lemari/widgets.dart';
 // Memastikan JSON dari /lemari/api/... (lemari/api.py di repo web) bisa dibaca model Lemari.
 // Bentuk JSON di sini disalin dari respons asli API.
 const itemJson = {
-  'id': 1, 'name': 'Kemeja linen', 'category': 'atasan', 'category_label': 'Atasan', 'size': 'M',
-  'last_used': '3–6 bulan lalu', 'color': 'Putih', 'purchased_at': '', 'notes': '',
-  'reminder_enabled': true, 'photo_url': null, 'status': null, 'created_at': '2026-12-01T16:37:05.734337Z',
+  'id': 1,
+  'name': 'Kemeja linen',
+  'category': 'atasan',
+  'category_label': 'Atasan',
+  'size': 'M',
+  'last_used': '3–6 bulan lalu',
+  'color': 'Putih',
+  'purchased_at': '',
+  'notes': '',
+  'reminder_enabled': true,
+  'photo_url': null,
+  'status': null,
+  'created_at': '2026-12-01T16:37:05.734337Z',
 };
 
 void main() {
@@ -51,6 +61,48 @@ void main() {
     expect(summary.categories['luaran'], 'Luaran');
     expect(summary.lastUsedOptions.last, 'Lupa');
     expect(summary.sizes, ['S', 'M', '38']);
+  });
+
+  test('SellForm.fromJson dan SellResult.fromJson', () {
+    final form = SellForm.fromJson({
+      'values': {
+        'title': 'Kemeja linen',
+        'category': 'atasan',
+        'size': 'M',
+        'condition': 'terawat',
+        'condition_notes': 'Kancing lengkap',
+        'price': '',
+        'weight': 800,
+        'shipped_from': 'Rumah · Depok',
+      },
+      'listing_id': null,
+      'product_id': null,
+      'blocked': null,
+      'pilihan': {
+        'kategori': [
+          {'value': 'atasan', 'label': 'Atasan'},
+        ],
+        'ukuran': ['S', 'M'],
+        'kondisi': [
+          {'value': 'terawat', 'label': 'Bekas, terawat'},
+        ],
+      },
+    });
+    expect(form.values['weight'], 800);
+    expect(form.listingId, isNull);
+    expect(form.blocked, isNull);
+    expect(form.conditions['terawat'], 'Bekas, terawat');
+
+    final result = SellResult.fromJson({
+      'listing_id': 3,
+      'product_id': 12,
+      'item': {
+        ...itemJson,
+        'status': {'jenis': 'dijual', 'label': 'Dijual'},
+      },
+    });
+    expect(result.productId, 12);
+    expect(result.item.status!.label, 'Dijual');
   });
 
   // "Kapan dibeli" disimpan "YYYY-MM" seperti di web, ditampilkan "Agustus 2025"

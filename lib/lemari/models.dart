@@ -42,20 +42,66 @@ class WardrobeItem {
   });
 
   factory WardrobeItem.fromJson(Map<String, dynamic> json) => WardrobeItem(
-        id: json['id'],
-        name: json['name'],
-        category: json['category'],
-        categoryLabel: json['category_label'],
-        size: json['size'] ?? '',
-        lastUsed: json['last_used'],
-        color: json['color'] ?? '',
-        purchasedAt: json['purchased_at'] ?? '',
-        notes: json['notes'] ?? '',
-        reminderEnabled: json['reminder_enabled'],
-        photoUrl: json['photo_url'],
-        status: json['status'] == null ? null : ItemStatus.fromJson(json['status']),
-        createdAt: DateTime.parse(json['created_at']),
-      );
+    id: json['id'],
+    name: json['name'],
+    category: json['category'],
+    categoryLabel: json['category_label'],
+    size: json['size'] ?? '',
+    lastUsed: json['last_used'],
+    color: json['color'] ?? '',
+    purchasedAt: json['purchased_at'] ?? '',
+    notes: json['notes'] ?? '',
+    reminderEnabled: json['reminder_enabled'],
+    photoUrl: json['photo_url'],
+    status: json['status'] == null ? null : ItemStatus.fromJson(json['status']),
+    createdAt: DateTime.parse(json['created_at']),
+  );
+}
+
+// Isian awal form jual (GET /lemari/api/barang/<id>/jual/)
+class SellForm {
+  final Map<String, dynamic> values; // title, category, size, condition, condition_notes, price, weight, shipped_from
+  final int? listingId; // ada = barang sedang tayang, form mengubah iklannya
+  final int? productId;
+  final String? blocked; // alasan barang tidak bisa dijual, mis. sudah didonasikan
+  final Map<String, String> categories;
+  final List<String> sizes;
+  final Map<String, String> conditions; // {"terawat": "Bekas, terawat", ...}
+
+  SellForm({
+    required this.values,
+    required this.listingId,
+    required this.productId,
+    required this.blocked,
+    required this.categories,
+    required this.sizes,
+    required this.conditions,
+  });
+
+  factory SellForm.fromJson(Map<String, dynamic> json) => SellForm(
+    values: Map<String, dynamic>.from(json['values']),
+    listingId: json['listing_id'],
+    productId: json['product_id'],
+    blocked: json['blocked'],
+    categories: {for (final row in json['pilihan']['kategori']) row['value'] as String: row['label'] as String},
+    sizes: [for (final size in json['pilihan']['ukuran']) size as String],
+    conditions: {for (final row in json['pilihan']['kondisi']) row['value'] as String: row['label'] as String},
+  );
+}
+
+// Hasil POST /lemari/api/barang/<id>/jual/
+class SellResult {
+  final int listingId;
+  final int productId; // id barang di Marketplace
+  final WardrobeItem item; // barang lemari dengan status terbaru ("Dijual")
+
+  SellResult({required this.listingId, required this.productId, required this.item});
+
+  factory SellResult.fromJson(Map<String, dynamic> json) => SellResult(
+    listingId: json['listing_id'],
+    productId: json['product_id'],
+    item: WardrobeItem.fromJson(json['item']),
+  );
 }
 
 // Ringkasan bagian atas halaman Lemari (/lemari/api/ringkasan/)
@@ -79,12 +125,12 @@ class LemariSummary {
   });
 
   factory LemariSummary.fromJson(Map<String, dynamic> json) => LemariSummary(
-        total: json['total'],
-        sold: json['dijual'],
-        donated: json['didonasikan'],
-        reminders: [for (final row in json['reminders']) WardrobeItem.fromJson(row)],
-        categories: {for (final row in json['pilihan']['kategori']) row['value'] as String: row['label'] as String},
-        sizes: [for (final size in json['pilihan']['ukuran'] ?? const []) size as String],
-        lastUsedOptions: [for (final option in json['pilihan']['terakhir_dipakai']) option as String],
-      );
+    total: json['total'],
+    sold: json['dijual'],
+    donated: json['didonasikan'],
+    reminders: [for (final row in json['reminders']) WardrobeItem.fromJson(row)],
+    categories: {for (final row in json['pilihan']['kategori']) row['value'] as String: row['label'] as String},
+    sizes: [for (final size in json['pilihan']['ukuran'] ?? const []) size as String],
+    lastUsedOptions: [for (final option in json['pilihan']['terakhir_dipakai']) option as String],
+  );
 }

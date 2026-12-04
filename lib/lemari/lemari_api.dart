@@ -83,13 +83,40 @@ class LemariApi {
       final req = http.MultipartRequest(method, Uri.parse(url))
         ..headers.addAll(_cookieHeaders)
         ..fields.addAll(fields)
-        ..files.add(http.MultipartFile.fromBytes('photo', photo.bytes,
-            filename: photo.name, contentType: _imageType(photo.name)));
+        ..files.add(
+          http.MultipartFile.fromBytes('photo', photo.bytes, filename: photo.name, contentType: _imageType(photo.name)),
+        );
       json = await _handle(await http.Response.fromStream(await _client.send(req)));
     }
     final saved = WardrobeItem.fromJson(json);
     if (saved.photoUrl != null) _photoCache.remove(saved.photoUrl); // foto lama jangan dipakai lagi
     return saved;
+  }
+
+  // Jual barang di Marketplace (sama dengan halaman /lemari/jual/ di web)
+  Future<SellForm> sellForm(int id) async {
+    final json = await request.get('$baseUrl/lemari/api/barang/$id/jual/');
+    _throwIfError(json);
+    return SellForm.fromJson(json);
+  }
+
+  // Tanpa foto: foto barang di lemari yang dipakai. Dengan foto (maks 4): dikirim multipart "photos".
+  Future<SellResult> sell(int id, Map<String, String> fields, {List<PickedPhoto> photos = const []}) async {
+    final url = '$baseUrl/lemari/api/barang/$id/jual/';
+    if (photos.isEmpty) return SellResult.fromJson(await _send('POST', url, fields));
+    final req = http.MultipartRequest('POST', Uri.parse(url))
+      ..headers.addAll(_cookieHeaders)
+      ..fields.addAll(fields)
+      ..files.addAll([
+        for (final photo in photos)
+          http.MultipartFile.fromBytes(
+            'photos',
+            photo.bytes,
+            filename: photo.name,
+            contentType: _imageType(photo.name),
+          ),
+      ]);
+    return SellResult.fromJson(_handle(await http.Response.fromStream(await _client.send(req))));
   }
 
   Future<void> deleteItem(int id) async {
@@ -117,9 +144,9 @@ class LemariApi {
 
   // header cookie dari CookieRequest (di web kosong; browser yang mengirim cookie)
   Map<String, String> get _cookieHeaders => {
-        for (final entry in request.headers.entries)
-          if (entry.key.toLowerCase() == 'cookie') entry.key: entry.value,
-      };
+    for (final entry in request.headers.entries)
+      if (entry.key.toLowerCase() == 'cookie') entry.key: entry.value,
+  };
 
   static MediaType _imageType(String name) {
     final ext = name.split('.').last.toLowerCase();
@@ -143,7 +170,7 @@ class LemariApi {
     final json = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
     if (response.statusCode >= 400) {
       if (json is Map<String, dynamic> && !json.containsKey('detail')) {
-        throw LemariApiException('Periksa kembali isian barang.', json);
+        throw LemariApiException('Periksa kembali isianmu.', json);
       }
       _throwIfError(json);
       throw LemariApiException('Terjadi kesalahan (${response.statusCode}).');
