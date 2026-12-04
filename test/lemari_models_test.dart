@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sayangin_mobile/lemari/models.dart';
+import 'package:sayangin_mobile/lemari/widgets.dart';
 
 // Memastikan JSON dari /lemari/api/... (lemari/api.py di repo web) bisa dibaca model Lemari.
 // Bentuk JSON di sini disalin dari respons asli API.
@@ -41,6 +42,7 @@ void main() {
           {'value': 'atasan', 'label': 'Atasan'},
           {'value': 'luaran', 'label': 'Luaran'},
         ],
+        'ukuran': ['S', 'M', '38'],
         'terakhir_dipakai': ['Kurang dari 1 bulan', '1–3 bulan lalu', '3–6 bulan lalu', 'Lebih dari 6 bulan', 'Lupa'],
       },
     });
@@ -48,5 +50,14 @@ void main() {
     expect(summary.reminders.single.name, 'Kemeja linen');
     expect(summary.categories['luaran'], 'Luaran');
     expect(summary.lastUsedOptions.last, 'Lupa');
+    expect(summary.sizes, ['S', 'M', '38']);
+  });
+
+  // "Kapan dibeli" disimpan "YYYY-MM" seperti di web, ditampilkan "Agustus 2025"
+  test('monthLabel', () {
+    expect(monthLabel('2025-08'), 'Agustus 2025');
+    expect(monthLabel('2024-12'), 'Desember 2024');
+    expect(monthLabel('kemarin'), 'kemarin');
+    expect(monthLabel('2025-13'), '2025-13');
   });
 }

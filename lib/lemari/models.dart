@@ -65,6 +65,7 @@ class LemariSummary {
   final int donated;
   final List<WardrobeItem> reminders; // barang dengan pengingat aktif
   final Map<String, String> categories; // {"atasan": "Atasan", ...}
+  final List<String> sizes; // "XS", "S", ..., "36", ... (sama dengan web)
   final List<String> lastUsedOptions;
 
   LemariSummary({
@@ -73,6 +74,7 @@ class LemariSummary {
     required this.donated,
     required this.reminders,
     required this.categories,
+    required this.sizes,
     required this.lastUsedOptions,
   });
 
@@ -82,6 +84,7 @@ class LemariSummary {
         donated: json['didonasikan'],
         reminders: [for (final row in json['reminders']) WardrobeItem.fromJson(row)],
         categories: {for (final row in json['pilihan']['kategori']) row['value'] as String: row['label'] as String},
+        sizes: [for (final size in json['pilihan']['ukuran'] ?? const []) size as String],
         lastUsedOptions: [for (final option in json['pilihan']['terakhir_dipakai']) option as String],
       );
 }

@@ -38,6 +38,8 @@ dependencies:
   pbp_django_auth: ^0.4.0
   http: ^1.6.0
   intl: ^0.20.3
+  image_picker: ^1.2.4
+  http_parser: ^4.1.2
 
 dev_dependencies:
   flutter_test:

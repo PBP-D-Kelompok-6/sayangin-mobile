@@ -1,8 +1,11 @@
 // Pemanggilan API Lemari Digital (lemari/api.py di repo web)
 // Login memakai session cookie dari CookieRequest (pbp_django_auth), sama untuk semua modul
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../config.dart';
@@ -15,8 +18,23 @@ class LemariApiException implements Exception {
 
   LemariApiException(this.message, [this.fieldErrors = const {}]);
 
+  // pesan pertama untuk satu field, mis. fieldError('name')
+  String? fieldError(String field) {
+    final errors = fieldErrors[field];
+    if (errors is List && errors.isNotEmpty) return errors.first.toString();
+    return errors?.toString();
+  }
+
   @override
   String toString() => message;
+}
+
+// Foto yang dipilih dari galeri, belum diunggah
+class PickedPhoto {
+  final Uint8List bytes;
+  final String name; // mis. "IMG_0012.jpg"
+
+  PickedPhoto(this.bytes, this.name);
 }
 
 class LemariApi {
@@ -24,8 +42,16 @@ class LemariApi {
 
   LemariApi(this.request);
 
-  // Header cookie login, dipakai Image.network untuk foto barang (foto hanya untuk pemiliknya)
-  Map<String, String> get photoHeaders => request.headers;
+  // Client untuk request di luar CookieRequest (JSON, PATCH, DELETE, upload, foto).
+  // Di HP: cookie login dikirim lewat header dari CookieRequest.
+  // Di web: browser yang mengirim cookie, asal withCredentials = true (sama seperti di pbp_django_auth).
+  static final http.Client _client = _makeClient();
+
+  static http.Client _makeClient() {
+    final client = http.Client();
+    if (kIsWeb) (client as dynamic).withCredentials = true;
+    return client;
+  }
 
   // sort: listed | usage | category; tab: "" (semua) | dijual | didonasikan (sama dengan web)
   Future<List<WardrobeItem>> items({String sort = 'listed', String tab = ''}) async {
@@ -46,12 +72,24 @@ class LemariApi {
     return LemariSummary.fromJson(json);
   }
 
-  Future<WardrobeItem> createItem(Map<String, dynamic> data) async {
-    return WardrobeItem.fromJson(await _send('POST', '$baseUrl/lemari/api/barang/', data));
-  }
-
-  Future<WardrobeItem> updateItem(int id, Map<String, dynamic> data) async {
-    return WardrobeItem.fromJson(await _send('PATCH', '$baseUrl/lemari/api/barang/$id/', data));
+  // Tambah (id == null) atau ubah barang. Kalau ada foto baru, dikirim sebagai multipart.
+  Future<WardrobeItem> saveItem(Map<String, String> fields, {int? id, PickedPhoto? photo}) async {
+    final url = id == null ? '$baseUrl/lemari/api/barang/' : '$baseUrl/lemari/api/barang/$id/';
+    final method = id == null ? 'POST' : 'PATCH';
+    final dynamic json;
+    if (photo == null) {
+      json = await _send(method, url, fields);
+    } else {
+      final req = http.MultipartRequest(method, Uri.parse(url))
+        ..headers.addAll(_cookieHeaders)
+        ..fields.addAll(fields)
+        ..files.add(http.MultipartFile.fromBytes('photo', photo.bytes,
+            filename: photo.name, contentType: _imageType(photo.name)));
+      json = await _handle(await http.Response.fromStream(await _client.send(req)));
+    }
+    final saved = WardrobeItem.fromJson(json);
+    if (saved.photoUrl != null) _photoCache.remove(saved.photoUrl); // foto lama jangan dipakai lagi
+    return saved;
   }
 
   Future<void> deleteItem(int id) async {
@@ -62,14 +100,46 @@ class LemariApi {
     return WardrobeItem.fromJson(await _send('POST', '$baseUrl/lemari/api/barang/$id/toggle-reminder/'));
   }
 
-  // CookieRequest hanya punya get/post (form), jadi JSON, PATCH & DELETE dikirim lewat http
-  // dengan header cookie yang sama (session login ikut terkirim)
+  // Foto barang hanya bisa dibuka pemiliknya, jadi diunduh dengan cookie login lalu ditampilkan
+  // dengan Image.memory (Image.network di web tidak mengirim cookie).
+  static final Map<String, Future<Uint8List>> _photoCache = {};
+
+  Future<Uint8List> photoBytes(String url) {
+    return _photoCache.putIfAbsent(url, () async {
+      final response = await _client.get(Uri.parse(url), headers: _cookieHeaders);
+      if (response.statusCode != 200) {
+        _photoCache.remove(url); // coba lagi lain kali
+        throw LemariApiException('Foto tidak bisa dimuat (${response.statusCode}).');
+      }
+      return response.bodyBytes;
+    });
+  }
+
+  // header cookie dari CookieRequest (di web kosong; browser yang mengirim cookie)
+  Map<String, String> get _cookieHeaders => {
+        for (final entry in request.headers.entries)
+          if (entry.key.toLowerCase() == 'cookie') entry.key: entry.value,
+      };
+
+  static MediaType _imageType(String name) {
+    final ext = name.split('.').last.toLowerCase();
+    return switch (ext) {
+      'png' => MediaType('image', 'png'),
+      'webp' => MediaType('image', 'webp'),
+      'gif' => MediaType('image', 'gif'),
+      _ => MediaType('image', 'jpeg'),
+    };
+  }
+
   Future<dynamic> _send(String method, String url, [Map<String, dynamic>? data]) async {
     final req = http.Request(method, Uri.parse(url))
-      ..headers.addAll(request.headers)
+      ..headers.addAll(_cookieHeaders)
       ..headers['Content-Type'] = 'application/json; charset=UTF-8';
     if (data != null) req.body = jsonEncode(data);
-    final response = await http.Response.fromStream(await req.send());
+    return _handle(await http.Response.fromStream(await _client.send(req)));
+  }
+
+  dynamic _handle(http.Response response) {
     final json = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
     if (response.statusCode >= 400) {
       if (json is Map<String, dynamic> && !json.containsKey('detail')) {

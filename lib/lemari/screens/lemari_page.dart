@@ -7,6 +7,9 @@ import 'package:provider/provider.dart';
 import '../../impact/widgets.dart';
 import '../lemari_api.dart';
 import '../models.dart';
+import '../widgets.dart';
+import 'lemari_detail_page.dart';
+import 'lemari_form_page.dart';
 
 class LemariPage extends StatefulWidget {
   const LemariPage({super.key});
@@ -25,6 +28,7 @@ class _LemariPageState extends State<LemariPage> {
   String _tab = ''; // "" = semua
   String _sort = 'listed';
   late Future<(LemariSummary, List<WardrobeItem>)> _future;
+  LemariSummary? _summary; // pilihan form (kategori, ukuran, ...) dari pemuatan terakhir
 
   LemariApi get _api => LemariApi(context.read<CookieRequest>());
 
@@ -40,6 +44,12 @@ class _LemariPageState extends State<LemariPage> {
   }
 
   void _reload() => setState(_load);
+
+  // buka halaman lain, lalu muat ulang daftar saat kembali (barang mungkin berubah)
+  Future<void> _open(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    if (mounted) _reload();
+  }
 
   Future<void> _toggleReminder(WardrobeItem item) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -77,6 +87,18 @@ class _LemariPageState extends State<LemariPage> {
           ),
         ],
       ),
+      floatingActionButton: FutureBuilder(
+        future: _future,
+        builder: (context, snapshot) => snapshot.hasData && snapshot.data!.$1.total > 0
+            ? FloatingActionButton.extended(
+                onPressed: () => _open(LemariFormPage(options: snapshot.data!.$1)),
+                backgroundColor: ImpactColors.ink,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.add),
+                label: const Text('Tambah barang'),
+              )
+            : const SizedBox.shrink(),
+      ),
       body: FutureBuilder<(LemariSummary, List<WardrobeItem>)>(
         future: _future,
         builder: (context, snapshot) {
@@ -94,19 +116,25 @@ class _LemariPageState extends State<LemariPage> {
           }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final (summary, items) = snapshot.data!;
-          if (summary.total == 0) return const _EmptyLemari();
+          _summary = summary;
+          if (summary.total == 0) {
+            return _EmptyLemari(onAdd: () => _open(LemariFormPage(options: summary)));
+          }
           return RefreshIndicator(
             onRefresh: () async {
               _reload();
               await _future;
             },
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96), // ruang untuk tombol Tambah barang
               children: [
                 _SummaryRow(summary),
                 if (_tab.isEmpty && summary.reminders.isNotEmpty) ...[
                   SectionTitle('Sudah lama tidak dipakai'),
-                  _ReminderCard(summary.reminders),
+                  _ReminderCard(
+                    summary.reminders,
+                    onOpen: (item) => _open(LemariDetailPage(item: item, options: summary)),
+                  ),
                 ],
                 const SizedBox(height: 20),
                 Center(
@@ -129,7 +157,7 @@ class _LemariPageState extends State<LemariPage> {
                 for (final item in items)
                   _ItemCard(
                     item: item,
-                    photoHeaders: _api.photoHeaders,
+                    onTap: () => _open(LemariDetailPage(item: item, options: _summary!)),
                     onToggleReminder: item.status == null ? () => _toggleReminder(item) : null,
                   ),
               ],
@@ -180,13 +208,14 @@ class _SummaryRow extends StatelessWidget {
 // Pengingat: barang yang pengingatnya aktif dan belum dijual/didonasikan
 class _ReminderCard extends StatelessWidget {
   final List<WardrobeItem> items;
+  final ValueChanged<WardrobeItem> onOpen;
 
-  const _ReminderCard(this.items);
+  const _ReminderCard(this.items, {required this.onOpen});
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -202,16 +231,19 @@ class _ReminderCard extends StatelessWidget {
               Expanded(child: Text('Jual, donasikan, atau simpan?', style: TextStyle(fontWeight: FontWeight.w700))),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
           for (final item in items.take(3))
-            Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text('• ${item.name} — terakhir dipakai ${item.lastUsed.toLowerCase()}',
-                  style: const TextStyle(color: ImpactColors.inkSoft)),
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              onTap: () => onOpen(item),
+              title: Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+              subtitle: Text('Terakhir dipakai: ${item.lastUsed}'),
+              trailing: const Icon(Icons.chevron_right, color: ImpactColors.inkMuted),
             ),
           if (items.length > 3)
             Padding(
-              padding: const EdgeInsets.only(top: 4),
+              padding: const EdgeInsets.only(bottom: 8),
               child: Text('dan ${items.length - 3} barang lainnya',
                   style: const TextStyle(color: ImpactColors.inkMuted)),
             ),
@@ -223,10 +255,10 @@ class _ReminderCard extends StatelessWidget {
 
 class _ItemCard extends StatelessWidget {
   final WardrobeItem item;
-  final Map<String, String> photoHeaders;
+  final VoidCallback onTap;
   final VoidCallback? onToggleReminder; // null kalau barang sudah dijual/didonasikan
 
-  const _ItemCard({required this.item, required this.photoHeaders, this.onToggleReminder});
+  const _ItemCard({required this.item, required this.onTap, this.onToggleReminder});
 
   @override
   Widget build(BuildContext context) {
@@ -235,119 +267,85 @@ class _ItemCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
       color: Colors.white,
+      clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
         side: const BorderSide(color: ImpactColors.border),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: SizedBox(
-                width: 64,
-                height: 64,
-                child: item.photoUrl == null
-                    ? const _PhotoPlaceholder()
-                    : Image.network(
-                        item.photoUrl!,
-                        headers: photoHeaders,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const _PhotoPlaceholder(),
-                      ),
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: SizedBox(width: 64, height: 64, child: LemariPhoto(item.photoUrl)),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(item.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: ImpactColors.ink)),
-                  const SizedBox(height: 2),
-                  Text(details.join(' · '), style: text.bodySmall?.copyWith(color: ImpactColors.inkSoft)),
-                  const SizedBox(height: 2),
-                  Text('Terakhir dipakai: ${item.lastUsed}',
-                      style: text.bodySmall?.copyWith(color: ImpactColors.inkMuted)),
-                  if (item.status != null) ...[
-                    const SizedBox(height: 6),
-                    _StatusChip(item.status!),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(item.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleSmall?.copyWith(fontWeight: FontWeight.w700, color: ImpactColors.ink)),
+                    const SizedBox(height: 2),
+                    Text(details.join(' · '), style: text.bodySmall?.copyWith(color: ImpactColors.inkSoft)),
+                    const SizedBox(height: 2),
+                    Text('Terakhir dipakai: ${item.lastUsed}',
+                        style: text.bodySmall?.copyWith(color: ImpactColors.inkMuted)),
+                    if (item.status != null) ...[
+                      const SizedBox(height: 6),
+                      StatusChip(item.status!),
+                    ],
                   ],
-                ],
-              ),
-            ),
-            if (onToggleReminder != null)
-              IconButton(
-                tooltip: item.reminderEnabled ? 'Matikan pengingat' : 'Nyalakan pengingat',
-                onPressed: onToggleReminder,
-                icon: Icon(
-                  item.reminderEnabled ? Icons.notifications_active : Icons.notifications_off_outlined,
-                  color: item.reminderEnabled ? ImpactColors.maroon : ImpactColors.inkMuted,
                 ),
               ),
-          ],
+              if (onToggleReminder != null)
+                IconButton(
+                  tooltip: item.reminderEnabled ? 'Matikan pengingat' : 'Nyalakan pengingat',
+                  onPressed: onToggleReminder,
+                  icon: Icon(
+                    item.reminderEnabled ? Icons.notifications_active : Icons.notifications_off_outlined,
+                    color: item.reminderEnabled ? ImpactColors.maroon : ImpactColors.inkMuted,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  final ItemStatus status;
-
-  const _StatusChip(this.status);
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: status.kind == 'dijual' ? ImpactColors.grey100 : const Color(0xFFF6E9EA),
-        borderRadius: BorderRadius.circular(999),
-      ),
-      child: Text(
-        status.label,
-        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: status.kind == 'dijual' ? ImpactColors.ink : ImpactColors.maroon,
-              fontWeight: FontWeight.w700,
-            ),
-      ),
-    );
-  }
-}
-
-class _PhotoPlaceholder extends StatelessWidget {
-  const _PhotoPlaceholder();
-
-  @override
-  Widget build(BuildContext context) {
-    return const ColoredBox(
-      color: ImpactColors.grey100,
-      child: Icon(Icons.checkroom_outlined, color: ImpactColors.inkMuted),
-    );
-  }
-}
-
 class _EmptyLemari extends StatelessWidget {
-  const _EmptyLemari();
+  final VoidCallback onAdd;
+
+  const _EmptyLemari({required this.onAdd});
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    return Center(
       child: Padding(
-        padding: EdgeInsets.all(24),
+        padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.checkroom_outlined, size: 48, color: ImpactColors.inkMuted),
-            SizedBox(height: 12),
-            Text('Lemarimu masih kosong', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-            SizedBox(height: 4),
-            Text('Catat barang pertamamu di situs web sayangin. Fitur tambah barang di aplikasi menyusul.',
+            const Icon(Icons.checkroom_outlined, size: 48, color: ImpactColors.inkMuted),
+            const SizedBox(height: 12),
+            const Text('Lemarimu masih kosong', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            const SizedBox(height: 4),
+            const Text('Foto barangmu dan masukkan ke Lemari Digital. Satu menit per barang.',
                 textAlign: TextAlign.center, style: TextStyle(color: ImpactColors.inkSoft)),
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              onPressed: onAdd,
+              style: FilledButton.styleFrom(backgroundColor: ImpactColors.ink),
+              icon: const Icon(Icons.add),
+              label: const Text('Tambah barang pertama'),
+            ),
           ],
         ),
       ),
