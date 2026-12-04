@@ -83,7 +83,12 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
                     const SizedBox(height: 6),
                   ],
                   TextButton(
-                    onPressed: () => _open(LeaderboardPage(initialPeriod: _period)),
+                    onPressed: () => _open(
+                      LeaderboardPage(
+                        initialPeriod: _period,
+                        onLoginRequested: widget.onLoginRequested,
+                      ),
+                    ),
                     child: const Text(
                       'Lihat papan peringkat',
                       style: TextStyle(color: ImpactColors.maroon),
@@ -122,7 +127,12 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
                 const SizedBox(height: 16),
                 _LeaderboardPreviewCard(
                   data: data,
-                  onSeeAll: () => _open(LeaderboardPage(initialPeriod: _period)),
+                  onSeeAll: () => _open(
+                    LeaderboardPage(
+                      initialPeriod: _period,
+                      onLoginRequested: widget.onLoginRequested,
+                    ),
+                  ),
                 ),
                 const SizedBox(height: 16),
                 _NextStepCard(
