@@ -30,12 +30,12 @@ class ImpactDashboardPage extends StatefulWidget {
 
 class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   String _period = 'bulan';
-  late Future<Dashboard> _future;
+  Future<Dashboard>? _future;
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  // Tamu dan akun lembaga tidak punya dashboard: sama seperti web, langsung ke papan peringkat publik.
+  bool _showsLeaderboardOnly(CookieRequest request) {
+    if (!request.loggedIn) return true;
+    return request.jsonData['role'] == 'LEMBAGA';
   }
 
   void _load() {
@@ -59,42 +59,27 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final request = context.read<CookieRequest>();
+    if (_showsLeaderboardOnly(request)) {
+      _future = null; // setelah login, dashboard dimuat ulang
+      return LeaderboardPage(onLoginRequested: widget.onLoginRequested);
+    }
+    if (_future == null) _load();
     return Scaffold(
       appBar: buildImpactAppBar(context, title: 'Dampak'),
       body: FutureBuilder<Dashboard>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            final isGuest = !context.read<CookieRequest>().loggedIn;
             return ErrorView(
-              error: isGuest
-                  ? 'Masuk dengan akun personal untuk melihat dampakmu.'
-                  : snapshot.error!,
+              error: snapshot.error!,
               onRetry: _reload,
-              action: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (isGuest && widget.onLoginRequested != null) ...[
-                    FilledButton(
-                      onPressed: widget.onLoginRequested,
-                      style: impactDarkPillStyle(),
-                      child: const Text('Masuk'),
-                    ),
-                    const SizedBox(height: 6),
-                  ],
-                  TextButton(
-                    onPressed: () => _open(
-                      LeaderboardPage(
-                        initialPeriod: _period,
-                        onLoginRequested: widget.onLoginRequested,
-                      ),
-                    ),
-                    child: const Text(
-                      'Lihat papan peringkat',
-                      style: TextStyle(color: ImpactColors.maroon),
-                    ),
-                  ),
-                ],
+              action: TextButton(
+                onPressed: () => _open(LeaderboardPage(initialPeriod: _period)),
+                child: const Text(
+                  'Lihat papan peringkat',
+                  style: TextStyle(color: ImpactColors.maroon),
+                ),
               ),
             );
           }
