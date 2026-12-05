@@ -10,6 +10,8 @@ import '../../impact/widgets.dart' show ErrorView, SectionTitle;
 import '../../shared/app_colors.dart';
 import '../models.dart';
 import '../profile_api.dart';
+import 'address_form_page.dart';
+import 'address_list_page.dart';
 import 'edit_lembaga_profile_page.dart';
 import 'edit_preferences_page.dart';
 import 'edit_profile_page.dart';
@@ -91,6 +93,30 @@ class _ProfilePageState extends State<ProfilePage> {
       context,
       MaterialPageRoute(
         builder: (_) => EditLembagaProfilePage(data: data, api: widget.api),
+      ),
+    );
+    if (changed == true && mounted) _reload();
+  }
+
+  Future<void> _openManageAddresses(PersonalProfileData data) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddressListPage(user: data.user, api: widget.api),
+      ),
+    );
+    if (mounted) _reload();
+  }
+
+  Future<void> _openAddAddress(PersonalProfileData data) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => AddressFormPage(
+          user: data.user,
+          defaultPrimary: data.addresses.isEmpty,
+          api: widget.api,
+        ),
       ),
     );
     if (changed == true && mounted) _reload();
@@ -182,6 +208,9 @@ class _ProfilePageState extends State<ProfilePage> {
                           onEditProfile: () => _openEditProfile(overview.personal!),
                           onEditPreferences: () =>
                               _openEditPreferences(overview.personal!.preferences),
+                          onManageAddresses: () =>
+                              _openManageAddresses(overview.personal!),
+                          onAddAddress: () => _openAddAddress(overview.personal!),
                           onLogout: _confirmLogout,
                         ),
                 );
@@ -273,12 +302,16 @@ class _PersonalProfileBody extends StatelessWidget {
   final PersonalProfileData data;
   final VoidCallback onEditProfile;
   final VoidCallback onEditPreferences;
+  final VoidCallback onManageAddresses;
+  final VoidCallback onAddAddress;
   final VoidCallback onLogout;
 
   const _PersonalProfileBody({
     required this.data,
     required this.onEditProfile,
     required this.onEditPreferences,
+    required this.onManageAddresses,
+    required this.onAddAddress,
     required this.onLogout,
   });
 
@@ -286,7 +319,6 @@ class _PersonalProfileBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final user = data.user;
     final prefs = data.preferences;
-    final text = Theme.of(context).textTheme;
 
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -336,16 +368,35 @@ class _PersonalProfileBody extends StatelessWidget {
           ],
         ),
         SectionTitle(
-          'Alamat pengiriman',
-          trailing: Text(
-            '${data.addresses.length} alamat',
-            style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+          'Alamat pengiriman (${data.addresses.length})',
+          trailing: TextButton(
+            onPressed: onManageAddresses,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.maroon,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Kelola', style: TextStyle(fontWeight: FontWeight.w700)),
           ),
         ),
         if (data.addresses.isEmpty)
           const _EmptyBox(text: 'Belum ada alamat pengiriman yang tersimpan.')
         else
           for (final addr in data.addresses) _AddressCard(address: addr),
+        const SizedBox(height: 4),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onAddAddress,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.maroon,
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            ),
+            icon: const Icon(Icons.add, size: 18),
+            label: const Text('Tambah alamat', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ),
         SectionTitle(
           'Preferensi',
           trailing: TextButton(

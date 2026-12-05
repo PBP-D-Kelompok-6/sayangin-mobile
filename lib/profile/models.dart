@@ -26,6 +26,76 @@ const Map<String, String> institutionTypeOptions = {
   'LAINNYA': 'Lainnya',
 };
 
+// Pilihan label alamat sesuai UserProfile.ADDRESS_LABEL_CHOICES di main/models.py.
+const Map<String, String> addressLabelOptions = {
+  'RUMAH': 'Rumah',
+  'KOS': 'Kos',
+  'APARTEMEN': 'Apartemen',
+  'KANTOR': 'Kantor',
+};
+
+class RajaOngkirDestination {
+  final String destinationId;
+  final String rajaongkirCityId;
+  final String label;
+  final String subdistrict;
+  final String district;
+  final String city;
+  final String province;
+  final String postalCode;
+  final String source;
+
+  const RajaOngkirDestination({
+    required this.destinationId,
+    required this.rajaongkirCityId,
+    required this.label,
+    required this.subdistrict,
+    required this.district,
+    required this.city,
+    required this.province,
+    required this.postalCode,
+    required this.source,
+  });
+
+  factory RajaOngkirDestination.fromJson(Map<String, dynamic> json) =>
+      RajaOngkirDestination(
+        destinationId: (json['destination_id'] ?? '').toString(),
+        rajaongkirCityId: (json['rajaongkir_city_id'] ?? '').toString(),
+        label: (json['label'] ?? json['city'] ?? '').toString(),
+        subdistrict: (json['subdistrict'] ?? '').toString(),
+        district: (json['district'] ?? '').toString(),
+        city: (json['city'] ?? '').toString(),
+        province: (json['province'] ?? '').toString(),
+        postalCode: (json['postal_code'] ?? '').toString(),
+        source: (json['source'] ?? 'local').toString(),
+      );
+}
+
+class DestinationSearchResult {
+  final String source;
+  final List<RajaOngkirDestination> results;
+
+  const DestinationSearchResult({
+    required this.source,
+    required this.results,
+  });
+
+  factory DestinationSearchResult.fromJson(Map<String, dynamic> json) {
+    final raw = json['results'];
+    final items = raw is List
+        ? [
+            for (final row in raw)
+              if (row is Map)
+                RajaOngkirDestination.fromJson(Map<String, dynamic>.from(row)),
+          ]
+        : const <RajaOngkirDestination>[];
+    return DestinationSearchResult(
+      source: (json['source'] ?? 'local').toString(),
+      results: items,
+    );
+  }
+}
+
 class UpdatedPersonalUser {
   final String username;
   final String email;
