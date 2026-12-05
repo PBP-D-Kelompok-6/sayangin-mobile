@@ -51,6 +51,26 @@ class AuthUser {
     return '${parts.first[0]}${parts[1][0]}'.toUpperCase();
   }
 
+  AuthUser copyWith({
+    String? email,
+    String? firstName,
+    String? fullName,
+    String? phoneNumber,
+  }) =>
+      AuthUser(
+        id: id,
+        username: username,
+        email: email ?? this.email,
+        firstName: firstName ?? this.firstName,
+        fullName: fullName ?? this.fullName,
+        phoneNumber: phoneNumber ?? this.phoneNumber,
+        role: role,
+        googleConnected: googleConnected,
+        googleEmail: googleEmail,
+        hasUsablePassword: hasUsablePassword,
+        onboardingComplete: onboardingComplete,
+      );
+
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
     id: (json['id'] as num?)?.toInt() ?? 0,
     username: (json['username'] ?? '').toString(),

@@ -143,10 +143,12 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
             child: FutureBuilder<List<Challenge>>(
               future: _future,
               builder: (context, snapshot) {
-                if (snapshot.hasError)
+                if (snapshot.hasError) {
                   return ErrorView(error: snapshot.error!, onRetry: _reload);
-                if (!snapshot.hasData)
+                }
+                if (!snapshot.hasData) {
                   return const Center(child: CircularProgressIndicator());
+                }
                 final rows = snapshot.data!;
                 if (rows.isEmpty) {
                   return Center(

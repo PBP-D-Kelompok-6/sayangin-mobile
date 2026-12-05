@@ -78,8 +78,9 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
               ),
             );
           }
-          if (!snapshot.hasData)
+          if (!snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
+          }
           final data = snapshot.data!;
           return RefreshIndicator(
             onRefresh: () async {

@@ -3,6 +3,44 @@
 // - GET /api/lembaga/profile/ (main/api.py -> api_lembaga_profile)
 import '../auth/models.dart';
 
+// Pilihan ukuran & kategori standar selaras dengan profil.html dan sayangin/pilihan.py.
+const List<String> profileSizeOptions = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+
+const List<String> profileCategoryOptions = [
+  'Atasan',
+  'Luaran',
+  'Bawahan',
+  'Sepatu',
+  'Tas',
+  'Aksesori',
+  'Buku',
+];
+
+class UpdatedPersonalUser {
+  final String username;
+  final String email;
+  final String firstName;
+  final String fullName;
+  final String phoneNumber;
+
+  const UpdatedPersonalUser({
+    required this.username,
+    required this.email,
+    required this.firstName,
+    required this.fullName,
+    required this.phoneNumber,
+  });
+
+  factory UpdatedPersonalUser.fromJson(Map<String, dynamic> json) =>
+      UpdatedPersonalUser(
+        username: (json['username'] ?? '').toString(),
+        email: (json['email'] ?? '').toString(),
+        firstName: (json['first_name'] ?? '').toString(),
+        fullName: (json['full_name'] ?? '').toString(),
+        phoneNumber: (json['phone_number'] ?? '').toString(),
+      );
+}
+
 class ProfileImpactSummary {
   final int points;
   final int earnedBadges;

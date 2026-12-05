@@ -98,13 +98,15 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
       ); // true = halaman sebelumnya perlu memuat ulang
     } on ImpactApiException catch (e) {
       setState(() => _serverErrors = e.fieldErrors);
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
+      }
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }

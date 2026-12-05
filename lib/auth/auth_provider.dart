@@ -100,6 +100,23 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  // Sinkronkan ringkasan user di memori setelah edit profil berhasil.
+  void updateUserSummary({
+    String? fullName,
+    String? firstName,
+    String? email,
+    String? phoneNumber,
+  }) {
+    if (_user == null) return;
+    _user = _user!.copyWith(
+      fullName: fullName,
+      firstName: firstName,
+      email: email,
+      phoneNumber: phoneNumber,
+    );
+    notifyListeners();
+  }
+
   Future<void> logout() async {
     _loading = true;
     notifyListeners();

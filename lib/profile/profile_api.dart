@@ -1,4 +1,9 @@
-// Pemanggilan API Profil (/api/profile/ & /api/lembaga/profile/ di sayangin/main/api.py).
+// Pemanggilan API Profil:
+// - GET /api/profile/ & GET /api/lembaga/profile/
+// - POST /api/profile/update/ (ubah data diri akun personal)
+// - POST /api/profile/preferences/ (ubah preferensi akun personal)
+import 'dart:convert';
+
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
 import '../auth/models.dart';
@@ -7,8 +12,16 @@ import 'models.dart';
 
 class ProfileApiException implements Exception {
   final String message;
+  final Map<String, dynamic> fieldErrors;
 
-  const ProfileApiException(this.message);
+  const ProfileApiException(this.message, [this.fieldErrors = const {}]);
+
+  String? fieldError(String field) {
+    final value = fieldErrors[field];
+    if (value is List && value.isNotEmpty) return value.first.toString();
+    if (value is String && value.isNotEmpty) return value;
+    return null;
+  }
 
   @override
   String toString() => message;
@@ -31,9 +44,7 @@ class ProfileApi {
     try {
       json = await request.get('$baseUrl/api/profile/');
     } on FormatException {
-      throw const ProfileApiException(
-        'Server mengembalikan respons yang tidak valid.',
-      );
+      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
     }
 
     _throwIfError(json);
@@ -48,9 +59,7 @@ class ProfileApi {
     try {
       json = await request.get('$baseUrl/api/lembaga/profile/');
     } on FormatException {
-      throw const ProfileApiException(
-        'Server mengembalikan respons yang tidak valid.',
-      );
+      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
     }
 
     _throwIfError(json);
@@ -60,16 +69,80 @@ class ProfileApi {
     throw const ProfileApiException('Gagal membaca data profil lembaga.');
   }
 
-  void _throwIfError(dynamic json) {
+  Future<UpdatedPersonalUser> updateProfile({
+    required String fullName,
+    required String email,
+    required String phoneNumber,
+  }) async {
+    final dynamic json;
+    try {
+      json = await request.postJson(
+        '$baseUrl/api/profile/update/',
+        jsonEncode({
+          'full_name': fullName.trim(),
+          'email': email.trim(),
+          'phone_number': phoneNumber.trim(),
+        }),
+      );
+    } on FormatException {
+      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+    }
+
+    _throwIfError(json, fallback: 'Gagal menyimpan perubahan data diri.');
+    if (json is Map<String, dynamic> &&
+        json['status'] == 'ok' &&
+        json['user'] is Map) {
+      return UpdatedPersonalUser.fromJson(Map<String, dynamic>.from(json['user'] as Map));
+    }
+    throw const ProfileApiException('Gagal menyimpan perubahan data diri.');
+  }
+
+  Future<UserPreferences> updatePreferences({
+    required List<String> sizes,
+    required List<String> categories,
+    required bool reminderEnabled,
+    required bool emailNewsEnabled,
+  }) async {
+    final dynamic json;
+    try {
+      json = await request.postJson(
+        '$baseUrl/api/profile/preferences/',
+        jsonEncode({
+          'sizes': sizes,
+          'categories': categories,
+          'reminder': reminderEnabled,
+          'email_newsletter': emailNewsEnabled,
+        }),
+      );
+    } on FormatException {
+      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+    }
+
+    _throwIfError(json, fallback: 'Gagal menyimpan preferensi.');
+    if (json is Map<String, dynamic> &&
+        json['status'] == 'ok' &&
+        json['preferences'] is Map) {
+      return UserPreferences.fromJson(
+        Map<String, dynamic>.from(json['preferences'] as Map),
+      );
+    }
+    throw const ProfileApiException('Gagal menyimpan preferensi.');
+  }
+
+  void _throwIfError(dynamic json, {String fallback = 'Terjadi kesalahan saat memuat profil.'}) {
     if (json is Map) {
       if (json.containsKey('detail')) {
         throw ProfileApiException(json['detail'].toString());
       }
       if (json['status'] == 'error') {
-        throw ProfileApiException(
-          (json['message'] ?? 'Terjadi kesalahan saat memuat profil.')
-              .toString(),
-        );
+        final rawErrors = json['errors'];
+        final fieldErrors = rawErrors is Map<String, dynamic>
+            ? rawErrors
+            : (rawErrors is Map
+                ? Map<String, dynamic>.from(rawErrors)
+                : const <String, dynamic>{});
+        final message = (json['message'] ?? fallback).toString();
+        throw ProfileApiException(message.isEmpty ? fallback : message, fieldErrors);
       }
     }
   }

@@ -10,6 +10,8 @@ import '../../impact/widgets.dart' show ErrorView, SectionTitle;
 import '../../shared/app_colors.dart';
 import '../models.dart';
 import '../profile_api.dart';
+import 'edit_preferences_page.dart';
+import 'edit_profile_page.dart';
 
 class ProfilePage extends StatefulWidget {
   final ProfileApi? api;
@@ -60,6 +62,27 @@ class _ProfilePageState extends State<ProfilePage> {
       context,
       MaterialPageRoute(builder: (_) => const RegisterPage()),
     );
+  }
+
+  Future<void> _openEditProfile(PersonalProfileData data) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditProfilePage(user: data.user, api: widget.api),
+      ),
+    );
+    if (changed == true && mounted) _reload();
+  }
+
+  Future<void> _openEditPreferences(UserPreferences preferences) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            EditPreferencesPage(preferences: preferences, api: widget.api),
+      ),
+    );
+    if (changed == true && mounted) _reload();
   }
 
   Future<void> _confirmLogout() async {
@@ -144,6 +167,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         )
                       : _PersonalProfileBody(
                           data: overview.personal!,
+                          onEditProfile: () => _openEditProfile(overview.personal!),
+                          onEditPreferences: () =>
+                              _openEditPreferences(overview.personal!.preferences),
                           onLogout: _confirmLogout,
                         ),
                 );
@@ -233,9 +259,16 @@ class _GuestProfileView extends StatelessWidget {
 
 class _PersonalProfileBody extends StatelessWidget {
   final PersonalProfileData data;
+  final VoidCallback onEditProfile;
+  final VoidCallback onEditPreferences;
   final VoidCallback onLogout;
 
-  const _PersonalProfileBody({required this.data, required this.onLogout});
+  const _PersonalProfileBody({
+    required this.data,
+    required this.onEditProfile,
+    required this.onEditPreferences,
+    required this.onLogout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -260,7 +293,19 @@ class _PersonalProfileBody extends StatelessWidget {
             (value: '${data.impact.wardrobeCount}', label: 'Barang lemari'),
           ],
         ),
-        const SectionTitle('Data diri'),
+        SectionTitle(
+          'Data diri',
+          trailing: TextButton(
+            onPressed: onEditProfile,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.maroon,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ),
         _InfoCard(
           rows: [
             _InfoRow(
@@ -289,7 +334,19 @@ class _PersonalProfileBody extends StatelessWidget {
           const _EmptyBox(text: 'Belum ada alamat pengiriman yang tersimpan.')
         else
           for (final addr in data.addresses) _AddressCard(address: addr),
-        const SectionTitle('Preferensi'),
+        SectionTitle(
+          'Preferensi',
+          trailing: TextButton(
+            onPressed: onEditPreferences,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.maroon,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.w700)),
+          ),
+        ),
         _PreferencesCard(preferences: prefs),
         const SizedBox(height: 24),
         _LogoutButton(onLogout: onLogout),

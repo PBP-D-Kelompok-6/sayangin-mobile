@@ -6,10 +6,12 @@ import 'package:sayangin_mobile/auth/auth_provider.dart';
 import 'package:sayangin_mobile/auth/models.dart';
 import 'package:sayangin_mobile/profile/models.dart';
 import 'package:sayangin_mobile/profile/profile_api.dart';
+import 'package:sayangin_mobile/profile/screens/edit_preferences_page.dart';
+import 'package:sayangin_mobile/profile/screens/edit_profile_page.dart';
 import 'package:sayangin_mobile/profile/screens/profile_page.dart';
 
 class _FakeAuthProvider extends AuthProvider {
-  final AuthUser? _fakeUser;
+  AuthUser? _fakeUser;
 
   _FakeAuthProvider(super.request, this._fakeUser);
 
@@ -18,15 +20,75 @@ class _FakeAuthProvider extends AuthProvider {
 
   @override
   bool get isLoggedIn => _fakeUser != null;
+
+  @override
+  void updateUserSummary({
+    String? fullName,
+    String? firstName,
+    String? email,
+    String? phoneNumber,
+  }) {
+    if (_fakeUser == null) return;
+    _fakeUser = _fakeUser!.copyWith(
+      fullName: fullName,
+      firstName: firstName,
+      email: email,
+      phoneNumber: phoneNumber,
+    );
+    notifyListeners();
+  }
 }
 
 class _FakeProfileApi extends ProfileApi {
   final ProfileOverview overview;
+  Map<String, dynamic>? lastProfileUpdate;
+  Map<String, dynamic>? lastPreferencesUpdate;
 
   _FakeProfileApi(super.request, this.overview);
 
   @override
   Future<ProfileOverview> fetchProfile(AuthUser user) async => overview;
+
+  @override
+  Future<UpdatedPersonalUser> updateProfile({
+    required String fullName,
+    required String email,
+    required String phoneNumber,
+  }) async {
+    lastProfileUpdate = {
+      'full_name': fullName,
+      'email': email,
+      'phone_number': phoneNumber,
+    };
+    return UpdatedPersonalUser(
+      username: overview.personal?.user.username ?? 'user',
+      email: email,
+      firstName: fullName.split(' ').first,
+      fullName: fullName,
+      phoneNumber: phoneNumber,
+    );
+  }
+
+  @override
+  Future<UserPreferences> updatePreferences({
+    required List<String> sizes,
+    required List<String> categories,
+    required bool reminderEnabled,
+    required bool emailNewsEnabled,
+  }) async {
+    lastPreferencesUpdate = {
+      'sizes': sizes,
+      'categories': categories,
+      'reminder': reminderEnabled,
+      'email_newsletter': emailNewsEnabled,
+    };
+    return UserPreferences(
+      sizes: sizes,
+      categories: categories,
+      reminderEnabled: reminderEnabled,
+      emailNewsEnabled: emailNewsEnabled,
+    );
+  }
 }
 
 const _personalJson = {
@@ -218,6 +280,90 @@ void main() {
       expect(find.text('Terverifikasi'), findsWidgets);
       expect(find.text('Ibu Siti'), findsOneWidget);
       expect(find.text('akta-panti.pdf'), findsOneWidget);
+    });
+  });
+
+  group('EditProfilePage & EditPreferencesPage', () {
+    testWidgets('EditProfilePage memvalidasi form dan menyimpan perubahan ke API & AuthProvider', (tester) async {
+      final request = CookieRequest();
+      final personal = PersonalProfileData.fromJson(_personalJson);
+      final authProvider = _FakeAuthProvider(request, personal.user);
+      final api = _FakeProfileApi(request, ProfileOverview.personal(personal));
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<CookieRequest>.value(value: request),
+            ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+          ],
+          child: MaterialApp(home: EditProfilePage(user: personal.user, api: api)),
+        ),
+      );
+
+      // Uji validasi kosong & email tidak valid
+      await tester.enterText(find.byType(TextFormField).at(0), '');
+      await tester.enterText(find.byType(TextFormField).at(1), 'salah-email');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan perubahan'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nama lengkap wajib diisi.'), findsOneWidget);
+      expect(find.text('Format email belum benar.'), findsOneWidget);
+
+      // Uji simpan valid
+      await tester.enterText(find.byType(TextFormField).at(0), 'Nadia Putri');
+      await tester.enterText(find.byType(TextFormField).at(1), 'nadia.putri@email.com');
+      await tester.enterText(find.byType(TextFormField).at(2), '08999999999');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan perubahan'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastProfileUpdate, {
+        'full_name': 'Nadia Putri',
+        'email': 'nadia.putri@email.com',
+        'phone_number': '08999999999',
+      });
+      expect(authProvider.user?.fullName, 'Nadia Putri');
+      expect(authProvider.user?.email, 'nadia.putri@email.com');
+    });
+
+    testWidgets('EditPreferencesPage mengirim chip ukuran, kategori, dan switch terbaru', (tester) async {
+      final request = CookieRequest();
+      final personal = PersonalProfileData.fromJson(_personalJson);
+      final api = _FakeProfileApi(request, ProfileOverview.personal(personal));
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<CookieRequest>.value(value: request),
+            ChangeNotifierProvider<AuthProvider>(
+              create: (_) => _FakeAuthProvider(request, personal.user),
+            ),
+          ],
+          child: MaterialApp(
+            home: EditPreferencesPage(preferences: personal.preferences, api: api),
+          ),
+        ),
+      );
+
+      // Awalnya sizes=['M','L'], categories=['Atasan','Luaran'], reminder=true, newsletter=false
+      await tester.tap(find.widgetWithText(FilterChip, 'S'));
+      await tester.tap(find.widgetWithText(FilterChip, 'L'));
+      await tester.tap(find.widgetWithText(FilterChip, 'Tas'));
+      await tester.pump();
+
+      await tester.ensureVisible(find.text('Kabar barang baru lewat email'));
+      await tester.tap(find.text('Kabar barang baru lewat email'));
+      await tester.pump();
+
+      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan preferensi'));
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan preferensi'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastPreferencesUpdate, {
+        'sizes': ['S', 'M'],
+        'categories': ['Atasan', 'Luaran', 'Tas'],
+        'reminder': true,
+        'email_newsletter': true,
+      });
     });
   });
 }
