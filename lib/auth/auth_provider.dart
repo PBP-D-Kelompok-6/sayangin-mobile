@@ -21,9 +21,9 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoggedIn => _user != null && request.loggedIn;
 
-  bool get isPersonal => isLoggedIn && _user!.isPersonal;
+  bool get isPersonal => isLoggedIn && (user?.isPersonal == true);
 
-  bool get isLembaga => isLoggedIn && _user!.isLembaga;
+  bool get isLembaga => isLoggedIn && (user?.isLembaga == true);
 
   bool get isGuest => !isLoggedIn;
 
@@ -106,6 +106,7 @@ class AuthProvider extends ChangeNotifier {
     String? firstName,
     String? email,
     String? phoneNumber,
+    bool? onboardingComplete,
   }) {
     if (_user == null) return;
     _user = _user!.copyWith(
@@ -113,6 +114,7 @@ class AuthProvider extends ChangeNotifier {
       firstName: firstName,
       email: email,
       phoneNumber: phoneNumber,
+      onboardingComplete: onboardingComplete,
     );
     notifyListeners();
   }

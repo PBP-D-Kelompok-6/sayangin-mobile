@@ -129,6 +129,54 @@ class ProfileApi {
     throw const ProfileApiException('Gagal menyimpan preferensi.');
   }
 
+  Future<InstitutionData> saveLembagaProfile({
+    required String name,
+    required String institutionType,
+    required String address,
+    String city = '',
+    String personInCharge = '',
+    String contactPhone = '',
+    String email = '',
+    String description = '',
+    int? beneficiariesCount,
+    int? foundedYear,
+    String legalDocumentName = '',
+  }) async {
+    final payload = <String, dynamic>{
+      'name': name.trim(),
+      'institution_type': institutionType.trim().toUpperCase(),
+      'address': address.trim(),
+      'city': city.trim(),
+      'person_in_charge': personInCharge.trim(),
+      'contact_phone': contactPhone.trim(),
+      'email': email.trim(),
+      'description': description.trim(),
+      'beneficiaries_count': beneficiariesCount,
+      'founded_year': foundedYear,
+      'legal_document_name': legalDocumentName.trim(),
+    };
+
+    final dynamic json;
+    try {
+      json = await request.postJson(
+        '$baseUrl/api/lembaga/profile/',
+        jsonEncode(payload),
+      );
+    } on FormatException {
+      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+    }
+
+    _throwIfError(json, fallback: 'Gagal menyimpan profil lembaga.');
+    if (json is Map<String, dynamic> &&
+        json['status'] == 'ok' &&
+        json['institution'] is Map) {
+      return InstitutionData.fromJson(
+        Map<String, dynamic>.from(json['institution'] as Map),
+      );
+    }
+    throw const ProfileApiException('Gagal menyimpan profil lembaga.');
+  }
+
   void _throwIfError(dynamic json, {String fallback = 'Terjadi kesalahan saat memuat profil.'}) {
     if (json is Map) {
       if (json.containsKey('detail')) {

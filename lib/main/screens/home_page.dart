@@ -12,6 +12,7 @@ import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
 import '../../profile/screens/profile_page.dart';
 import '../../shared/app_colors.dart';
+import 'lembaga_home_page.dart';
 
 class MainNavigationPage extends StatefulWidget {
   final int initialIndex;
@@ -24,6 +25,7 @@ class MainNavigationPage extends StatefulWidget {
 
 class _MainNavigationPageState extends State<MainNavigationPage> {
   late int _currentIndex = widget.initialIndex;
+  bool? _lastIsLembaga;
 
   void _selectTab(int index) {
     setState(() => _currentIndex = index);
@@ -31,26 +33,39 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
   @override
   Widget build(BuildContext context) {
-    final authVersion = context.select<AuthProvider, int>(
-      (auth) => auth.authVersion,
-    );
-    final pages = <Widget>[
-      HomePage(onNavigateToImpact: () => _selectTab(1)),
-      ImpactDashboardPage(key: ValueKey(authVersion)),
-    ];
+    final auth = context.watch<AuthProvider>();
+    final isLembaga = auth.isLembaga;
 
-    return Scaffold(
-      body: IndexedStack(index: _currentIndex, children: pages),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: _selectTab,
-          backgroundColor: AppColors.paper,
-          indicatorColor: AppColors.grey100,
-          destinations: const [
+    // Saat peran berubah (mis. masuk/keluar akun Lembaga), kembalikan ke tab Beranda.
+    if (_lastIsLembaga != null && _lastIsLembaga != isLembaga) {
+      _currentIndex = 0;
+    }
+    _lastIsLembaga = isLembaga;
+
+    final pages = isLembaga
+        ? <Widget>[
+            LembagaHomePage(onNavigateToProfile: () => _selectTab(1)),
+            ProfilePage(key: ValueKey('lembaga-profile-${auth.authVersion}')),
+          ]
+        : <Widget>[
+            HomePage(onNavigateToImpact: () => _selectTab(1)),
+            ImpactDashboardPage(key: ValueKey('impact-${auth.authVersion}')),
+          ];
+
+    final destinations = isLembaga
+        ? const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home, color: AppColors.maroon),
+              label: 'Beranda',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.business_outlined),
+              selectedIcon: Icon(Icons.business, color: AppColors.maroon),
+              label: 'Profil',
+            ),
+          ]
+        : const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home, color: AppColors.maroon),
@@ -61,7 +76,22 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               selectedIcon: Icon(Icons.auto_awesome, color: AppColors.maroon),
               label: 'Dampak',
             ),
-          ],
+          ];
+
+    final safeIndex = _currentIndex.clamp(0, pages.length - 1);
+
+    return Scaffold(
+      body: IndexedStack(index: safeIndex, children: pages),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: safeIndex,
+          onDestinationSelected: _selectTab,
+          backgroundColor: AppColors.paper,
+          indicatorColor: AppColors.grey100,
+          destinations: destinations,
         ),
       ),
     );

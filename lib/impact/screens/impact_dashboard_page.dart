@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../impact_api.dart';
 import '../models.dart';
 import '../widgets.dart';
+import '../../auth/auth_provider.dart';
 import '../../auth/screens/login_page.dart';
 import 'challenge_form_page.dart';
 import 'challenge_list_page.dart';
@@ -21,12 +22,22 @@ class ImpactDashboardPage extends StatefulWidget {
 
 class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   String _period = 'bulan';
-  late Future<Dashboard> _future;
+  Future<Dashboard>? _future;
+
+  AuthProvider? _authOrNull({required bool listen}) {
+    try {
+      return Provider.of<AuthProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   @override
   void initState() {
     super.initState();
-    _load();
+    if (_authOrNull(listen: false)?.isLembaga != true) {
+      _load();
+    }
   }
 
   void _load() {
@@ -38,11 +49,60 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   // buka halaman lain, lalu muat ulang dashboard saat kembali (tantangan mungkin berubah)
   Future<void> _open(Widget page) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-    if (mounted) _reload();
+    if (mounted && _authOrNull(listen: false)?.isLembaga != true) _reload();
   }
 
   @override
   Widget build(BuildContext context) {
+    final isLembaga = _authOrNull(listen: true)?.isLembaga == true;
+    if (isLembaga) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Dampak')),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.volunteer_activism_outlined,
+                    size: 48,
+                    color: AppColors.maroon,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Khusus Akun Personal',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Dasbor Dampak hanya tersedia untuk akun Personal. Akun Lembaga Mitra berfokus pada pengelolaan kebutuhan dan penerimaan donasi.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                          height: 1.45,
+                        ),
+                  ),
+                  const SizedBox(height: 18),
+                  OutlinedButton(
+                    onPressed: () => _open(const LeaderboardPage()),
+                    child: const Text('Lihat papan peringkat'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    _future ??= ImpactApi(context.read<CookieRequest>()).dashboard(_period);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Dampak')),
       body: FutureBuilder<Dashboard>(

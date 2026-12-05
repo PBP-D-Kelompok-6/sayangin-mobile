@@ -16,6 +16,16 @@ const List<String> profileCategoryOptions = [
   'Buku',
 ];
 
+// Pilihan jenis lembaga sesuai InstitutionProfile.InstitutionType di main/models.py.
+const Map<String, String> institutionTypeOptions = {
+  'PANTI_ASUHAN': 'Panti Asuhan',
+  'PANTI_WERDHA': 'Panti Werdha',
+  'SEKOLAH': 'Sekolah',
+  'KOMUNITAS': 'Komunitas',
+  'YAYASAN': 'Yayasan',
+  'LAINNYA': 'Lainnya',
+};
+
 class UpdatedPersonalUser {
   final String username;
   final String email;

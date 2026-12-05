@@ -10,6 +10,7 @@ import '../../impact/widgets.dart' show ErrorView, SectionTitle;
 import '../../shared/app_colors.dart';
 import '../models.dart';
 import '../profile_api.dart';
+import 'edit_lembaga_profile_page.dart';
 import 'edit_preferences_page.dart';
 import 'edit_profile_page.dart';
 
@@ -80,6 +81,16 @@ class _ProfilePageState extends State<ProfilePage> {
       MaterialPageRoute(
         builder: (_) =>
             EditPreferencesPage(preferences: preferences, api: widget.api),
+      ),
+    );
+    if (changed == true && mounted) _reload();
+  }
+
+  Future<void> _openEditLembaga(LembagaProfileData data) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => EditLembagaProfilePage(data: data, api: widget.api),
       ),
     );
     if (changed == true && mounted) _reload();
@@ -163,6 +174,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: overview.isLembaga
                       ? _LembagaProfileBody(
                           data: overview.lembaga!,
+                          onEditLembaga: () => _openEditLembaga(overview.lembaga!),
                           onLogout: _confirmLogout,
                         )
                       : _PersonalProfileBody(
@@ -357,9 +369,14 @@ class _PersonalProfileBody extends StatelessWidget {
 
 class _LembagaProfileBody extends StatelessWidget {
   final LembagaProfileData data;
+  final VoidCallback onEditLembaga;
   final VoidCallback onLogout;
 
-  const _LembagaProfileBody({required this.data, required this.onLogout});
+  const _LembagaProfileBody({
+    required this.data,
+    required this.onEditLembaga,
+    required this.onLogout,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -398,27 +415,61 @@ class _LembagaProfileBody extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
               border: Border.all(color: const Color(0xFFEBD2A0)),
             ),
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.info_outline,
-                  size: 20,
-                  color: Color(0xFF8A5A00),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.info_outline,
+                      size: 20,
+                      color: Color(0xFF8A5A00),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Profil lembaga belum dilengkapi. Lengkapi nama dan alamat lembaga agar tampil di direktori mitra.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: const Color(0xFF6B4600),
+                              height: 1.4,
+                            ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Profil lembaga belum dilengkapi. Lengkapi nama dan alamat lembaga agar tampil di direktori mitra.',
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: const Color(0xFF6B4600), height: 1.4),
+                const SizedBox(height: 10),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilledButton(
+                    onPressed: onEditLembaga,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.ink,
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    ),
+                    child: const Text('Lengkapi sekarang'),
                   ),
                 ),
               ],
             ),
           ),
         ],
-        const SectionTitle('Data lembaga'),
+        SectionTitle(
+          'Data lembaga',
+          trailing: TextButton(
+            onPressed: onEditLembaga,
+            style: TextButton.styleFrom(
+              foregroundColor: AppColors.maroon,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: Size.zero,
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: Text(
+              inst == null ? 'Lengkapi' : 'Ubah',
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
         if (inst == null)
           const _EmptyBox(text: 'Data profil lembaga belum diisi.')
         else

@@ -6,6 +6,7 @@ import 'package:sayangin_mobile/auth/auth_provider.dart';
 import 'package:sayangin_mobile/auth/models.dart';
 import 'package:sayangin_mobile/profile/models.dart';
 import 'package:sayangin_mobile/profile/profile_api.dart';
+import 'package:sayangin_mobile/profile/screens/edit_lembaga_profile_page.dart';
 import 'package:sayangin_mobile/profile/screens/edit_preferences_page.dart';
 import 'package:sayangin_mobile/profile/screens/edit_profile_page.dart';
 import 'package:sayangin_mobile/profile/screens/profile_page.dart';
@@ -27,6 +28,7 @@ class _FakeAuthProvider extends AuthProvider {
     String? firstName,
     String? email,
     String? phoneNumber,
+    bool? onboardingComplete,
   }) {
     if (_fakeUser == null) return;
     _fakeUser = _fakeUser!.copyWith(
@@ -34,6 +36,7 @@ class _FakeAuthProvider extends AuthProvider {
       firstName: firstName,
       email: email,
       phoneNumber: phoneNumber,
+      onboardingComplete: onboardingComplete,
     );
     notifyListeners();
   }
@@ -43,6 +46,7 @@ class _FakeProfileApi extends ProfileApi {
   final ProfileOverview overview;
   Map<String, dynamic>? lastProfileUpdate;
   Map<String, dynamic>? lastPreferencesUpdate;
+  Map<String, dynamic>? lastLembagaUpdate;
 
   _FakeProfileApi(super.request, this.overview);
 
@@ -87,6 +91,51 @@ class _FakeProfileApi extends ProfileApi {
       categories: categories,
       reminderEnabled: reminderEnabled,
       emailNewsEnabled: emailNewsEnabled,
+    );
+  }
+
+  @override
+  Future<InstitutionData> saveLembagaProfile({
+    required String name,
+    required String institutionType,
+    required String address,
+    String city = '',
+    String personInCharge = '',
+    String contactPhone = '',
+    String email = '',
+    String description = '',
+    int? beneficiariesCount,
+    int? foundedYear,
+    String legalDocumentName = '',
+  }) async {
+    lastLembagaUpdate = {
+      'name': name,
+      'institution_type': institutionType,
+      'address': address,
+      'city': city,
+      'person_in_charge': personInCharge,
+      'contact_phone': contactPhone,
+      'email': email,
+      'description': description,
+      'beneficiaries_count': beneficiariesCount,
+      'founded_year': foundedYear,
+      'legal_document_name': legalDocumentName,
+    };
+    return InstitutionData(
+      id: 3,
+      name: name,
+      institutionType: institutionType,
+      institutionTypeDisplay: institutionTypeOptions[institutionType] ?? institutionType,
+      description: description,
+      address: address,
+      city: city,
+      personInCharge: personInCharge,
+      contactPhone: contactPhone,
+      legalDocumentName: legalDocumentName,
+      beneficiariesCount: beneficiariesCount,
+      foundedYear: foundedYear,
+      isVerified: false,
+      isComplete: true,
     );
   }
 }
@@ -364,6 +413,54 @@ void main() {
         'reminder': true,
         'email_newsletter': true,
       });
+    });
+
+    testWidgets('EditLembagaProfilePage memvalidasi field wajib dan menyimpan profil lembaga', (tester) async {
+      tester.view.physicalSize = const Size(800, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      final request = CookieRequest();
+      final lembaga = LembagaProfileData.fromJson(_lembagaJson);
+      final authProvider = _FakeAuthProvider(request, lembaga.user);
+      final api = _FakeProfileApi(request, ProfileOverview.lembaga(lembaga));
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            Provider<CookieRequest>.value(value: request),
+            ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+          ],
+          child: MaterialApp(
+            home: EditLembagaProfilePage(data: lembaga, api: api),
+          ),
+        ),
+      );
+
+      // Kosongkan nama & alamat -> validasi gagal
+      await tester.enterText(find.byType(TextFormField).at(0), '');
+      await tester.enterText(find.byType(TextFormField).at(1), '');
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan profil lembaga'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nama lembaga wajib diisi.'), findsOneWidget);
+      expect(find.text('Alamat lembaga wajib diisi.'), findsOneWidget);
+
+      // Isi valid & simpan
+      await tester.enterText(find.byType(TextFormField).at(0), 'Yayasan Kasih Baru');
+      await tester.enterText(find.byType(TextFormField).at(1), 'Jl. Nusantara No. 8');
+      await tester.enterText(find.byType(TextFormField).at(2), 'Bandung');
+      await tester.enterText(find.byType(TextFormField).at(5), 'kasih@yayasan.org');
+
+      await tester.tap(find.widgetWithText(FilledButton, 'Simpan profil lembaga'));
+      await tester.pumpAndSettle();
+
+      expect(api.lastLembagaUpdate?['name'], 'Yayasan Kasih Baru');
+      expect(api.lastLembagaUpdate?['address'], 'Jl. Nusantara No. 8');
+      expect(api.lastLembagaUpdate?['city'], 'Bandung');
+      expect(api.lastLembagaUpdate?['email'], 'kasih@yayasan.org');
+      expect(authProvider.user?.email, 'kasih@yayasan.org');
     });
   });
 }

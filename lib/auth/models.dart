@@ -56,6 +56,7 @@ class AuthUser {
     String? firstName,
     String? fullName,
     String? phoneNumber,
+    bool? onboardingComplete,
   }) =>
       AuthUser(
         id: id,
@@ -68,7 +69,7 @@ class AuthUser {
         googleConnected: googleConnected,
         googleEmail: googleEmail,
         hasUsablePassword: hasUsablePassword,
-        onboardingComplete: onboardingComplete,
+        onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       );
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
