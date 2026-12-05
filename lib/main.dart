@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import 'impact/screens/impact_dashboard_page.dart';
-import 'impact/widgets.dart';
+import 'auth/auth_provider.dart';
+import 'main/screens/home_page.dart';
+import 'shared/app_colors.dart';
 
-// SEMENTARA: aplikasi langsung membuka Modul Dampak sampai kerangka & navigasi kelompok masuk ke main.
-// Yang perlu dipertahankan saat digabung: Provider<CookieRequest> di atas MaterialApp.
 void main() {
   runApp(const MyApp());
 }
@@ -16,16 +15,26 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Provider(
-      create: (_) => CookieRequest(), // satu sesi login untuk seluruh aplikasi
+    return MultiProvider(
+      providers: [
+        Provider<CookieRequest>(
+          create: (_) => CookieRequest(), // satu sesi login untuk seluruh aplikasi
+        ),
+        ChangeNotifierProvider<AuthProvider>(
+          create: (context) => AuthProvider(context.read<CookieRequest>())..initialize(),
+        ),
+      ],
       child: MaterialApp(
         title: 'Sayangin',
         debugShowCheckedModeBanner: false,
         theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: ImpactColors.maroon, surface: ImpactColors.paper),
-          scaffoldBackgroundColor: ImpactColors.paper,
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: AppColors.maroon,
+            surface: AppColors.paper,
+          ),
+          scaffoldBackgroundColor: AppColors.paper,
         ),
-        home: const ImpactDashboardPage(),
+        home: const MainNavigationPage(),
       ),
     );
   }
