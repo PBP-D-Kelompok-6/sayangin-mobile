@@ -159,6 +159,42 @@ void main() {
     expect(loginTapped, isTrue);
   });
 
+  testWidgets('Akun lembaga dari respons /api/auth/login/ diarahkan ke papan peringkat', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final requestedUrls = <String>[];
+    final req = _FakeCookieRequest(
+      isLoggedIn: true,
+      userData: {
+        'status': 'ok',
+        'user': {'username': 'panti_harapan', 'role': 'LEMBAGA'},
+      },
+      onGet: (url) async {
+        requestedUrls.add(url);
+        return {
+          'period': 'bulan',
+          'leaderboard': [
+            {'rank': 1, 'username': 'rania', 'points': 42, 'is_me': false},
+          ],
+          'my_rank': null,
+          'points_info': [
+            {'label': 'Donasi diterima', 'points': 20},
+          ],
+        };
+      },
+    );
+
+    await tester.pumpWidget(_wrapWithCookie(req, const ImpactDashboardPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('@rania'), findsOneWidget);
+    expect(find.text('Masuk untuk lihat posisimu'), findsNothing);
+    expect(requestedUrls.any((u) => u.contains('/dampak/api/dashboard/')), isFalse);
+  });
+
   testWidgets('ImpactDashboardPage menampilkan poin, peringkat, tantangan, dan lencana', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
