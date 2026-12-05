@@ -33,7 +33,15 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
     final authVersion = context.select<AuthProvider, int>((auth) => auth.authVersion);
     final pages = <Widget>[
       HomePage(onNavigateToImpact: () => _selectTab(1)),
-      ImpactDashboardPage(key: ValueKey(authVersion)),
+      ImpactDashboardPage(
+        key: ValueKey(authVersion),
+        onLoginRequested: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const LoginPage()),
+          );
+        },
+      ),
     ];
 
     return Scaffold(

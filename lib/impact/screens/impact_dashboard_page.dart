@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../../auth/auth_provider.dart';
 import '../impact_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -32,10 +33,29 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   String _period = 'bulan';
   Future<Dashboard>? _future;
 
+  AuthProvider? _maybeAuth(BuildContext context) {
+    try {
+      return context.read<AuthProvider>();
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  Map<String, dynamic>? _sessionUser(CookieRequest request) {
+    final nested = request.jsonData['user'];
+    if (nested is Map<String, dynamic>) return nested;
+    if (nested is Map) return Map<String, dynamic>.from(nested);
+    return null;
+  }
+
   // Tamu dan akun lembaga tidak punya dashboard: sama seperti web, langsung ke papan peringkat publik.
-  bool _showsLeaderboardOnly(CookieRequest request) {
+  bool _showsLeaderboardOnly(CookieRequest request, AuthProvider? auth) {
     if (!request.loggedIn) return true;
-    return request.jsonData['role'] == 'LEMBAGA';
+    if (auth?.isLembaga == true) return true;
+    final role = (_sessionUser(request)?['role'] ?? request.jsonData['role'])
+        ?.toString()
+        .toUpperCase();
+    return role == 'LEMBAGA';
   }
 
   void _load() {
@@ -50,7 +70,12 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   }
 
   String? _resolveUsername(Dashboard data) {
-    final fromSession = context.read<CookieRequest>().jsonData['username'];
+    final authUsername = _maybeAuth(context)?.user?.username;
+    if (authUsername != null && authUsername.trim().isNotEmpty) {
+      return authUsername.trim();
+    }
+    final request = context.read<CookieRequest>();
+    final fromSession = _sessionUser(request)?['username'] ?? request.jsonData['username'];
     if (fromSession is String && fromSession.trim().isNotEmpty) {
       return fromSession.trim();
     }
@@ -60,7 +85,8 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   @override
   Widget build(BuildContext context) {
     final request = context.read<CookieRequest>();
-    if (_showsLeaderboardOnly(request)) {
+    final auth = _maybeAuth(context);
+    if (_showsLeaderboardOnly(request, auth)) {
       _future = null; // setelah login, dashboard dimuat ulang
       return LeaderboardPage(onLoginRequested: widget.onLoginRequested);
     }
