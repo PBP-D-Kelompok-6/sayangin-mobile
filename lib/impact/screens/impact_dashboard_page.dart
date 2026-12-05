@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../impact_api.dart';
 import '../models.dart';
 import '../widgets.dart';
+import '../../auth/screens/login_page.dart';
 import 'challenge_form_page.dart';
 import 'challenge_list_page.dart';
 import 'leaderboard_page.dart';
@@ -48,15 +49,30 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            // tamu & akun lembaga tidak punya dashboard; arahkan ke papan peringkat publik (sama seperti web)
+            // tamu & akun lembaga tidak punya dashboard; arahkan ke login atau papan peringkat publik
+            final loggedIn = context.read<CookieRequest>().loggedIn;
             return ErrorView(
-              error: context.read<CookieRequest>().loggedIn
+              error: loggedIn
                   ? snapshot.error!
                   : 'Masuk dengan akun personal untuk melihat dampakmu.',
               onRetry: _reload,
-              action: TextButton(
-                onPressed: () => _open(const LeaderboardPage()),
-                child: const Text('Lihat papan peringkat'),
+              action: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!loggedIn)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: FilledButton(
+                        onPressed: () => _open(const LoginPage()),
+                        style: FilledButton.styleFrom(backgroundColor: AppColors.ink),
+                        child: const Text('Masuk'),
+                      ),
+                    ),
+                  TextButton(
+                    onPressed: () => _open(const LeaderboardPage()),
+                    child: const Text('Lihat papan peringkat'),
+                  ),
+                ],
               ),
             );
           }
