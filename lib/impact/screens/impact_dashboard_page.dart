@@ -64,7 +64,9 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
                       padding: const EdgeInsets.only(bottom: 8),
                       child: FilledButton(
                         onPressed: () => _open(const LoginPage()),
-                        style: FilledButton.styleFrom(backgroundColor: AppColors.ink),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.ink,
+                        ),
                         child: const Text('Masuk'),
                       ),
                     ),
@@ -76,7 +78,8 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
               ),
             );
           }
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snapshot.hasData)
+            return const Center(child: CircularProgressIndicator());
           final data = snapshot.data!;
           return RefreshIndicator(
             onRefresh: () async {
@@ -101,7 +104,10 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
                 _StatsGrid(data.stats),
                 SectionTitle('Langkah berikutnya'),
                 if (data.nextStep != null)
-                  ChallengeCard(challenge: data.nextStep!, onTap: () => _open(const ChallengeListPage()))
+                  ChallengeCard(
+                    challenge: data.nextStep!,
+                    onTap: () => _open(const ChallengeListPage()),
+                  )
                 else
                   _EmptyCard(
                     text: 'Belum ada tantangan berjalan. Buat tantangan untuk mulai mengumpulkan dampak.',
@@ -115,24 +121,41 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
                     child: Text('Lihat semua (${data.challengeTotal})'),
                   ),
                 ),
-                if (data.challenges.isEmpty) const Text('Tidak ada tantangan yang sedang berjalan.'),
+                if (data.challenges.isEmpty)
+                  const Text('Tidak ada tantangan yang sedang berjalan.'),
                 for (final challenge in data.challenges)
-                  ChallengeCard(challenge: challenge, onTap: () => _open(const ChallengeListPage())),
-                SectionTitle('Lencana (${data.earnedCount}/${data.badges.length})'),
+                  ChallengeCard(
+                    challenge: challenge,
+                    onTap: () => _open(const ChallengeListPage()),
+                  ),
+                SectionTitle(
+                  'Lencana (${data.earnedCount}/${data.badges.length})',
+                ),
                 _BadgeList(data.badges),
                 SectionTitle(
                   'Papan peringkat',
                   trailing: TextButton(
-                    onPressed: () => _open(LeaderboardPage(initialPeriod: _period)),
+                    onPressed: () =>
+                        _open(LeaderboardPage(initialPeriod: _period)),
                     child: const Text('Lihat semua'),
                   ),
                 ),
-                if (data.leaderboard.isEmpty) const Text('Belum ada yang mengumpulkan poin di periode ini.'),
+                if (data.leaderboard.isEmpty)
+                  const Text(
+                    'Belum ada yang mengumpulkan poin di periode ini.',
+                  ),
                 for (final row in data.leaderboard) LeaderTile(row),
-                if (data.myRank != null && data.myRank!.rank > data.leaderboard.length) ...[
+                if (data.myRank != null &&
+                    data.myRank!.rank > data.leaderboard.length) ...[
                   const Divider(height: 24),
-                  LeaderTile(LeaderRow(
-                      rank: data.myRank!.rank, username: data.myRank!.username, points: data.myRank!.points, isMe: true)),
+                  LeaderTile(
+                    LeaderRow(
+                      rank: data.myRank!.rank,
+                      username: data.myRank!.username,
+                      points: data.myRank!.points,
+                      isMe: true,
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -165,13 +188,26 @@ class _PointsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(data.period == 'semua' ? 'TOTAL POIN' : 'POIN BULAN INI',
-              style: text.labelSmall?.copyWith(color: const Color(0xFFCFC3BE), letterSpacing: 1.2)),
+          Text(
+            data.period == 'semua' ? 'TOTAL POIN' : 'POIN BULAN INI',
+            style: text.labelSmall?.copyWith(
+              color: const Color(0xFFCFC3BE),
+              letterSpacing: 1.2,
+            ),
+          ),
           const SizedBox(height: 4),
-          Text('${data.points}',
-              style: text.displayMedium?.copyWith(color: const Color(0xFFF4EEEB), fontWeight: FontWeight.w700)),
+          Text(
+            '${data.points}',
+            style: text.displayMedium?.copyWith(
+              color: const Color(0xFFF4EEEB),
+              fontWeight: FontWeight.w700,
+            ),
+          ),
           if (data.myRank != null)
-            Text('Peringkat #${data.myRank!.rank}', style: text.bodyMedium?.copyWith(color: const Color(0xFFCFC3BE))),
+            Text(
+              'Peringkat #${data.myRank!.rank}',
+              style: text.bodyMedium?.copyWith(color: const Color(0xFFCFC3BE)),
+            ),
         ],
       ),
     );
@@ -206,9 +242,20 @@ class _StatsGrid extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(stat.label, style: text.bodySmall?.copyWith(color: ImpactColors.inkMuted)),
-                Text('${stat.value}', style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
-                Text('+${stat.points} poin/aksi', style: text.labelSmall?.copyWith(color: ImpactColors.maroon)),
+                Text(
+                  stat.label,
+                  style: text.bodySmall?.copyWith(color: ImpactColors.inkMuted),
+                ),
+                Text(
+                  '${stat.value}',
+                  style: text.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  '+${stat.points} poin/aksi',
+                  style: text.labelSmall?.copyWith(color: ImpactColors.maroon),
+                ),
               ],
             ),
           ),
@@ -250,22 +297,31 @@ class _BadgeList extends StatelessWidget {
                         width: 72,
                         height: 72,
                         color: ImpactColors.grey100,
-                        child: const Icon(Icons.emoji_events_outlined, color: ImpactColors.inkMuted),
+                        child: const Icon(
+                          Icons.emoji_events_outlined,
+                          color: ImpactColors.inkMuted,
+                        ),
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(badge.name,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600)),
-                Text(badge.rule,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.labelSmall?.copyWith(color: ImpactColors.inkMuted)),
+                Text(
+                  badge.name,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  badge.rule,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.labelSmall?.copyWith(
+                    color: ImpactColors.inkMuted,
+                  ),
+                ),
                 if (!badge.earned)
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -289,13 +345,20 @@ class _EmptyCard extends StatelessWidget {
   final String buttonText;
   final VoidCallback onPressed;
 
-  const _EmptyCard({required this.text, required this.buttonText, required this.onPressed});
+  const _EmptyCard({
+    required this.text,
+    required this.buttonText,
+    required this.onPressed,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: ImpactColors.grey100, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: ImpactColors.grey100,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

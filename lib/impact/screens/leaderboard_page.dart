@@ -38,9 +38,13 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return ErrorView(error: snapshot.error!, onRetry: () => setState(_load));
+            return ErrorView(
+              error: snapshot.error!,
+              onRetry: () => setState(_load),
+            );
           }
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          if (!snapshot.hasData)
+            return const Center(child: CircularProgressIndicator());
           final data = snapshot.data!;
           return RefreshIndicator(
             onRefresh: () async {
@@ -62,20 +66,32 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 const SizedBox(height: 16),
                 Text(
                   'Poin didapat dari: ${data.pointsInfo.map((e) => '${e.key} +${e.value}').join(' · ')}',
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: ImpactColors.inkMuted),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: ImpactColors.inkMuted),
                 ),
                 const SizedBox(height: 16),
                 if (data.rows.isEmpty)
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 32),
-                    child: Center(child: Text('Belum ada yang mengumpulkan poin di periode ini.')),
+                    child: Center(
+                      child: Text(
+                        'Belum ada yang mengumpulkan poin di periode ini.',
+                      ),
+                    ),
                   ),
                 for (final row in data.rows) LeaderTile(row),
                 // posisi sendiri ditampilkan terpisah kalau di luar 10 besar
-                if (data.myRank != null && data.myRank!.rank > data.rows.length) ...[
+                if (data.myRank != null &&
+                    data.myRank!.rank > data.rows.length) ...[
                   const Divider(height: 32),
-                  LeaderTile(LeaderRow(
-                      rank: data.myRank!.rank, username: data.myRank!.username, points: data.myRank!.points, isMe: true)),
+                  LeaderTile(
+                    LeaderRow(
+                      rank: data.myRank!.rank,
+                      username: data.myRank!.username,
+                      points: data.myRank!.points,
+                      isMe: true,
+                    ),
+                  ),
                 ],
               ],
             ),

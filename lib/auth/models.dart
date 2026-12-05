@@ -52,18 +52,18 @@ class AuthUser {
   }
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: (json['id'] as num?)?.toInt() ?? 0,
-        username: (json['username'] ?? '').toString(),
-        email: (json['email'] ?? '').toString(),
-        firstName: (json['first_name'] ?? '').toString(),
-        fullName: (json['full_name'] ?? '').toString(),
-        phoneNumber: (json['phone_number'] ?? '').toString(),
-        role: (json['role'] ?? 'PERSONAL').toString().toUpperCase(),
-        googleConnected: json['google_connected'] == true,
-        googleEmail: (json['google_email'] ?? '').toString(),
-        hasUsablePassword: json['has_usable_password'] != false,
-        onboardingComplete: json['onboarding_complete'] == true,
-      );
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    username: (json['username'] ?? '').toString(),
+    email: (json['email'] ?? '').toString(),
+    firstName: (json['first_name'] ?? '').toString(),
+    fullName: (json['full_name'] ?? '').toString(),
+    phoneNumber: (json['phone_number'] ?? '').toString(),
+    role: (json['role'] ?? 'PERSONAL').toString().toUpperCase(),
+    googleConnected: json['google_connected'] == true,
+    googleEmail: (json['google_email'] ?? '').toString(),
+    hasUsablePassword: json['has_usable_password'] != false,
+    onboardingComplete: json['onboarding_complete'] == true,
+  );
 }
 
 class AuthResult {
@@ -78,8 +78,8 @@ class AuthResult {
   });
 
   factory AuthResult.fromJson(Map<String, dynamic> json) => AuthResult(
-        message: (json['message'] ?? '').toString(),
-        user: AuthUser.fromJson(Map<String, dynamic>.from(json['user'] as Map)),
-        nextStep: (json['next_step'] ?? 'show_main').toString(),
-      );
+    message: (json['message'] ?? '').toString(),
+    user: AuthUser.fromJson(Map<String, dynamic>.from(json['user'] as Map)),
+    nextStep: (json['next_step'] ?? 'show_main').toString(),
+  );
 }

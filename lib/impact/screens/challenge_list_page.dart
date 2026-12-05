@@ -37,7 +37,9 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
   Future<void> _openForm([Challenge? challenge]) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => ChallengeFormPage(challenge: challenge)),
+      MaterialPageRoute(
+        builder: (_) => ChallengeFormPage(challenge: challenge),
+      ),
     );
     if (changed == true) _reload();
   }
@@ -49,7 +51,10 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
         title: const Text('Hapus tantangan?'),
         content: Text('"${challenge.title}" akan dihapus permanen.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: ImpactColors.maroon),
@@ -62,7 +67,9 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _api.deleteChallenge(challenge.id);
-      messenger.showSnackBar(const SnackBar(content: Text('Tantangan dihapus.')));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Tantangan dihapus.')),
+      );
       _reload();
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text('Gagal menghapus: $e')));
@@ -90,11 +97,20 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
               children: [
                 DropdownButtonFormField<String>(
                   initialValue: _kind,
-                  decoration: const InputDecoration(labelText: 'Jenis', isDense: true),
+                  decoration: const InputDecoration(
+                    labelText: 'Jenis',
+                    isDense: true,
+                  ),
                   items: [
-                    const DropdownMenuItem(value: '', child: Text('Semua jenis')),
+                    const DropdownMenuItem(
+                      value: '',
+                      child: Text('Semua jenis'),
+                    ),
                     for (final entry in challengeKinds.entries)
-                      DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                      DropdownMenuItem(
+                        value: entry.key,
+                        child: Text(entry.value),
+                      ),
                   ],
                   onChanged: (value) {
                     _kind = value!;
@@ -105,7 +121,11 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
                 Wrap(
                   spacing: 8,
                   children: [
-                    for (final option in const {'': 'Semua', 'berjalan': 'Berjalan', 'berakhir': 'Berakhir'}.entries)
+                    for (final option in const {
+                      '': 'Semua',
+                      'berjalan': 'Berjalan',
+                      'berakhir': 'Berakhir',
+                    }.entries)
                       ChoiceChip(
                         label: Text(option.value),
                         selected: _status == option.key,
@@ -123,15 +143,19 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
             child: FutureBuilder<List<Challenge>>(
               future: _future,
               builder: (context, snapshot) {
-                if (snapshot.hasError) return ErrorView(error: snapshot.error!, onRetry: _reload);
-                if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+                if (snapshot.hasError)
+                  return ErrorView(error: snapshot.error!, onRetry: _reload);
+                if (!snapshot.hasData)
+                  return const Center(child: CircularProgressIndicator());
                 final rows = snapshot.data!;
                 if (rows.isEmpty) {
                   return Center(
                     child: Padding(
                       padding: const EdgeInsets.all(24),
                       child: Text(
-                        hasFilter ? 'Tidak ada tantangan yang cocok dengan filter ini.' : 'Belum ada tantangan. Yuk buat yang pertama!',
+                        hasFilter
+                            ? 'Tidak ada tantangan yang cocok dengan filter ini.'
+                            : 'Belum ada tantangan. Yuk buat yang pertama!',
                         textAlign: TextAlign.center,
                       ),
                     ),
@@ -151,10 +175,15 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
                           onTap: () => _openForm(challenge),
                           trailing: PopupMenuButton<String>(
                             icon: const Icon(Icons.more_vert, size: 20),
-                            onSelected: (action) => action == 'ubah' ? _openForm(challenge) : _delete(challenge),
+                            onSelected: (action) => action == 'ubah'
+                                ? _openForm(challenge)
+                                : _delete(challenge),
                             itemBuilder: (_) => const [
                               PopupMenuItem(value: 'ubah', child: Text('Ubah')),
-                              PopupMenuItem(value: 'hapus', child: Text('Hapus')),
+                              PopupMenuItem(
+                                value: 'hapus',
+                                child: Text('Hapus'),
+                              ),
                             ],
                           ),
                         ),
