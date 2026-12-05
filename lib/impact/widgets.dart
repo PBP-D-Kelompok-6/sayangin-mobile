@@ -3,23 +3,26 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../shared/app_colors.dart';
 import 'models.dart';
 
+export '../shared/app_colors.dart';
+
 class ImpactColors {
-  static const ink = Color(0xFF1A1210);
-  static const inkSoft = Color(0xFF4A3F3B);
-  static const inkMuted = Color(0xFF6E625E);
-  static const maroon = Color(0xFF6B1420);
+  static const ink = AppColors.ink;
+  static const inkSoft = AppColors.inkSoft;
+  static const inkMuted = AppColors.inkMuted;
+  static const maroon = AppColors.maroon;
   static const maroonGlow = Color(0xFF7A1E2A);
   static const maroonSoft = Color(0xFFF3C9CF);
-  static const night = Color(0xFF120B09);
-  static const paper = Color(0xFFFAFAF8);
+  static const night = AppColors.night;
+  static const paper = AppColors.paper;
   static const white = Color(0xFFFFFFFF);
   static const grey50 = Color(0xFFF6F5F3);
-  static const grey100 = Color(0xFFF1F1EF);
+  static const grey100 = AppColors.grey100;
   static const grey150 = Color(0xFFEFEDEB);
   static const grey200 = Color(0xFFD9D5D2);
-  static const border = Color(0x1F1A1210);
+  static const border = AppColors.border;
   static const borderStrong = Color(0x401A1210);
   static const inputBorder = Color(0x2E1A1210);
 
