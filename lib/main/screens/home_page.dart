@@ -10,6 +10,7 @@ import '../../auth/screens/register_page.dart';
 import '../../impact/screens/impact_dashboard_page.dart';
 import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
+import '../../donation/screens/donation_page.dart';
 import '../../shared/app_colors.dart';
 
 class MainNavigationPage extends StatefulWidget {
@@ -28,12 +29,16 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
     setState(() => _currentIndex = index);
   }
 
-  @override
+    @override
   Widget build(BuildContext context) {
     final authVersion = context.select<AuthProvider, int>((auth) => auth.authVersion);
     final pages = <Widget>[
-      HomePage(onNavigateToImpact: () => _selectTab(1)),
+      HomePage(
+        onNavigateToImpact: () => _selectTab(1),
+        onNavigateToDonation: () => _selectTab(2),
+      ),
       ImpactDashboardPage(key: ValueKey(authVersion)),
+      DonationPage(key: ValueKey('donation-$authVersion')),
     ];
 
     return Scaffold(
@@ -61,6 +66,11 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               selectedIcon: Icon(Icons.auto_awesome, color: AppColors.maroon),
               label: 'Dampak',
             ),
+            NavigationDestination(
+              icon: Icon(Icons.volunteer_activism_outlined),
+              selectedIcon: Icon(Icons.volunteer_activism, color: AppColors.maroon),
+              label: 'Donasi',
+            ),
           ],
         ),
       ),
@@ -70,8 +80,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToImpact;
+  final VoidCallback? onNavigateToDonation;
 
-  const HomePage({super.key, this.onNavigateToImpact});
+  const HomePage({super.key, this.onNavigateToImpact, this.onNavigateToDonation});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -117,6 +128,17 @@ class _HomePageState extends State<HomePage> {
       context,
       MaterialPageRoute(builder: (_) => const LeaderboardPage()),
     );
+  }
+
+  void _openDonation() {
+    if (widget.onNavigateToDonation != null) {
+      widget.onNavigateToDonation!();
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const DonationPage()),
+      );
+    }
   }
 
   void _openLogin() {
@@ -258,6 +280,7 @@ class _HomePageState extends State<HomePage> {
       drawer: _AppDrawer(
         user: auth.isLoggedIn ? user : null,
         onOpenImpact: _openImpact,
+        onOpenDonation: _openDonation,
         onOpenLeaderboard: _openLeaderboard,
         onOpenLogin: _openLogin,
         onOpenRegister: _openRegister,
@@ -334,6 +357,7 @@ class _HomePageState extends State<HomePage> {
           SectionTitle('Jelajahi modul'),
           _ModuleGrid(
             onOpenImpact: _openImpact,
+            onOpenDonation: _openDonation,
             onOpenLeaderboard: _openLeaderboard,
             onComingSoon: _showComingSoon,
           ),
@@ -519,11 +543,13 @@ class _StatementCard extends StatelessWidget {
 
 class _ModuleGrid extends StatelessWidget {
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenDonation;
   final VoidCallback onOpenLeaderboard;
   final ValueChanged<String> onComingSoon;
 
   const _ModuleGrid({
     required this.onOpenImpact,
+    required this.onOpenDonation,
     required this.onOpenLeaderboard,
     required this.onComingSoon,
   });
@@ -568,8 +594,8 @@ class _ModuleGrid extends StatelessWidget {
         title: 'Donasi Tepat Sasaran',
         subtitle: 'Salurkan barang sesuai kebutuhan lembaga mitra',
         icon: Icons.favorite_border,
-        highlighted: false,
-        onTap: () => onComingSoon('Donasi'),
+        highlighted: true,
+        onTap: onOpenDonation,
       ),
     ];
 
@@ -784,6 +810,7 @@ class _FaqSection extends StatelessWidget {
 class _AppDrawer extends StatelessWidget {
   final AuthUser? user;
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenDonation;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenLogin;
   final VoidCallback onOpenRegister;
@@ -793,6 +820,7 @@ class _AppDrawer extends StatelessWidget {
   const _AppDrawer({
     required this.user,
     required this.onOpenImpact,
+    required this.onOpenDonation,
     required this.onOpenLeaderboard,
     required this.onOpenLogin,
     required this.onOpenRegister,
@@ -944,11 +972,11 @@ class _AppDrawer extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.favorite_border, color: AppColors.inkMuted),
+              leading: const Icon(Icons.favorite_border, color: AppColors.maroon),
               title: const Text('Donasi'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Donasi');
+                onOpenDonation();
               },
             ),
             if (user != null) ...[
