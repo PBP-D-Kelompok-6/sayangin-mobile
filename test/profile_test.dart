@@ -28,6 +28,7 @@ class _FakeAuthProvider extends AuthProvider {
     String? firstName,
     String? email,
     String? phoneNumber,
+    bool? hasUsablePassword,
     bool? onboardingComplete,
   }) {
     if (_fakeUser == null) return;
@@ -36,6 +37,7 @@ class _FakeAuthProvider extends AuthProvider {
       firstName: firstName,
       email: email,
       phoneNumber: phoneNumber,
+      hasUsablePassword: hasUsablePassword,
       onboardingComplete: onboardingComplete,
     );
     notifyListeners();

@@ -361,6 +361,56 @@ class ProfileApi {
     throw const ProfileApiException('Gagal membaca hasil pencarian wilayah.');
   }
 
+  Future<String> changePassword({
+    String oldPassword = '',
+    required String newPassword1,
+    required String newPassword2,
+  }) async {
+    final dynamic json;
+    try {
+      json = await request.postJson(
+        '$baseUrl/api/security/password/',
+        jsonEncode({
+          'old_password': oldPassword,
+          'new_password1': newPassword1,
+          'new_password2': newPassword2,
+        }),
+      );
+    } on FormatException {
+      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+    }
+
+    _throwIfError(json, fallback: 'Gagal memperbarui kata sandi.');
+    if (json is Map<String, dynamic> && json['status'] == 'ok') {
+      return (json['message'] ?? 'Kata sandi berhasil diperbarui.').toString();
+    }
+    throw const ProfileApiException('Gagal memperbarui kata sandi.');
+  }
+
+  Future<String> deleteAccount({
+    String password = '',
+    String confirmText = '',
+  }) async {
+    final dynamic json;
+    try {
+      json = await request.postJson(
+        '$baseUrl/api/security/delete-account/',
+        jsonEncode({
+          'password': password,
+          'confirm_text': confirmText,
+        }),
+      );
+    } on FormatException {
+      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+    }
+
+    _throwIfError(json, fallback: 'Gagal menghapus akun.');
+    if (json is Map<String, dynamic> && json['status'] == 'ok') {
+      return (json['message'] ?? 'Akun Anda telah dihapus.').toString();
+    }
+    throw const ProfileApiException('Gagal menghapus akun.');
+  }
+
   void _throwIfError(dynamic json, {String fallback = 'Terjadi kesalahan saat memuat profil.'}) {
     if (json is Map) {
       if (json.containsKey('detail')) {

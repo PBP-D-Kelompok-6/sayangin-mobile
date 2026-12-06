@@ -56,6 +56,7 @@ class AuthUser {
     String? firstName,
     String? fullName,
     String? phoneNumber,
+    bool? hasUsablePassword,
     bool? onboardingComplete,
   }) =>
       AuthUser(
@@ -68,7 +69,7 @@ class AuthUser {
         role: role,
         googleConnected: googleConnected,
         googleEmail: googleEmail,
-        hasUsablePassword: hasUsablePassword,
+        hasUsablePassword: hasUsablePassword ?? this.hasUsablePassword,
         onboardingComplete: onboardingComplete ?? this.onboardingComplete,
       );
 

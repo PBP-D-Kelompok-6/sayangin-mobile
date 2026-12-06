@@ -114,7 +114,7 @@ class AuthApi {
     }
 
     // Sesi di server sudah kedaluwarsa (403); bersihkan cookie lokal.
-    await _clearLocalSession();
+    await clearLocalSession();
     return null;
   }
 
@@ -124,11 +124,11 @@ class AuthApi {
     } catch (_) {
       // Tetap bersihkan sesi lokal walau jaringan gagal agar user tidak terjebak login.
     } finally {
-      await _clearLocalSession();
+      await clearLocalSession();
     }
   }
 
-  Future<void> _clearLocalSession() async {
+  Future<void> clearLocalSession() async {
     await request.init();
     request.loggedIn = false;
     request.jsonData = {};

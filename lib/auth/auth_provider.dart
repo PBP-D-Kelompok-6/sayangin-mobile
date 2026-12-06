@@ -100,12 +100,13 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  // Sinkronkan ringkasan user di memori setelah edit profil berhasil.
+  // Sinkronkan ringkasan user di memori setelah edit profil / ubah kata sandi berhasil.
   void updateUserSummary({
     String? fullName,
     String? firstName,
     String? email,
     String? phoneNumber,
+    bool? hasUsablePassword,
     bool? onboardingComplete,
   }) {
     if (_user == null) return;
@@ -114,8 +115,22 @@ class AuthProvider extends ChangeNotifier {
       firstName: firstName,
       email: email,
       phoneNumber: phoneNumber,
+      hasUsablePassword: hasUsablePassword,
       onboardingComplete: onboardingComplete,
     );
+    notifyListeners();
+  }
+
+  // Bersihkan state & cookie lokal setelah server mengakhiri sesi (mis. hapus akun).
+  Future<void> clearSessionLocally() async {
+    try {
+      await _api.clearLocalSession();
+    } catch (_) {
+      // Abaikan bila SharedPreferences belum tersedia (mis. di unit test).
+    }
+    _user = null;
+    _lastNextStep = null;
+    _authVersion++;
     notifyListeners();
   }
 

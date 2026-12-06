@@ -12,6 +12,8 @@ import '../models.dart';
 import '../profile_api.dart';
 import 'address_form_page.dart';
 import 'address_list_page.dart';
+import 'change_password_page.dart';
+import 'delete_account_page.dart';
 import 'edit_lembaga_profile_page.dart';
 import 'edit_preferences_page.dart';
 import 'edit_profile_page.dart';
@@ -122,6 +124,35 @@ class _ProfilePageState extends State<ProfilePage> {
     if (changed == true && mounted) _reload();
   }
 
+  Future<void> _openChangePassword(bool hasUsablePassword) async {
+    final changed = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ChangePasswordPage(
+          hasUsablePassword: hasUsablePassword,
+          api: widget.api,
+        ),
+      ),
+    );
+    if (changed == true && mounted) _reload();
+  }
+
+  Future<void> _openDeleteAccount({
+    required bool hasUsablePassword,
+    required bool isLembaga,
+  }) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DeleteAccountPage(
+          hasUsablePassword: hasUsablePassword,
+          isLembaga: isLembaga,
+          api: widget.api,
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmLogout() async {
     final confirmed = await showDialog<bool>(
       context: context,
@@ -192,6 +223,10 @@ class _ProfilePageState extends State<ProfilePage> {
                 }
 
                 final overview = snapshot.data!;
+                final hasUsablePassword = auth.user?.hasUsablePassword ??
+                    (overview.isLembaga
+                        ? overview.lembaga!.user.hasUsablePassword
+                        : overview.personal!.user.hasUsablePassword);
                 return RefreshIndicator(
                   onRefresh: () async {
                     _reload();
@@ -200,17 +235,31 @@ class _ProfilePageState extends State<ProfilePage> {
                   child: overview.isLembaga
                       ? _LembagaProfileBody(
                           data: overview.lembaga!,
+                          hasUsablePassword: hasUsablePassword,
                           onEditLembaga: () => _openEditLembaga(overview.lembaga!),
+                          onChangePassword: () =>
+                              _openChangePassword(hasUsablePassword),
+                          onDeleteAccount: () => _openDeleteAccount(
+                            hasUsablePassword: hasUsablePassword,
+                            isLembaga: true,
+                          ),
                           onLogout: _confirmLogout,
                         )
                       : _PersonalProfileBody(
                           data: overview.personal!,
+                          hasUsablePassword: hasUsablePassword,
                           onEditProfile: () => _openEditProfile(overview.personal!),
                           onEditPreferences: () =>
                               _openEditPreferences(overview.personal!.preferences),
                           onManageAddresses: () =>
                               _openManageAddresses(overview.personal!),
                           onAddAddress: () => _openAddAddress(overview.personal!),
+                          onChangePassword: () =>
+                              _openChangePassword(hasUsablePassword),
+                          onDeleteAccount: () => _openDeleteAccount(
+                            hasUsablePassword: hasUsablePassword,
+                            isLembaga: false,
+                          ),
                           onLogout: _confirmLogout,
                         ),
                 );
@@ -300,18 +349,24 @@ class _GuestProfileView extends StatelessWidget {
 
 class _PersonalProfileBody extends StatelessWidget {
   final PersonalProfileData data;
+  final bool hasUsablePassword;
   final VoidCallback onEditProfile;
   final VoidCallback onEditPreferences;
   final VoidCallback onManageAddresses;
   final VoidCallback onAddAddress;
+  final VoidCallback onChangePassword;
+  final VoidCallback onDeleteAccount;
   final VoidCallback onLogout;
 
   const _PersonalProfileBody({
     required this.data,
+    required this.hasUsablePassword,
     required this.onEditProfile,
     required this.onEditPreferences,
     required this.onManageAddresses,
     required this.onAddAddress,
+    required this.onChangePassword,
+    required this.onDeleteAccount,
     required this.onLogout,
   });
 
@@ -411,6 +466,13 @@ class _PersonalProfileBody extends StatelessWidget {
           ),
         ),
         _PreferencesCard(preferences: prefs),
+        const SectionTitle('Keamanan akun'),
+        _SecurityCard(
+          hasUsablePassword: hasUsablePassword,
+          isLembaga: false,
+          onChangePassword: onChangePassword,
+          onDeleteAccount: onDeleteAccount,
+        ),
         const SizedBox(height: 24),
         _LogoutButton(onLogout: onLogout),
       ],
@@ -420,12 +482,18 @@ class _PersonalProfileBody extends StatelessWidget {
 
 class _LembagaProfileBody extends StatelessWidget {
   final LembagaProfileData data;
+  final bool hasUsablePassword;
   final VoidCallback onEditLembaga;
+  final VoidCallback onChangePassword;
+  final VoidCallback onDeleteAccount;
   final VoidCallback onLogout;
 
   const _LembagaProfileBody({
     required this.data,
+    required this.hasUsablePassword,
     required this.onEditLembaga,
+    required this.onChangePassword,
+    required this.onDeleteAccount,
     required this.onLogout,
   });
 
@@ -587,9 +655,82 @@ class _LembagaProfileBody extends StatelessWidget {
             ),
           ],
         ),
+        const SectionTitle('Keamanan akun'),
+        _SecurityCard(
+          hasUsablePassword: hasUsablePassword,
+          isLembaga: true,
+          onChangePassword: onChangePassword,
+          onDeleteAccount: onDeleteAccount,
+        ),
         const SizedBox(height: 24),
         _LogoutButton(onLogout: onLogout),
       ],
+    );
+  }
+}
+
+class _SecurityCard extends StatelessWidget {
+  final bool hasUsablePassword;
+  final bool isLembaga;
+  final VoidCallback onChangePassword;
+  final VoidCallback onDeleteAccount;
+
+  const _SecurityCard({
+    required this.hasUsablePassword,
+    required this.isLembaga,
+    required this.onChangePassword,
+    required this.onDeleteAccount,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: Colors.white,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          ListTile(
+            leading: const Icon(Icons.lock_outline, color: AppColors.ink),
+            title: Text(
+              hasUsablePassword ? 'Ubah kata sandi' : 'Atur kata sandi',
+              style: text.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.ink,
+              ),
+            ),
+            subtitle: Text(
+              hasUsablePassword
+                  ? 'Perbarui kata sandi akunmu secara berkala'
+                  : 'Belum diatur (masuk lewat Google)',
+              style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: AppColors.inkMuted),
+            onTap: onChangePassword,
+          ),
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.delete_outline, color: AppColors.maroon),
+            title: Text(
+              isLembaga ? 'Hapus akun lembaga' : 'Hapus akun',
+              style: text.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: AppColors.maroon,
+              ),
+            ),
+            subtitle: Text(
+              'Hapus akun beserta seluruh data secara permanen',
+              style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+            ),
+            trailing: const Icon(Icons.chevron_right, color: AppColors.maroon),
+            onTap: onDeleteAccount,
+          ),
+        ],
+      ),
     );
   }
 }
