@@ -1,16 +1,600 @@
 import 'package:flutter/material.dart';
-import 'package:sayangin_mobile/donation/screens/donation_page.dart';
+import 'package:intl/intl.dart';
+import 'package:sayangin_mobile/impact/screens/impact_dashboard_page.dart';
+import 'package:sayangin_mobile/impact/widgets.dart';
 
+import 'models.dart';
+import 'screens/donation_page.dart';
+
+/// Warna tambahan khusus komponen Modul Donasi
+class DonationPalette {
+  static const softRose = Color(0xFFF0E5E3);
+  static const warmNeutral = Color(0xFFEFECE9);
+  static const cardPanel = Color(0xFFF2F1EF);
+  static const progressEnd = Color(0xFFC9A59C);
+  static const dialogBlue = Color(0xFF1A73E8);
+  static const successGreen = Color(0xFF1E6B43);
+  static const successBg = Color(0xFFE8F4ED);
+  static const dangerRed = Color(0xFFB3261E);
+  static const dangerBg = Color(0xFFFCECEC);
+}
+
+final DateFormat _shortDateFormat = DateFormat('d MMM');
+final DateFormat _fullDateFormat = DateFormat('d MMM yyyy');
+
+String formatShortDate(DateTime date) => _shortDateFormat.format(date);
+String formatFullDate(DateTime date) => _fullDateFormat.format(date);
+
+/// Eyebrow monospace huruf kapital 
+class DonationEyebrow extends StatelessWidget {
+  final String text;
+
+  const DonationEyebrow(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      text.toUpperCase(),
+      style: const TextStyle(
+        fontFamily: 'monospace',
+        fontSize: 11,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 1.5,
+        color: ImpactColors.inkMuted,
+      ),
+    );
+  }
+}
+
+/// Judul halaman bergaya Serif dengan bagian aksen miring berwarna maroon.
+class DonationSerifTitle extends StatelessWidget {
+  final String normalText;
+  final String? italicAccent;
+  final double fontSize;
+
+  const DonationSerifTitle({
+    super.key,
+    required this.normalText,
+    this.italicAccent,
+    this.fontSize = 30,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text.rich(
+      TextSpan(
+        style: TextStyle(
+          fontFamily: 'Georgia',
+          fontSize: fontSize,
+          height: 1.15,
+          color: ImpactColors.ink,
+        ),
+        children: [
+          TextSpan(text: normalText),
+          if (italicAccent != null && italicAccent!.isNotEmpty)
+            TextSpan(
+              text: italicAccent,
+              style: const TextStyle(
+                fontStyle: FontStyle.italic,
+                color: ImpactColors.maroon,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tombol pil bergaya metallic gradient
+class DonationPillButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+  final bool expand;
+  final bool isLoading;
+
+  const DonationPillButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = 40,
+    this.expand = false,
+    this.isLoading = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null && !isLoading;
+
+    final buttonChild = Container(
+      height: height,
+      padding: const EdgeInsets.symmetric(horizontal: 18),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: Colors.black.withValues(alpha: 0.14)),
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: enabled
+              ? const [
+                  Color(0xFFFFFFFF),
+                  Color(0xFFF3F4F5),
+                  Color(0xFFE4E6E8),
+                  Color(0xFFD9DBDE),
+                  Color(0xFFEEEFF1),
+                ]
+              : const [
+                  Color(0xFFF5F5F5),
+                  Color(0xFFEAEAEA),
+                ],
+        ),
+        boxShadow: enabled
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.08),
+                  blurRadius: 10,
+                  offset: const Offset(0, 3),
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (isLoading)
+            const SizedBox(
+              width: 15,
+              height: 15,
+              child: CircularProgressIndicator(strokeWidth: 2, color: ImpactColors.ink),
+            )
+          else if (icon != null) ...[
+            Icon(icon, size: 16, color: ImpactColors.ink),
+            const SizedBox(width: 6),
+          ],
+          if (!isLoading)
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: enabled ? ImpactColors.ink : ImpactColors.inkMuted,
+              ),
+            ),
+        ],
+      ),
+    );
+
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(999),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(999),
+        onTap: enabled ? onPressed : null,
+        child: buttonChild,
+      ),
+    );
+  }
+}
+
+/// Tombol pil outline untuk aksi sekunder.
+class DonationOutlinePillButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+  final double height;
+  final bool expand;
+  final Color? textColor;
+
+  const DonationOutlinePillButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height = 42,
+    this.expand = false,
+    this.textColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = textColor ?? ImpactColors.ink;
+    return SizedBox(
+      width: expand ? double.infinity : null,
+      height: height,
+      child: OutlinedButton(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: color,
+          side: BorderSide(color: ImpactColors.ink.withValues(alpha: 0.25)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+        ),
+        onPressed: onPressed,
+        child: Row(
+          mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            if (icon != null) ...[
+              Icon(icon, size: 16),
+              const SizedBox(width: 6),
+            ],
+            Text(label, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Progress bar tipis dengan gradasi maroon
+class DonationProgressBar extends StatelessWidget {
+  final int percent;
+
+  const DonationProgressBar({super.key, required this.percent});
+
+  @override
+  Widget build(BuildContext context) {
+    final clamped = (percent.clamp(0, 100)) / 100.0;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: Container(
+        height: 4,
+        width: double.infinity,
+        color: ImpactColors.ink.withValues(alpha: 0.10),
+        child: FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: clamped,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(4),
+              gradient: const LinearGradient(
+                colors: [ImpactColors.maroon, DonationPalette.progressEnd],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Badge kecil untuk kategori, kondisi, ukuran, atau status.
+class DonationBadge extends StatelessWidget {
+  final String text;
+  final Color backgroundColor;
+  final Color textColor;
+
+  const DonationBadge({
+    super.key,
+    required this.text,
+    this.backgroundColor = ImpactColors.grey100,
+    this.textColor = ImpactColors.inkSoft,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 11,
+          fontWeight: FontWeight.w500,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}
+
+/// Banner notifikasi di atas halaman
+class DonationBanner extends StatelessWidget {
+  final String message;
+  final bool isError;
+  final VoidCallback? onDismiss;
+
+  const DonationBanner({
+    super.key,
+    required this.message,
+    this.isError = false,
+    this.onDismiss,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: isError ? DonationPalette.dangerBg : DonationPalette.cardPanel,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isError
+              ? DonationPalette.dangerRed.withValues(alpha: 0.25)
+              : ImpactColors.border,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isError ? Icons.error_outline : Icons.check_circle_outline,
+            size: 18,
+            color: isError ? DonationPalette.dangerRed : ImpactColors.maroon,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              message,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: isError ? DonationPalette.dangerRed : ImpactColors.ink,
+              ),
+            ),
+          ),
+          if (onDismiss != null)
+            GestureDetector(
+              onTap: onDismiss,
+              child: const Icon(Icons.close, size: 16, color: ImpactColors.inkMuted),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Dialog konfirmasi modal
+Future<bool> showDonationConfirmDialog({
+  required BuildContext context,
+  required String title,
+  String? message,
+  String cancelLabel = 'Batal',
+  String confirmLabel = 'OK',
+  bool isDestructive = false,
+}) async {
+  final result = await showDialog<bool>(
+    context: context,
+    barrierColor: Colors.black.withValues(alpha: 0.32),
+    builder: (ctx) => AlertDialog(
+      backgroundColor: Colors.white,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      title: Text(
+        title,
+        style: const TextStyle(
+          fontSize: 17,
+          fontWeight: FontWeight.w600,
+          color: ImpactColors.ink,
+        ),
+      ),
+      content: message != null
+          ? Text(
+              message,
+              style: const TextStyle(fontSize: 14, color: ImpactColors.inkSoft, height: 1.4),
+            )
+          : null,
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(
+            cancelLabel,
+            style: const TextStyle(color: ImpactColors.inkMuted, fontWeight: FontWeight.w500),
+          ),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(
+            confirmLabel,
+            style: TextStyle(
+              color: isDestructive ? DonationPalette.dangerRed : DonationPalette.dialogBlue,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  return result ?? false;
+}
+
+/// Kartu item kebutuhan donasi untuk tampilan Donatur.
+class KebutuhanCard extends StatelessWidget {
+  final Kebutuhan item;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  const KebutuhanCard({
+    super.key,
+    required this.item,
+    this.actionLabel = 'Tawarkan barang',
+    required this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16),
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: ImpactColors.border)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (item.fotoUrl.isNotEmpty) ...[
+            ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: Image.network(
+                item.fotoUrl,
+                height: 140,
+                width: double.infinity,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              DonationBadge(
+                text: item.kategoriLabel,
+                backgroundColor: DonationPalette.softRose,
+                textColor: ImpactColors.maroon,
+              ),
+              DonationBadge(text: item.kondisiMinLabel),
+              if (item.ukuranLabel.isNotEmpty)
+                DonationBadge(text: 'Ukuran: ${item.ukuranLabel}'),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            item.namaLembaga,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: ImpactColors.ink,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${item.jumlah} ${item.namaBarang}',
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: ImpactColors.ink,
+            ),
+          ),
+          if (item.cerita.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text(
+              '"${item.cerita}"',
+              style: const TextStyle(
+                fontSize: 13,
+                fontStyle: FontStyle.italic,
+                color: ImpactColors.inkSoft,
+                height: 1.4,
+              ),
+            ),
+          ],
+          const SizedBox(height: 12),
+          DonationProgressBar(percent: item.persen),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${item.terpenuhi} / ${item.jumlah} terpenuhi',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: ImpactColors.ink,
+                      ),
+                    ),
+                    if (item.tenggat != null)
+                      Text(
+                        'Tenggat ${formatFullDate(item.tenggat!)}',
+                        style: const TextStyle(fontSize: 12, color: ImpactColors.inkMuted),
+                      ),
+                  ],
+                ),
+              ),
+              DonationPillButton(
+                label: actionLabel,
+                height: 36,
+                onPressed: onAction,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Tampilan state kosong
+class DonationEmptyView extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+
+  const DonationEmptyView({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.actionLabel,
+    this.onAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(18),
+              decoration: const BoxDecoration(
+                color: ImpactColors.grey100,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, size: 44, color: ImpactColors.maroon),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: ImpactColors.ink,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 13, color: ImpactColors.inkMuted, height: 1.4),
+            ),
+            if (actionLabel != null && onAction != null) ...[
+              const SizedBox(height: 18),
+              DonationPillButton(label: actionLabel!, onPressed: onAction),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Drawer navigasi bersama Modul Donasi & Modul lain.
 class DonationDrawer extends StatelessWidget {
   const DonationDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Drawer(
+      backgroundColor: ImpactColors.paper,
       child: ListView(
+        padding: EdgeInsets.zero,
         children: [
           DrawerHeader(
-            child: Column(
+            decoration: const BoxDecoration(color: ImpactColors.maroon),
+            child: const Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.end,
               children: [
@@ -19,34 +603,44 @@ class DonationDrawer extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
+                    color: Colors.white,
                   ),
+                ),
+                SizedBox(height: 6),
+                Text(
+                  'Bantu sesama, jaga bumi',
+                  style: TextStyle(fontSize: 13, color: Colors.white70),
                 ),
               ],
             ),
           ),
-          // Navigasi ke Halaman Utama 
           ListTile(
-            leading: const Icon(Icons.home_filled),
-            title: const Text("Menu Utama"),
-          ),
-          // Navigasi ke Halaman Utama Donasi
-          ListTile(
-            leading: const Icon(Icons.volunteer_activism),
-            title: const Text('Daftar Donasi'),
+            leading: const Icon(Icons.volunteer_activism, color: ImpactColors.maroon),
+            title: const Text(
+              'Donasi',
+              style: TextStyle(fontWeight: FontWeight.w600, color: ImpactColors.maroon),
+            ),
             onTap: () {
               Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const DonationPage(),
-                ),
+                MaterialPageRoute(builder: (_) => const DonationPage()),
               );
             },
           ),
-          // Placeholder untuk modul anggota lain (Impact, Marketplace, dll.)
+          const Divider(color: ImpactColors.border),
           ListTile(
-            leading: const Icon(Icons.dashboard_outlined),
-            title: const Text('Modul Lain (Placeholder)'),
+            leading: const Icon(Icons.eco_outlined, color: ImpactColors.inkSoft),
+            title: const Text('Modul Dampak', style: TextStyle(color: ImpactColors.ink)),
+            subtitle: const Text(
+              'Poin, tantangan & peringkat',
+              style: TextStyle(fontSize: 12, color: ImpactColors.inkMuted),
+            ),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ImpactDashboardPage()),
+              );
+            },
           ),
         ],
       ),
