@@ -237,7 +237,7 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
 
             const SizedBox(height: 16),
 
-            // Kartu Status Donasiku (sesuai donor-status-card di HTML)
+            // Kartu Status Donasiku
             Container(
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
