@@ -10,6 +10,8 @@ import '../../auth/screens/register_page.dart';
 import '../../impact/screens/impact_dashboard_page.dart';
 import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
+import '../../marketplace/screens/catalog_page.dart';
+import '../../marketplace/widgets.dart' show marketRoute;
 import '../../profile/screens/profile_page.dart';
 import '../../shared/app_colors.dart';
 import 'lembaga_home_page.dart';
@@ -566,7 +568,7 @@ class _ModuleGrid extends StatelessWidget {
         subtitle: 'Belanja & jual barang preloved layak pakai',
         icon: Icons.shopping_bag_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Marketplace'),
+        onTap: () => Navigator.push(context, marketRoute(const CatalogPage())),
       ),
       (
         number: '04',
@@ -996,7 +998,7 @@ class _AppDrawer extends StatelessWidget {
               title: const Text('Marketplace'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Marketplace');
+                Navigator.push(context, marketRoute(const CatalogPage()));
               },
             ),
             ListTile(
