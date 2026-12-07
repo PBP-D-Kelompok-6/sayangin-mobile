@@ -199,7 +199,9 @@ void main() {
     expect(res.results.first.destinationId, '17549');
   });
 
-  testWidgets('AddressFormPage mencari RajaOngkir dan menyimpan alamat baru', (tester) async {
+  testWidgets('AddressFormPage mencari RajaOngkir dan menyimpan alamat baru', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(800, 1400);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -219,7 +221,10 @@ void main() {
     await tester.tap(find.widgetWithText(ChoiceChip, 'Kantor'));
     await tester.enterText(find.byType(TextFormField).at(0), 'Nadia');
     await tester.enterText(find.byType(TextFormField).at(1), '08123');
-    await tester.enterText(find.byType(TextFormField).at(2), 'Jl. Kukusan No. 9');
+    await tester.enterText(
+      find.byType(TextFormField).at(2),
+      'Jl. Kukusan No. 9',
+    );
 
     // Cari RajaOngkir (debounced 350ms)
     await tester.enterText(find.byType(TextField).at(3), 'Beji');
@@ -241,7 +246,9 @@ void main() {
     expect(api.lastAdded?['rajaongkir_destination_id'], '17549');
   });
 
-  testWidgets('AddressListPage mendukung filter label, set utama, dan hapus', (tester) async {
+  testWidgets('AddressListPage mendukung filter label, set utama, dan hapus', (
+    tester,
+  ) async {
     final request = CookieRequest();
     final api = _FakeAddressApi(request, List.of(_sampleAddresses));
 
@@ -254,14 +261,20 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Jl. Margonda No. 1, Beji, Depok 16424'), findsOneWidget);
-    expect(find.text('Jl. Sudirman Kav. 10, Setiabudi, Jakarta Selatan 12920'), findsOneWidget);
+    expect(
+      find.text('Jl. Sudirman Kav. 10, Setiabudi, Jakarta Selatan 12920'),
+      findsOneWidget,
+    );
 
     // Filter label Kantor
     await tester.tap(find.widgetWithText(ChoiceChip, 'Kantor'));
     await tester.pumpAndSettle();
     expect(api.lastFilterLabel, 'KANTOR');
     expect(find.text('Jl. Margonda No. 1, Beji, Depok 16424'), findsNothing);
-    expect(find.text('Jl. Sudirman Kav. 10, Setiabudi, Jakarta Selatan 12920'), findsOneWidget);
+    expect(
+      find.text('Jl. Sudirman Kav. 10, Setiabudi, Jakarta Selatan 12920'),
+      findsOneWidget,
+    );
 
     // Set utama pada alamat Kantor
     await tester.tap(find.widgetWithText(TextButton, 'Jadikan utama'));

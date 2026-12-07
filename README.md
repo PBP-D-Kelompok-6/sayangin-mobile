@@ -1,5 +1,7 @@
 # ❤️ sayangin mobile
 
+![CI/CD](https://github.com/PBP-D-Kelompok-6/sayangin-mobile/actions/workflows/main.yml/badge.svg)
+
 ## Tautan Penting
 - Situs web (PWS): [muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id](https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id)
 - Repositori situs web Django: [PBP-D-Kelompok-6/sayangin](https://github.com/PBP-D-Kelompok-6/sayangin)

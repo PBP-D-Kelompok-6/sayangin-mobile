@@ -21,9 +21,13 @@ class EditProfilePage extends StatefulWidget {
 
 class _EditProfilePageState extends State<EditProfilePage> {
   final _formKey = GlobalKey<FormState>();
-  late final _fullNameController = TextEditingController(text: widget.user.fullName);
+  late final _fullNameController = TextEditingController(
+    text: widget.user.fullName,
+  );
   late final _emailController = TextEditingController(text: widget.user.email);
-  late final _phoneController = TextEditingController(text: widget.user.phoneNumber);
+  late final _phoneController = TextEditingController(
+    text: widget.user.phoneNumber,
+  );
 
   static final _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
 
@@ -31,7 +35,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
   String? _formError;
   Map<String, dynamic> _fieldErrors = {};
 
-  ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
+  ProfileApi get _api =>
+      widget.api ?? ProfileApi(context.read<CookieRequest>());
 
   @override
   void dispose() {
@@ -65,11 +70,11 @@ class _EditProfilePageState extends State<EditProfilePage> {
       if (!mounted) return;
 
       context.read<AuthProvider>().updateUserSummary(
-            fullName: updated.fullName,
-            firstName: updated.firstName,
-            email: updated.email,
-            phoneNumber: updated.phoneNumber,
-          );
+        fullName: updated.fullName,
+        firstName: updated.firstName,
+        email: updated.email,
+        phoneNumber: updated.phoneNumber,
+      );
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -176,7 +181,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                                 ),
                                 Text(
                                   'Perubahan langsung disimpan ke akunmu.',
-                                  style: text.bodySmall?.copyWith(color: AppColors.inkSoft),
+                                  style: text.bodySmall?.copyWith(
+                                    color: AppColors.inkSoft,
+                                  ),
                                 ),
                               ],
                             ),
@@ -248,7 +255,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       ),
                       validator: (value) {
                         final trimmed = (value ?? '').trim();
-                        if (trimmed.isNotEmpty && !_emailRegex.hasMatch(trimmed)) {
+                        if (trimmed.isNotEmpty &&
+                            !_emailRegex.hasMatch(trimmed)) {
                           return 'Format email belum benar.';
                         }
                         return null;

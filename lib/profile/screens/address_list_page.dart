@@ -31,7 +31,8 @@ class _AddressListPageState extends State<AddressListPage> {
   bool _hasAnyAddress = false;
   bool _busyAction = false;
 
-  ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
+  ProfileApi get _api =>
+      widget.api ?? ProfileApi(context.read<CookieRequest>());
 
   bool get _hasFilter =>
       _selectedLabel != 'ALL' || _searchController.text.trim().isNotEmpty;
@@ -223,7 +224,10 @@ class _AddressListPageState extends State<AddressListPage> {
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
-                      borderSide: const BorderSide(color: AppColors.maroon, width: 1.5),
+                      borderSide: const BorderSide(
+                        color: AppColors.maroon,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -293,9 +297,7 @@ class _AddressListPageState extends State<AddressListPage> {
                                 ? 'Tidak ada alamat yang cocok dengan filter saat ini.'
                                 : 'Belum ada alamat pengiriman tersimpan.',
                             textAlign: TextAlign.center,
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodyMedium
+                            style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(color: AppColors.inkSoft),
                           ),
                           const SizedBox(height: 14),
@@ -374,9 +376,12 @@ class _ManagedAddressCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final displayAddr = address.formattedAddress.trim().isNotEmpty
         ? address.formattedAddress.trim()
-        : [address.address, address.district, address.city, address.postalCode]
-            .where((p) => p.trim().isNotEmpty)
-            .join(', ');
+        : [
+            address.address,
+            address.district,
+            address.city,
+            address.postalCode,
+          ].where((p) => p.trim().isNotEmpty).join(', ');
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -411,7 +416,10 @@ class _ManagedAddressCard extends StatelessWidget {
               if (address.isPrimary) ...[
                 const SizedBox(width: 8),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: AppColors.maroon,
                     borderRadius: BorderRadius.circular(20),
@@ -441,9 +449,10 @@ class _ManagedAddressCard extends StatelessWidget {
               address.phoneNumber.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
-              [address.recipientName.trim(), address.phoneNumber.trim()]
-                  .where((p) => p.isNotEmpty)
-                  .join(' · '),
+              [
+                address.recipientName.trim(),
+                address.phoneNumber.trim(),
+              ].where((p) => p.isNotEmpty).join(' · '),
               style: text.bodyMedium?.copyWith(
                 fontWeight: FontWeight.w600,
                 color: AppColors.ink,
@@ -453,7 +462,10 @@ class _ManagedAddressCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             displayAddr,
-            style: text.bodySmall?.copyWith(color: AppColors.inkSoft, height: 1.4),
+            style: text.bodySmall?.copyWith(
+              color: AppColors.inkSoft,
+              height: 1.4,
+            ),
           ),
           const Divider(height: 20),
           Row(
@@ -478,7 +490,10 @@ class _ManagedAddressCard extends StatelessWidget {
                   minimumSize: Size.zero,
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
-                child: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.w700)),
+                child: const Text(
+                  'Ubah',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
               ),
               TextButton(
                 onPressed: busy ? null : onDelete,

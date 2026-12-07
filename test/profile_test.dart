@@ -127,7 +127,8 @@ class _FakeProfileApi extends ProfileApi {
       id: 3,
       name: name,
       institutionType: institutionType,
-      institutionTypeDisplay: institutionTypeOptions[institutionType] ?? institutionType,
+      institutionTypeDisplay:
+          institutionTypeOptions[institutionType] ?? institutionType,
       description: description,
       address: address,
       city: city,
@@ -335,134 +336,174 @@ void main() {
   });
 
   group('EditProfilePage & EditPreferencesPage', () {
-    testWidgets('EditProfilePage memvalidasi form dan menyimpan perubahan ke API & AuthProvider', (tester) async {
-      final request = CookieRequest();
-      final personal = PersonalProfileData.fromJson(_personalJson);
-      final authProvider = _FakeAuthProvider(request, personal.user);
-      final api = _FakeProfileApi(request, ProfileOverview.personal(personal));
+    testWidgets(
+      'EditProfilePage memvalidasi form dan menyimpan perubahan ke API & AuthProvider',
+      (tester) async {
+        final request = CookieRequest();
+        final personal = PersonalProfileData.fromJson(_personalJson);
+        final authProvider = _FakeAuthProvider(request, personal.user);
+        final api = _FakeProfileApi(
+          request,
+          ProfileOverview.personal(personal),
+        );
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<CookieRequest>.value(value: request),
-            ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
-          ],
-          child: MaterialApp(home: EditProfilePage(user: personal.user, api: api)),
-        ),
-      );
-
-      // Uji validasi kosong & email tidak valid
-      await tester.enterText(find.byType(TextFormField).at(0), '');
-      await tester.enterText(find.byType(TextFormField).at(1), 'salah-email');
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan perubahan'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Nama lengkap wajib diisi.'), findsOneWidget);
-      expect(find.text('Format email belum benar.'), findsOneWidget);
-
-      // Uji simpan valid
-      await tester.enterText(find.byType(TextFormField).at(0), 'Nadia Putri');
-      await tester.enterText(find.byType(TextFormField).at(1), 'nadia.putri@email.com');
-      await tester.enterText(find.byType(TextFormField).at(2), '08999999999');
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan perubahan'));
-      await tester.pumpAndSettle();
-
-      expect(api.lastProfileUpdate, {
-        'full_name': 'Nadia Putri',
-        'email': 'nadia.putri@email.com',
-        'phone_number': '08999999999',
-      });
-      expect(authProvider.user?.fullName, 'Nadia Putri');
-      expect(authProvider.user?.email, 'nadia.putri@email.com');
-    });
-
-    testWidgets('EditPreferencesPage mengirim chip ukuran, kategori, dan switch terbaru', (tester) async {
-      final request = CookieRequest();
-      final personal = PersonalProfileData.fromJson(_personalJson);
-      final api = _FakeProfileApi(request, ProfileOverview.personal(personal));
-
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<CookieRequest>.value(value: request),
-            ChangeNotifierProvider<AuthProvider>(
-              create: (_) => _FakeAuthProvider(request, personal.user),
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<CookieRequest>.value(value: request),
+              ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+            ],
+            child: MaterialApp(
+              home: EditProfilePage(user: personal.user, api: api),
             ),
-          ],
-          child: MaterialApp(
-            home: EditPreferencesPage(preferences: personal.preferences, api: api),
           ),
-        ),
-      );
+        );
 
-      // Awalnya sizes=['M','L'], categories=['Atasan','Luaran'], reminder=true, newsletter=false
-      await tester.tap(find.widgetWithText(FilterChip, 'S'));
-      await tester.tap(find.widgetWithText(FilterChip, 'L'));
-      await tester.tap(find.widgetWithText(FilterChip, 'Tas'));
-      await tester.pump();
+        // Uji validasi kosong & email tidak valid
+        await tester.enterText(find.byType(TextFormField).at(0), '');
+        await tester.enterText(find.byType(TextFormField).at(1), 'salah-email');
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan perubahan'));
+        await tester.pumpAndSettle();
 
-      await tester.ensureVisible(find.text('Kabar barang baru lewat email'));
-      await tester.tap(find.text('Kabar barang baru lewat email'));
-      await tester.pump();
+        expect(find.text('Nama lengkap wajib diisi.'), findsOneWidget);
+        expect(find.text('Format email belum benar.'), findsOneWidget);
 
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Simpan preferensi'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan preferensi'));
-      await tester.pumpAndSettle();
+        // Uji simpan valid
+        await tester.enterText(find.byType(TextFormField).at(0), 'Nadia Putri');
+        await tester.enterText(
+          find.byType(TextFormField).at(1),
+          'nadia.putri@email.com',
+        );
+        await tester.enterText(find.byType(TextFormField).at(2), '08999999999');
+        await tester.tap(find.widgetWithText(FilledButton, 'Simpan perubahan'));
+        await tester.pumpAndSettle();
 
-      expect(api.lastPreferencesUpdate, {
-        'sizes': ['S', 'M'],
-        'categories': ['Atasan', 'Luaran', 'Tas'],
-        'reminder': true,
-        'email_newsletter': true,
-      });
-    });
+        expect(api.lastProfileUpdate, {
+          'full_name': 'Nadia Putri',
+          'email': 'nadia.putri@email.com',
+          'phone_number': '08999999999',
+        });
+        expect(authProvider.user?.fullName, 'Nadia Putri');
+        expect(authProvider.user?.email, 'nadia.putri@email.com');
+      },
+    );
 
-    testWidgets('EditLembagaProfilePage memvalidasi field wajib dan menyimpan profil lembaga', (tester) async {
-      tester.view.physicalSize = const Size(800, 1600);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(tester.view.resetPhysicalSize);
-      addTearDown(tester.view.resetDevicePixelRatio);
+    testWidgets(
+      'EditPreferencesPage mengirim chip ukuran, kategori, dan switch terbaru',
+      (tester) async {
+        final request = CookieRequest();
+        final personal = PersonalProfileData.fromJson(_personalJson);
+        final api = _FakeProfileApi(
+          request,
+          ProfileOverview.personal(personal),
+        );
 
-      final request = CookieRequest();
-      final lembaga = LembagaProfileData.fromJson(_lembagaJson);
-      final authProvider = _FakeAuthProvider(request, lembaga.user);
-      final api = _FakeProfileApi(request, ProfileOverview.lembaga(lembaga));
-
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<CookieRequest>.value(value: request),
-            ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
-          ],
-          child: MaterialApp(
-            home: EditLembagaProfilePage(data: lembaga, api: api),
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<CookieRequest>.value(value: request),
+              ChangeNotifierProvider<AuthProvider>(
+                create: (_) => _FakeAuthProvider(request, personal.user),
+              ),
+            ],
+            child: MaterialApp(
+              home: EditPreferencesPage(
+                preferences: personal.preferences,
+                api: api,
+              ),
+            ),
           ),
-        ),
-      );
+        );
 
-      // Kosongkan nama & alamat -> validasi gagal
-      await tester.enterText(find.byType(TextFormField).at(0), '');
-      await tester.enterText(find.byType(TextFormField).at(1), '');
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan profil lembaga'));
-      await tester.pumpAndSettle();
+        // Awalnya sizes=['M','L'], categories=['Atasan','Luaran'], reminder=true, newsletter=false
+        await tester.tap(find.widgetWithText(FilterChip, 'S'));
+        await tester.tap(find.widgetWithText(FilterChip, 'L'));
+        await tester.tap(find.widgetWithText(FilterChip, 'Tas'));
+        await tester.pump();
 
-      expect(find.text('Nama lembaga wajib diisi.'), findsOneWidget);
-      expect(find.text('Alamat lembaga wajib diisi.'), findsOneWidget);
+        await tester.ensureVisible(find.text('Kabar barang baru lewat email'));
+        await tester.tap(find.text('Kabar barang baru lewat email'));
+        await tester.pump();
 
-      // Isi valid & simpan
-      await tester.enterText(find.byType(TextFormField).at(0), 'Yayasan Kasih Baru');
-      await tester.enterText(find.byType(TextFormField).at(1), 'Jl. Nusantara No. 8');
-      await tester.enterText(find.byType(TextFormField).at(2), 'Bandung');
-      await tester.enterText(find.byType(TextFormField).at(5), 'kasih@yayasan.org');
+        await tester.ensureVisible(
+          find.widgetWithText(FilledButton, 'Simpan preferensi'),
+        );
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Simpan preferensi'),
+        );
+        await tester.pumpAndSettle();
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan profil lembaga'));
-      await tester.pumpAndSettle();
+        expect(api.lastPreferencesUpdate, {
+          'sizes': ['S', 'M'],
+          'categories': ['Atasan', 'Luaran', 'Tas'],
+          'reminder': true,
+          'email_newsletter': true,
+        });
+      },
+    );
 
-      expect(api.lastLembagaUpdate?['name'], 'Yayasan Kasih Baru');
-      expect(api.lastLembagaUpdate?['address'], 'Jl. Nusantara No. 8');
-      expect(api.lastLembagaUpdate?['city'], 'Bandung');
-      expect(api.lastLembagaUpdate?['email'], 'kasih@yayasan.org');
-      expect(authProvider.user?.email, 'kasih@yayasan.org');
-    });
+    testWidgets(
+      'EditLembagaProfilePage memvalidasi field wajib dan menyimpan profil lembaga',
+      (tester) async {
+        tester.view.physicalSize = const Size(800, 1600);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        final request = CookieRequest();
+        final lembaga = LembagaProfileData.fromJson(_lembagaJson);
+        final authProvider = _FakeAuthProvider(request, lembaga.user);
+        final api = _FakeProfileApi(request, ProfileOverview.lembaga(lembaga));
+
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<CookieRequest>.value(value: request),
+              ChangeNotifierProvider<AuthProvider>.value(value: authProvider),
+            ],
+            child: MaterialApp(
+              home: EditLembagaProfilePage(data: lembaga, api: api),
+            ),
+          ),
+        );
+
+        // Kosongkan nama & alamat -> validasi gagal
+        await tester.enterText(find.byType(TextFormField).at(0), '');
+        await tester.enterText(find.byType(TextFormField).at(1), '');
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Simpan profil lembaga'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Nama lembaga wajib diisi.'), findsOneWidget);
+        expect(find.text('Alamat lembaga wajib diisi.'), findsOneWidget);
+
+        // Isi valid & simpan
+        await tester.enterText(
+          find.byType(TextFormField).at(0),
+          'Yayasan Kasih Baru',
+        );
+        await tester.enterText(
+          find.byType(TextFormField).at(1),
+          'Jl. Nusantara No. 8',
+        );
+        await tester.enterText(find.byType(TextFormField).at(2), 'Bandung');
+        await tester.enterText(
+          find.byType(TextFormField).at(5),
+          'kasih@yayasan.org',
+        );
+
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Simpan profil lembaga'),
+        );
+        await tester.pumpAndSettle();
+
+        expect(api.lastLembagaUpdate?['name'], 'Yayasan Kasih Baru');
+        expect(api.lastLembagaUpdate?['address'], 'Jl. Nusantara No. 8');
+        expect(api.lastLembagaUpdate?['city'], 'Bandung');
+        expect(api.lastLembagaUpdate?['email'], 'kasih@yayasan.org');
+        expect(authProvider.user?.email, 'kasih@yayasan.org');
+      },
+    );
   });
 }

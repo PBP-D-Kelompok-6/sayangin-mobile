@@ -53,7 +53,9 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
   Future<void> _openForm([Challenge? challenge]) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => ChallengeFormPage(challenge: challenge)),
+      MaterialPageRoute(
+        builder: (_) => ChallengeFormPage(challenge: challenge),
+      ),
     );
     if (changed == true && mounted) _reload();
   }
@@ -75,7 +77,10 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
       if (mounted) showImpactToast(context, e.message);
     } catch (_) {
       if (mounted) {
-        showImpactToast(context, 'Gagal menghapus tantangan. Periksa koneksi lalu coba lagi.');
+        showImpactToast(
+          context,
+          'Gagal menghapus tantangan. Periksa koneksi lalu coba lagi.',
+        );
       }
     } finally {
       if (mounted) setState(() => _deleting = false);
@@ -89,8 +94,12 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
       body: FutureBuilder<List<Challenge>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
-          if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+          if (snapshot.hasError) {
+            return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
           final rows = snapshot.data!;
           final showFilters = rows.isNotEmpty || _hasFilter;
 
@@ -102,7 +111,10 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                const ImpactBreadcrumb(parent: 'Dampak', current: 'Tantangan pribadi'),
+                const ImpactBreadcrumb(
+                  parent: 'Dampak',
+                  current: 'Tantangan pribadi',
+                ),
                 const SizedBox(height: 14),
                 const ImpactEyebrow('Buat targetmu sendiri'),
                 const SizedBox(height: 4),
@@ -121,10 +133,7 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
                       Expanded(
                         child: _FilterPillDropdown(
                           value: _kind,
-                          items: {
-                            '': 'Semua jenis',
-                            ...challengeKinds,
-                          },
+                          items: {'': 'Semua jenis', ...challengeKinds},
                           onChanged: (value) {
                             _kind = value;
                             _reload();
@@ -191,7 +200,9 @@ class _FilterPillDropdown extends StatelessWidget {
       decoration: BoxDecoration(
         color: active ? ImpactColors.ink : ImpactColors.white,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: active ? ImpactColors.ink : ImpactColors.inputBorder),
+        border: Border.all(
+          color: active ? ImpactColors.ink : ImpactColors.inputBorder,
+        ),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<String>(
@@ -286,15 +297,25 @@ class _EmptyChallengesCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           hasFilter
-              ? const ImpactHeading(leading: 'Tidak ada yang ', emphasis: 'cocok', fontSize: 22)
-              : const ImpactHeading(leading: 'Belum ada ', emphasis: 'tantangan', fontSize: 22),
+              ? const ImpactHeading(
+                  leading: 'Tidak ada yang ',
+                  emphasis: 'cocok',
+                  fontSize: 22,
+                )
+              : const ImpactHeading(
+                  leading: 'Belum ada ',
+                  emphasis: 'tantangan',
+                  fontSize: 22,
+                ),
           const SizedBox(height: 8),
           Text(
-            hasFilter
-                ? _emptyFilterMessage()
-                : 'Buat target kecil, misalnya jual 3 barang minggu ini. Progresnya dihitung otomatis dari aksimu.',
+            hasFilter ? _emptyFilterMessage() : 'Buat target kecil, misalnya jual 3 barang minggu ini. Progresnya dihitung otomatis dari aksimu.',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 13, color: ImpactColors.inkSoft, height: 1.45),
+            style: const TextStyle(
+              fontSize: 13,
+              color: ImpactColors.inkSoft,
+              height: 1.45,
+            ),
           ),
           const SizedBox(height: 16),
           if (hasFilter)
@@ -334,11 +355,20 @@ class _DeleteChallengeDialog extends StatelessWidget {
           children: [
             const ImpactEyebrow('Hapus tantangan'),
             const SizedBox(height: 6),
-            const ImpactHeading(leading: 'Hapus ', emphasis: 'tantangan', trailing: ' ini?', fontSize: 24),
+            const ImpactHeading(
+              leading: 'Hapus ',
+              emphasis: 'tantangan',
+              trailing: ' ini?',
+              fontSize: 24,
+            ),
             const SizedBox(height: 10),
             Text(
               '“$title” akan dihapus permanen. Aksi yang sudah kamu lakukan tetap tercatat dan poinmu tidak berkurang.',
-              style: const TextStyle(fontSize: 14, color: ImpactColors.inkSoft, height: 1.45),
+              style: const TextStyle(
+                fontSize: 14,
+                color: ImpactColors.inkSoft,
+                height: 1.45,
+              ),
             ),
             const SizedBox(height: 20),
             Row(

@@ -12,11 +12,7 @@ class EditPreferencesPage extends StatefulWidget {
   final UserPreferences preferences;
   final ProfileApi? api;
 
-  const EditPreferencesPage({
-    super.key,
-    required this.preferences,
-    this.api,
-  });
+  const EditPreferencesPage({super.key, required this.preferences, this.api});
 
   @override
   State<EditPreferencesPage> createState() => _EditPreferencesPageState();
@@ -24,26 +20,29 @@ class EditPreferencesPage extends StatefulWidget {
 
 class _EditPreferencesPageState extends State<EditPreferencesPage> {
   late final Set<String> _selectedSizes = {...widget.preferences.sizes};
-  late final Set<String> _selectedCategories = {...widget.preferences.categories};
+  late final Set<String> _selectedCategories = {
+    ...widget.preferences.categories,
+  };
   late bool _reminderEnabled = widget.preferences.reminderEnabled;
   late bool _emailNewsEnabled = widget.preferences.emailNewsEnabled;
 
   bool _saving = false;
   String? _formError;
 
-  ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
+  ProfileApi get _api =>
+      widget.api ?? ProfileApi(context.read<CookieRequest>());
 
   List<String> get _allSizeOptions => [
-        ...profileSizeOptions,
-        for (final extra in widget.preferences.sizes)
-          if (!profileSizeOptions.contains(extra)) extra,
-      ];
+    ...profileSizeOptions,
+    for (final extra in widget.preferences.sizes)
+      if (!profileSizeOptions.contains(extra)) extra,
+  ];
 
   List<String> get _allCategoryOptions => [
-        ...profileCategoryOptions,
-        for (final extra in widget.preferences.categories)
-          if (!profileCategoryOptions.contains(extra)) extra,
-      ];
+    ...profileCategoryOptions,
+    for (final extra in widget.preferences.categories)
+      if (!profileCategoryOptions.contains(extra)) extra,
+  ];
 
   Future<void> _submit() async {
     setState(() {
@@ -140,7 +139,8 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                   ],
                   _SectionBox(
                     title: 'Ukuran pakaian',
-                    subtitle: 'Pilih satu atau lebih ukuran yang sering kamu pakai.',
+                    subtitle:
+                        'Pilih satu atau lebih ukuran yang sering kamu pakai.',
                     child: Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -165,12 +165,12 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                             onSelected: _saving
                                 ? null
                                 : (selected) => setState(() {
-                                      if (selected) {
-                                        _selectedSizes.add(size);
-                                      } else {
-                                        _selectedSizes.remove(size);
-                                      }
-                                    }),
+                                    if (selected) {
+                                      _selectedSizes.add(size);
+                                    } else {
+                                      _selectedSizes.remove(size);
+                                    }
+                                  }),
                           ),
                       ],
                     ),
@@ -203,12 +203,12 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                             onSelected: _saving
                                 ? null
                                 : (selected) => setState(() {
-                                      if (selected) {
-                                        _selectedCategories.add(category);
-                                      } else {
-                                        _selectedCategories.remove(category);
-                                      }
-                                    }),
+                                    if (selected) {
+                                      _selectedCategories.add(category);
+                                    } else {
+                                      _selectedCategories.remove(category);
+                                    }
+                                  }),
                           ),
                       ],
                     ),
@@ -235,11 +235,14 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                           ),
                           subtitle: Text(
                             'Setelah 6 bulan tidak dipakai',
-                            style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.inkMuted,
+                            ),
                           ),
                           onChanged: _saving
                               ? null
-                              : (value) => setState(() => _reminderEnabled = value),
+                              : (value) =>
+                                    setState(() => _reminderEnabled = value),
                         ),
                         const Divider(height: 1),
                         SwitchListTile(
@@ -254,11 +257,14 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
                           ),
                           subtitle: Text(
                             'Maksimal satu email per minggu',
-                            style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.inkMuted,
+                            ),
                           ),
                           onChanged: _saving
                               ? null
-                              : (value) => setState(() => _emailNewsEnabled = value),
+                              : (value) =>
+                                    setState(() => _emailNewsEnabled = value),
                         ),
                       ],
                     ),

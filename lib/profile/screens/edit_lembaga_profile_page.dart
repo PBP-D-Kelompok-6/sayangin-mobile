@@ -13,11 +13,7 @@ class EditLembagaProfilePage extends StatefulWidget {
   final LembagaProfileData data;
   final ProfileApi? api;
 
-  const EditLembagaProfilePage({
-    super.key,
-    required this.data,
-    this.api,
-  });
+  const EditLembagaProfilePage({super.key, required this.data, this.api});
 
   @override
   State<EditLembagaProfilePage> createState() => _EditLembagaProfilePageState();
@@ -30,15 +26,26 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
   bool get _isOnboarding => !widget.data.isComplete;
 
   late final _nameController = TextEditingController(text: _inst?.name ?? '');
-  late String _institutionType = institutionTypeOptions.containsKey(_inst?.institutionType)
+  late String _institutionType =
+      institutionTypeOptions.containsKey(_inst?.institutionType)
       ? _inst!.institutionType
       : 'PANTI_ASUHAN';
-  late final _addressController = TextEditingController(text: _inst?.address ?? '');
+  late final _addressController = TextEditingController(
+    text: _inst?.address ?? '',
+  );
   late final _cityController = TextEditingController(text: _inst?.city ?? '');
-  late final _picController = TextEditingController(text: _inst?.personInCharge ?? '');
-  late final _phoneController = TextEditingController(text: _inst?.contactPhone ?? '');
-  late final _emailController = TextEditingController(text: widget.data.user.email);
-  late final _descriptionController = TextEditingController(text: _inst?.description ?? '');
+  late final _picController = TextEditingController(
+    text: _inst?.personInCharge ?? '',
+  );
+  late final _phoneController = TextEditingController(
+    text: _inst?.contactPhone ?? '',
+  );
+  late final _emailController = TextEditingController(
+    text: widget.data.user.email,
+  );
+  late final _descriptionController = TextEditingController(
+    text: _inst?.description ?? '',
+  );
   late final _beneficiariesController = TextEditingController(
     text: _inst?.beneficiariesCount?.toString() ?? '',
   );
@@ -55,7 +62,8 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
   String? _formError;
   Map<String, dynamic> _fieldErrors = {};
 
-  ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
+  ProfileApi get _api =>
+      widget.api ?? ProfileApi(context.read<CookieRequest>());
 
   @override
   void dispose() {
@@ -88,9 +96,12 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
 
     final beneficiariesText = _beneficiariesController.text.trim();
     final foundedYearText = _foundedYearController.text.trim();
-    final beneficiariesCount =
-        beneficiariesText.isEmpty ? null : int.tryParse(beneficiariesText);
-    final foundedYear = foundedYearText.isEmpty ? null : int.tryParse(foundedYearText);
+    final beneficiariesCount = beneficiariesText.isEmpty
+        ? null
+        : int.tryParse(beneficiariesText);
+    final foundedYear = foundedYearText.isEmpty
+        ? null
+        : int.tryParse(foundedYearText);
 
     setState(() => _saving = true);
     try {
@@ -111,9 +122,9 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
 
       final trimmedEmail = _emailController.text.trim();
       context.read<AuthProvider>().updateUserSummary(
-            email: trimmedEmail.isNotEmpty ? trimmedEmail : null,
-            onboardingComplete: true,
-          );
+        email: trimmedEmail.isNotEmpty ? trimmedEmail : null,
+        onboardingComplete: true,
+      );
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -176,7 +187,9 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
     return Scaffold(
       appBar: AppBar(
         backgroundColor: AppColors.paper,
-        title: Text(_isOnboarding ? 'Lengkapi Profil Lembaga' : 'Ubah Profil Lembaga'),
+        title: Text(
+          _isOnboarding ? 'Lengkapi Profil Lembaga' : 'Ubah Profil Lembaga',
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -295,7 +308,9 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
                       onChanged: _saving
                           ? null
                           : (value) {
-                              if (value != null) setState(() => _institutionType = value);
+                              if (value != null) {
+                                setState(() => _institutionType = value);
+                              }
                             },
                     ),
                     const SizedBox(height: 16),
@@ -365,7 +380,8 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
                       ),
                       validator: (value) {
                         final trimmed = (value ?? '').trim();
-                        if (trimmed.isNotEmpty && !_emailRegex.hasMatch(trimmed)) {
+                        if (trimmed.isNotEmpty &&
+                            !_emailRegex.hasMatch(trimmed)) {
                           return 'Masukkan alamat email yang valid.';
                         }
                         return null;
@@ -396,7 +412,9 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
                             decoration: _inputDecoration(
                               label: 'Penerima manfaat',
                               hint: 'mis. 35',
-                              errorText: _serverFieldError('beneficiaries_count'),
+                              errorText: _serverFieldError(
+                                'beneficiaries_count',
+                              ),
                             ),
                             validator: (value) {
                               final trimmed = (value ?? '').trim();
@@ -425,7 +443,9 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
                               final trimmed = (value ?? '').trim();
                               if (trimmed.isEmpty) return null;
                               final parsed = int.tryParse(trimmed);
-                              if (parsed == null || parsed < 1800 || parsed > DateTime.now().year) {
+                              if (parsed == null ||
+                                  parsed < 1800 ||
+                                  parsed > DateTime.now().year) {
                                 return 'Tahun tidak valid.';
                               }
                               return null;
