@@ -33,7 +33,8 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
   bool _deleting = false;
   String? _formError;
 
-  ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
+  ProfileApi get _api =>
+      widget.api ?? ProfileApi(context.read<CookieRequest>());
 
   @override
   void dispose() {
@@ -212,9 +213,12 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                           filled: true,
                           fillColor: Colors.white,
                           suffixIcon: IconButton(
-                            tooltip: _obscurePassword ? 'Tampilkan' : 'Sembunyikan',
-                            onPressed: () =>
-                                setState(() => _obscurePassword = !_obscurePassword),
+                            tooltip: _obscurePassword
+                                ? 'Tampilkan'
+                                : 'Sembunyikan',
+                            onPressed: () => setState(
+                              () => _obscurePassword = !_obscurePassword,
+                            ),
                             icon: Icon(
                               _obscurePassword
                                   ? Icons.visibility_outlined
@@ -224,16 +228,22 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.border),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.border),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                const BorderSide(color: AppColors.maroon, width: 1.5),
+                            borderSide: const BorderSide(
+                              color: AppColors.maroon,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                         validator: (value) {
@@ -257,16 +267,22 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                           fillColor: Colors.white,
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.border),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: AppColors.border),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(12),
-                            borderSide:
-                                const BorderSide(color: AppColors.maroon, width: 1.5),
+                            borderSide: const BorderSide(
+                              color: AppColors.maroon,
+                              width: 1.5,
+                            ),
                           ),
                         ),
                         validator: (value) {
@@ -302,7 +318,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
                             )
                           : const Icon(Icons.delete_forever_outlined, size: 20),
                       label: Text(
-                        widget.isLembaga ? 'Hapus akun lembaga' : 'Hapus akun permanen',
+                        widget.isLembaga
+                            ? 'Hapus akun lembaga'
+                            : 'Hapus akun permanen',
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),

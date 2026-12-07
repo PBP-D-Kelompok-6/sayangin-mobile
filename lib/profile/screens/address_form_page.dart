@@ -72,7 +72,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
   String? _formError;
   Map<String, dynamic> _fieldErrors = {};
 
-  ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
+  ProfileApi get _api =>
+      widget.api ?? ProfileApi(context.read<CookieRequest>());
 
   @override
   void initState() {
@@ -133,15 +134,19 @@ class _AddressFormPageState extends State<AddressFormPage> {
       _lookupStatus = 'Mencari wilayah "$trimmed"...';
     });
 
-    _debounce = Timer(const Duration(milliseconds: 350), () => _runSearch(trimmed));
+    _debounce = Timer(
+      const Duration(milliseconds: 350),
+      () => _runSearch(trimmed),
+    );
   }
 
   Future<void> _runSearch(String query) async {
     try {
       final res = await _api.searchDestinations(query, limit: 12);
       if (!mounted || _lookupController.text.trim() != query) return;
-      final sourceLabel =
-          res.source == 'rajaongkir' ? 'RajaOngkir' : 'Katalog wilayah';
+      final sourceLabel = res.source == 'rajaongkir'
+          ? 'RajaOngkir'
+          : 'Katalog wilayah';
       setState(() {
         _searching = false;
         _suggestions = res.results;
@@ -154,8 +159,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
       setState(() {
         _searching = false;
         _suggestions = const [];
-        _lookupStatus =
-            'Gagal mencari wilayah. Kamu tetap bisa mengisi kota & kode pos secara manual.';
+        _lookupStatus = 'Gagal mencari wilayah. Kamu tetap bisa mengisi kota & kode pos secara manual.';
       });
     }
   }
@@ -173,7 +177,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
       _selectedDestinationLabel = dest.label;
       _suggestions = const [];
       _lookupController.clear();
-      _lookupStatus = 'Wilayah dipilih. Kamu bisa mencari lagi jika ingin mengganti.';
+      _lookupStatus =
+          'Wilayah dipilih. Kamu bisa mencari lagi jika ingin mengganti.';
     });
   }
 
@@ -232,7 +237,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            _isEdit ? 'Alamat berhasil diperbarui.' : 'Alamat baru berhasil ditambahkan.',
+            _isEdit
+                ? 'Alamat berhasil diperbarui.'
+                : 'Alamat baru berhasil ditambahkan.',
           ),
           behavior: SnackBarBehavior.floating,
         ),
@@ -311,7 +318,10 @@ class _AddressFormPageState extends State<AddressFormPage> {
                   children: [
                     Text(
                       'Kota otomatis dipetakan ke ID wilayah RajaOngkir untuk perhitungan ongkir instan.',
-                      style: text.bodySmall?.copyWith(color: AppColors.inkSoft, height: 1.4),
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.inkSoft,
+                        height: 1.4,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     if (_formError != null) ...[
@@ -363,11 +373,15 @@ class _AddressFormPageState extends State<AddressFormPage> {
                             selected: _label == entry.key,
                             selectedColor: const Color(0xFFF6E3E6),
                             labelStyle: TextStyle(
-                              color: _label == entry.key ? AppColors.maroon : AppColors.ink,
+                              color: _label == entry.key
+                                  ? AppColors.maroon
+                                  : AppColors.ink,
                               fontWeight: FontWeight.w600,
                             ),
                             side: BorderSide(
-                              color: _label == entry.key ? AppColors.maroon : AppColors.border,
+                              color: _label == entry.key
+                                  ? AppColors.maroon
+                                  : AppColors.border,
                             ),
                             onSelected: _saving
                                 ? null
@@ -441,7 +455,10 @@ class _AddressFormPageState extends State<AddressFormPage> {
                                 ),
                               ),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
                                 decoration: BoxDecoration(
                                   color: AppColors.maroon,
                                   borderRadius: BorderRadius.circular(20),
@@ -471,30 +488,40 @@ class _AddressFormPageState extends State<AddressFormPage> {
                                       child: SizedBox(
                                         width: 16,
                                         height: 16,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       ),
                                     )
                                   : (_lookupController.text.isNotEmpty
-                                      ? IconButton(
-                                          tooltip: 'Bersihkan',
-                                          onPressed: () {
-                                            _lookupController.clear();
-                                            _onLookupChanged('');
-                                          },
-                                          icon: const Icon(Icons.close, size: 18),
-                                        )
-                                      : null),
+                                        ? IconButton(
+                                            tooltip: 'Bersihkan',
+                                            onPressed: () {
+                                              _lookupController.clear();
+                                              _onLookupChanged('');
+                                            },
+                                            icon: const Icon(
+                                              Icons.close,
+                                              size: 18,
+                                            ),
+                                          )
+                                        : null),
                             ),
                           ),
                           const SizedBox(height: 6),
                           Text(
                             _lookupStatus,
-                            style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                            style: text.bodySmall?.copyWith(
+                              color: AppColors.inkMuted,
+                            ),
                           ),
                           if (_selectedDestinationLabel != null) ...[
                             const SizedBox(height: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 6,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFEAF6EC),
                                 borderRadius: BorderRadius.circular(8),
@@ -531,7 +558,11 @@ class _AddressFormPageState extends State<AddressFormPage> {
                               ),
                               child: Column(
                                 children: [
-                                  for (var i = 0; i < _suggestions.length; i++) ...[
+                                  for (
+                                    var i = 0;
+                                    i < _suggestions.length;
+                                    i++
+                                  ) ...[
                                     if (i > 0) const Divider(height: 1),
                                     ListTile(
                                       dense: true,
@@ -547,7 +578,8 @@ class _AddressFormPageState extends State<AddressFormPage> {
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),
-                                      onTap: () => _selectDestination(_suggestions[i]),
+                                      onTap: () =>
+                                          _selectDestination(_suggestions[i]),
                                     ),
                                   ],
                                 ],
@@ -618,7 +650,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
                         ),
                         subtitle: Text(
                           'Dipakai sebagai alamat pengiriman utama saat checkout',
-                          style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                          style: text.bodySmall?.copyWith(
+                            color: AppColors.inkMuted,
+                          ),
                         ),
                         onChanged: _saving
                             ? null
@@ -647,7 +681,9 @@ class _AddressFormPageState extends State<AddressFormPage> {
                             )
                           : Text(
                               _isEdit ? 'Simpan perubahan' : 'Simpan alamat',
-                              style: const TextStyle(fontWeight: FontWeight.w600),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                     ),
                   ],

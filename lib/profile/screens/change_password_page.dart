@@ -35,7 +35,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   String? _formError;
   Map<String, dynamic> _fieldErrors = {};
 
-  ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
+  ProfileApi get _api =>
+      widget.api ?? ProfileApi(context.read<CookieRequest>());
 
   @override
   void dispose() {
@@ -70,10 +71,7 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
 
       context.read<AuthProvider>().updateUserSummary(hasUsablePassword: true);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(message),
-          behavior: SnackBarBehavior.floating,
-        ),
+        SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
       );
       Navigator.pop(context, true);
     } on ProfileApiException catch (e) {
@@ -133,13 +131,12 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final title = widget.hasUsablePassword ? 'Ubah Kata Sandi' : 'Atur Kata Sandi';
+    final title = widget.hasUsablePassword
+        ? 'Ubah Kata Sandi'
+        : 'Atur Kata Sandi';
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: Text(title),
-      ),
+      appBar: AppBar(backgroundColor: AppColors.paper, title: Text(title)),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
@@ -203,7 +200,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                           label: 'Kata sandi saat ini',
                           errorText: _serverFieldError('old_password'),
                           obscure: _obscureOld,
-                          onToggle: () => setState(() => _obscureOld = !_obscureOld),
+                          onToggle: () =>
+                              setState(() => _obscureOld = !_obscureOld),
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
@@ -225,7 +223,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         helperText: 'Minimal 8 karakter',
                         errorText: _serverFieldError('new_password1'),
                         obscure: _obscureNew1,
-                        onToggle: () => setState(() => _obscureNew1 = !_obscureNew1),
+                        onToggle: () =>
+                            setState(() => _obscureNew1 = !_obscureNew1),
                       ),
                       validator: (value) {
                         if (value == null || value.length < 8) {
@@ -246,7 +245,8 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
                         label: 'Ulangi kata sandi baru',
                         errorText: _serverFieldError('new_password2'),
                         obscure: _obscureNew2,
-                        onToggle: () => setState(() => _obscureNew2 = !_obscureNew2),
+                        onToggle: () =>
+                            setState(() => _obscureNew2 = !_obscureNew2),
                       ),
                       validator: (value) {
                         if (value == null || value.isEmpty) {

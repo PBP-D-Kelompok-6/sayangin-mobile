@@ -32,31 +32,62 @@ class _CartPageState extends State<CartPage> {
       if (!mounted) return;
       setState(() => _cart = Future.value(cart));
     } catch (e) {
-      if (mounted) showMarketError(context, e, onLoggedIn: () => setState(() => _cart = _api.cart()));
+      if (mounted) {
+        showMarketError(
+          context,
+          e,
+          onLoggedIn: () => setState(() => _cart = _api.cart()),
+        );
+      }
     }
   }
 
   Widget _row(Product product) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          ClipRRect(borderRadius: BorderRadius.circular(12), child: ProductPhoto(product.photo, size: 76)),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(product.name, maxLines: 2, overflow: TextOverflow.ellipsis, style: sans(15, weight: FontWeight.w500)),
+    padding: const EdgeInsets.symmetric(vertical: 10),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: ProductPhoto(product.photo, size: 76),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: sans(15, weight: FontWeight.w500),
+              ),
               const SizedBox(height: 2),
-              Text([product.conditionLabel, if (product.size.isNotEmpty) 'Ukuran ${product.size}'].join(' · '),
-                  style: sans(13, color: MarketColors.inkMuted)),
+              Text(
+                [
+                  product.conditionLabel,
+                  if (product.size.isNotEmpty) 'Ukuran ${product.size}',
+                ].join(' · '),
+                style: sans(13, color: MarketColors.inkMuted),
+              ),
               const SizedBox(height: 6),
-              Text(product.priceLabel, style: sans(15, weight: FontWeight.w700)),
-            ]),
+              Text(
+                product.priceLabel,
+                style: sans(15, weight: FontWeight.w700),
+              ),
+            ],
           ),
-          GestureDetector(
-            onTap: () => _remove(product),
-            child: Text('Hapus', style: sans(13).copyWith(decoration: TextDecoration.underline)),
+        ),
+        GestureDetector(
+          onTap: () => _remove(product),
+          child: Text(
+            'Hapus',
+            style: sans(13).copyWith(decoration: TextDecoration.underline),
           ),
-        ]),
-      );
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -70,14 +101,23 @@ class _CartPageState extends State<CartPage> {
             return Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Column(mainAxisSize: MainAxisSize.min, children: [
-                  const MarketTitle('Keranjang masih', 'kosong', size: 28),
-                  const SizedBox(height: 8),
-                  Text('Barang yang kamu pilih akan muncul di sini.',
-                      textAlign: TextAlign.center, style: sans(14, color: MarketColors.inkMuted)),
-                  const SizedBox(height: 20),
-                  PillButton('Jelajahi marketplace', onPressed: () => popToCatalog(context)),
-                ]),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const MarketTitle('Keranjang masih', 'kosong', size: 28),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Barang yang kamu pilih akan muncul di sini.',
+                      textAlign: TextAlign.center,
+                      style: sans(14, color: MarketColors.inkMuted),
+                    ),
+                    const SizedBox(height: 20),
+                    PillButton(
+                      'Jelajahi marketplace',
+                      onPressed: () => popToCatalog(context),
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -96,7 +136,9 @@ class _CartPageState extends State<CartPage> {
                 ),
               ),
               Container(
-                decoration: const BoxDecoration(border: Border(top: BorderSide(color: MarketColors.border))),
+                decoration: const BoxDecoration(
+                  border: Border(top: BorderSide(color: MarketColors.border)),
+                ),
                 child: SafeArea(
                   top: false,
                   child: Padding(
@@ -108,7 +150,10 @@ class _CartPageState extends State<CartPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text('SUBTOTAL · ${cart.count} BARANG', style: mono(10)),
+                              Text(
+                                'SUBTOTAL · ${cart.count} BARANG',
+                                style: mono(10),
+                              ),
                               Text(cart.subtotalLabel, style: serif(26)),
                             ],
                           ),
@@ -116,8 +161,15 @@ class _CartPageState extends State<CartPage> {
                         PillButton(
                           'Checkout',
                           onPressed: () async {
-                            await Navigator.push(context, marketRoute(const CheckoutPage()));
-                            if (mounted) setState(() => _cart = _api.cart()); // keranjang kosong setelah bayar
+                            await Navigator.push(
+                              context,
+                              marketRoute(const CheckoutPage()),
+                            );
+                            if (mounted) {
+                              setState(
+                                () => _cart = _api.cart(),
+                              ); // keranjang kosong setelah bayar
+                            }
                           },
                         ),
                       ],

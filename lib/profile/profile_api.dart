@@ -44,7 +44,9 @@ class ProfileApi {
     try {
       json = await request.get('$baseUrl/api/profile/');
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json);
@@ -59,7 +61,9 @@ class ProfileApi {
     try {
       json = await request.get('$baseUrl/api/lembaga/profile/');
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json);
@@ -85,14 +89,18 @@ class ProfileApi {
         }),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal menyimpan perubahan data diri.');
     if (json is Map<String, dynamic> &&
         json['status'] == 'ok' &&
         json['user'] is Map) {
-      return UpdatedPersonalUser.fromJson(Map<String, dynamic>.from(json['user'] as Map));
+      return UpdatedPersonalUser.fromJson(
+        Map<String, dynamic>.from(json['user'] as Map),
+      );
     }
     throw const ProfileApiException('Gagal menyimpan perubahan data diri.');
   }
@@ -115,7 +123,9 @@ class ProfileApi {
         }),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal menyimpan preferensi.');
@@ -163,7 +173,9 @@ class ProfileApi {
         jsonEncode(payload),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal menyimpan profil lembaga.');
@@ -188,15 +200,16 @@ class ProfileApi {
     if (query.trim().isNotEmpty) {
       params['q'] = query.trim();
     }
-    final uri = Uri.parse('$baseUrl/api/addresses/').replace(
-      queryParameters: params.isEmpty ? null : params,
-    );
+    final uri = Uri.parse('$baseUrl/api/addresses/')
+        .replace(queryParameters: params.isEmpty ? null : params);
 
     final dynamic json;
     try {
       json = await request.get(uri.toString());
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal memuat daftar alamat.');
@@ -241,14 +254,18 @@ class ProfileApi {
         }),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal menambahkan alamat.');
     if (json is Map<String, dynamic> &&
         json['status'] == 'ok' &&
         json['address'] is Map) {
-      return UserAddress.fromJson(Map<String, dynamic>.from(json['address'] as Map));
+      return UserAddress.fromJson(
+        Map<String, dynamic>.from(json['address'] as Map),
+      );
     }
     throw const ProfileApiException('Gagal menambahkan alamat.');
   }
@@ -286,14 +303,18 @@ class ProfileApi {
         }),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal memperbarui alamat.');
     if (json is Map<String, dynamic> &&
         json['status'] == 'ok' &&
         json['address'] is Map) {
-      return UserAddress.fromJson(Map<String, dynamic>.from(json['address'] as Map));
+      return UserAddress.fromJson(
+        Map<String, dynamic>.from(json['address'] as Map),
+      );
     }
     throw const ProfileApiException('Gagal memperbarui alamat.');
   }
@@ -306,7 +327,9 @@ class ProfileApi {
         jsonEncode(const <String, dynamic>{}),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal menghapus alamat.');
@@ -320,14 +343,18 @@ class ProfileApi {
         jsonEncode(const <String, dynamic>{}),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal mengubah alamat utama.');
     if (json is Map<String, dynamic> &&
         json['status'] == 'ok' &&
         json['address'] is Map) {
-      return UserAddress.fromJson(Map<String, dynamic>.from(json['address'] as Map));
+      return UserAddress.fromJson(
+        Map<String, dynamic>.from(json['address'] as Map),
+      );
     }
     throw const ProfileApiException('Gagal mengubah alamat utama.');
   }
@@ -340,18 +367,16 @@ class ProfileApi {
     if (trimmed.length < 2) {
       return const DestinationSearchResult(source: 'local', results: []);
     }
-    final uri = Uri.parse('$baseUrl/api/rajaongkir/destinations/').replace(
-      queryParameters: {
-        'q': trimmed,
-        'limit': '$limit',
-      },
-    );
+    final uri = Uri.parse('$baseUrl/api/rajaongkir/destinations/')
+        .replace(queryParameters: {'q': trimmed, 'limit': '$limit'});
 
     final dynamic json;
     try {
       json = await request.get(uri.toString());
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal mencari wilayah RajaOngkir.');
@@ -377,7 +402,9 @@ class ProfileApi {
         }),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal memperbarui kata sandi.');
@@ -395,13 +422,12 @@ class ProfileApi {
     try {
       json = await request.postJson(
         '$baseUrl/api/security/delete-account/',
-        jsonEncode({
-          'password': password,
-          'confirm_text': confirmText,
-        }),
+        jsonEncode({'password': password, 'confirm_text': confirmText}),
       );
     } on FormatException {
-      throw const ProfileApiException('Server mengembalikan respons yang tidak valid.');
+      throw const ProfileApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     _throwIfError(json, fallback: 'Gagal menghapus akun.');
@@ -411,7 +437,10 @@ class ProfileApi {
     throw const ProfileApiException('Gagal menghapus akun.');
   }
 
-  void _throwIfError(dynamic json, {String fallback = 'Terjadi kesalahan saat memuat profil.'}) {
+  void _throwIfError(
+    dynamic json, {
+    String fallback = 'Terjadi kesalahan saat memuat profil.',
+  }) {
     if (json is Map) {
       if (json.containsKey('detail')) {
         final detail = json['detail'].toString();
@@ -426,10 +455,13 @@ class ProfileApi {
         final fieldErrors = rawErrors is Map<String, dynamic>
             ? rawErrors
             : (rawErrors is Map
-                ? Map<String, dynamic>.from(rawErrors)
-                : const <String, dynamic>{});
+                  ? Map<String, dynamic>.from(rawErrors)
+                  : const <String, dynamic>{});
         final message = (json['message'] ?? fallback).toString();
-        throw ProfileApiException(message.isEmpty ? fallback : message, fieldErrors);
+        throw ProfileApiException(
+          message.isEmpty ? fallback : message,
+          fieldErrors,
+        );
       }
     }
   }
