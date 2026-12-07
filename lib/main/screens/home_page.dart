@@ -11,7 +11,11 @@ import '../../impact/screens/impact_dashboard_page.dart';
 import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
 import '../../lemari/screens/lemari_page.dart';
+import '../../marketplace/screens/catalog_page.dart';
+import '../../marketplace/widgets.dart' show marketRoute;
+import '../../profile/screens/profile_page.dart';
 import '../../shared/app_colors.dart';
+import 'lembaga_home_page.dart';
 
 class MainNavigationPage extends StatefulWidget {
   final int initialIndex;
@@ -24,6 +28,7 @@ class MainNavigationPage extends StatefulWidget {
 
 class _MainNavigationPageState extends State<MainNavigationPage> {
   late int _currentIndex = widget.initialIndex;
+  bool? _lastIsLembaga;
 
   void _selectTab(int index) {
     setState(() => _currentIndex = index);
@@ -31,31 +36,51 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
   @override
   Widget build(BuildContext context) {
-    final authVersion = context.select<AuthProvider, int>((auth) => auth.authVersion);
-    final pages = <Widget>[
-      HomePage(
-        onNavigateToImpact: () => _selectTab(1),
-        onNavigateToLemari: () => _selectTab(2),
-      ),
-      ImpactDashboardPage(key: ValueKey(authVersion)),
-      LemariPage(key: ValueKey(authVersion)),
-    ];
+    final auth = context.watch<AuthProvider>();
+    final isLembaga = auth.isLembaga;
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AppColors.border)),
-        ),
-        child: NavigationBar(
-          selectedIndex: _currentIndex,
-          onDestinationSelected: _selectTab,
-          backgroundColor: AppColors.paper,
-          indicatorColor: AppColors.grey100,
-          destinations: const [
+    // Saat peran berubah (mis. masuk/keluar akun Lembaga), kembalikan ke tab Beranda.
+    if (_lastIsLembaga != null && _lastIsLembaga != isLembaga) {
+      _currentIndex = 0;
+    }
+    _lastIsLembaga = isLembaga;
+
+    final pages = isLembaga
+        ? <Widget>[
+            LembagaHomePage(onNavigateToProfile: () => _selectTab(1)),
+            ProfilePage(key: ValueKey('lembaga-profile-${auth.authVersion}')),
+          ]
+        : <Widget>[
+            HomePage(
+              onNavigateToImpact: () => _selectTab(1),
+              onNavigateToLemari: () => _selectTab(2),
+            ),
+            ImpactDashboardPage(
+              key: ValueKey('impact-${auth.authVersion}'),
+              onLoginRequested: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+            ),
+            LemariPage(key: ValueKey('lemari-${auth.authVersion}')),
+          ];
+
+    final destinations = isLembaga
+        ? const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home, color: AppColors.maroon),
+              label: 'Beranda',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.business_outlined),
+              selectedIcon: Icon(Icons.business, color: AppColors.maroon),
+              label: 'Profil',
+            ),
+          ]
+        : const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home, color: AppColors.maroon),
@@ -71,7 +96,22 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               selectedIcon: Icon(Icons.checkroom, color: AppColors.maroon),
               label: 'Lemari',
             ),
-          ],
+          ];
+
+    final safeIndex = _currentIndex.clamp(0, pages.length - 1);
+
+    return Scaffold(
+      body: IndexedStack(index: safeIndex, children: pages),
+      bottomNavigationBar: Container(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: safeIndex,
+          onDestinationSelected: _selectTab,
+          backgroundColor: AppColors.paper,
+          indicatorColor: AppColors.grey100,
+          destinations: destinations,
         ),
       ),
     );
@@ -91,7 +131,10 @@ class HomePage extends StatefulWidget {
 class _HomePageState extends State<HomePage> {
   int _selectedPhase = 0;
 
-  static const List<({String tab, String title, String description, IconData icon})> _phases = [
+  static const List<
+    ({String tab, String title, String description, IconData icon})
+  >
+  _phases = [
     (
       tab: '1 · Catat',
       title: 'Catat di Lemari Digital',
@@ -118,7 +161,9 @@ class _HomePageState extends State<HomePage> {
     } else {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const ImpactDashboardPage()),
+        MaterialPageRoute(
+          builder: (_) => ImpactDashboardPage(onLoginRequested: _openLogin),
+        ),
       );
     }
   }
@@ -137,7 +182,9 @@ class _HomePageState extends State<HomePage> {
   void _openLeaderboard() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const LeaderboardPage()),
+      MaterialPageRoute(
+        builder: (_) => LeaderboardPage(onLoginRequested: _openLogin),
+      ),
     );
   }
 
@@ -155,6 +202,13 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  void _openProfile() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ProfilePage()),
+    );
+  }
+
   Future<void> _logout() async {
     await context.read<AuthProvider>().logout();
     if (!mounted) return;
@@ -169,7 +223,9 @@ class _HomePageState extends State<HomePage> {
   void _showComingSoon(String moduleName) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Modul $moduleName akan segera terhubung di navigasi utama.'),
+        content: Text(
+          'Modul $moduleName akan segera terhubung di navigasi utama.',
+        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -213,52 +269,22 @@ class _HomePageState extends State<HomePage> {
             icon: const Icon(Icons.leaderboard_outlined),
           ),
           if (auth.isLoggedIn && user != null)
-            PopupMenuButton<String>(
-              tooltip: 'Akun',
-              onSelected: (value) {
-                if (value == 'logout') _logout();
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem<String>(
-                  enabled: false,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user.displayName,
-                        style: text.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      Text(
-                        '@${user.username} · ${user.roleLabel}',
-                        style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
-                      ),
-                    ],
-                  ),
-                ),
-                const PopupMenuDivider(),
-                const PopupMenuItem<String>(
-                  value: 'logout',
-                  child: Row(
-                    children: [
-                      Icon(Icons.logout, size: 18, color: AppColors.maroon),
-                      SizedBox(width: 8),
-                      Text('Keluar', style: TextStyle(color: AppColors.maroon)),
-                    ],
-                  ),
-                ),
-              ],
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: CircleAvatar(
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: IconButton(
+                tooltip: 'Lihat Profil',
+                onPressed: _openProfile,
+                padding: EdgeInsets.zero,
+                icon: CircleAvatar(
                   radius: 16,
                   backgroundColor: AppColors.maroon,
                   foregroundColor: Colors.white,
                   child: Text(
                     user.initials,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -279,6 +305,7 @@ class _HomePageState extends State<HomePage> {
       ),
       drawer: _AppDrawer(
         user: auth.isLoggedIn ? user : null,
+        onOpenProfile: _openProfile,
         onOpenImpact: _openImpact,
         onOpenLemari: _openLemari,
         onOpenLeaderboard: _openLeaderboard,
@@ -303,14 +330,12 @@ class _HomePageState extends State<HomePage> {
           SegmentedButton<int>(
             segments: [
               for (var i = 0; i < _phases.length; i++)
-                ButtonSegment<int>(
-                  value: i,
-                  label: Text(_phases[i].tab),
-                ),
+                ButtonSegment<int>(value: i, label: Text(_phases[i].tab)),
             ],
             selected: {_selectedPhase},
             showSelectedIcon: false,
-            onSelectionChanged: (selected) => setState(() => _selectedPhase = selected.first),
+            onSelectionChanged: (selected) =>
+                setState(() => _selectedPhase = selected.first),
           ),
           const SizedBox(height: 12),
           Container(
@@ -346,7 +371,9 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 4),
                       Text(
                         phase.description,
-                        style: text.bodyMedium?.copyWith(color: AppColors.inkSoft),
+                        style: text.bodyMedium?.copyWith(
+                          color: AppColors.inkSoft,
+                        ),
                       ),
                     ],
                   ),
@@ -579,7 +606,7 @@ class _ModuleGrid extends StatelessWidget {
         subtitle: 'Belanja & jual barang preloved layak pakai',
         icon: Icons.shopping_bag_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Marketplace'),
+        onTap: () => Navigator.push(context, marketRoute(const CatalogPage())),
       ),
       (
         number: '04',
@@ -614,9 +641,14 @@ class _ModuleGrid extends StatelessWidget {
             ),
             child: ListTile(
               onTap: mod.onTap,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 6,
+              ),
               leading: CircleAvatar(
-                backgroundColor: mod.highlighted ? AppColors.maroon : AppColors.grey100,
+                backgroundColor: mod.highlighted
+                    ? AppColors.maroon
+                    : AppColors.grey100,
                 foregroundColor: mod.highlighted ? Colors.white : AppColors.ink,
                 child: Icon(mod.icon, size: 20),
               ),
@@ -625,18 +657,18 @@ class _ModuleGrid extends StatelessWidget {
                   Text(
                     mod.number,
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: AppColors.inkMuted,
-                          letterSpacing: 0.8,
-                        ),
+                      color: AppColors.inkMuted,
+                      letterSpacing: 0.8,
+                    ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       mod.title,
                       style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.ink,
-                          ),
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
                     ),
                   ),
                 ],
@@ -645,10 +677,15 @@ class _ModuleGrid extends StatelessWidget {
                 padding: const EdgeInsets.only(top: 2),
                 child: Text(
                   mod.subtitle,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: AppColors.inkSoft),
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.inkSoft),
                 ),
               ),
-              trailing: const Icon(Icons.arrow_forward, size: 18, color: AppColors.inkMuted),
+              trailing: const Icon(
+                Icons.arrow_forward,
+                size: 18,
+                color: AppColors.inkMuted,
+              ),
             ),
           ),
       ],
@@ -694,7 +731,9 @@ class _CommunityImpactCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'barang terselamatkan',
-                      style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.inkMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -715,7 +754,9 @@ class _CommunityImpactCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       'donasi tersalurkan',
-                      style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.inkMuted,
+                      ),
                     ),
                   ],
                 ),
@@ -809,6 +850,7 @@ class _FaqSection extends StatelessWidget {
 
 class _AppDrawer extends StatelessWidget {
   final AuthUser? user;
+  final VoidCallback onOpenProfile;
   final VoidCallback onOpenImpact;
   final VoidCallback onOpenLemari;
   final VoidCallback onOpenLeaderboard;
@@ -819,6 +861,7 @@ class _AppDrawer extends StatelessWidget {
 
   const _AppDrawer({
     required this.user,
+    required this.onOpenProfile,
     required this.onOpenImpact,
     required this.onOpenLemari,
     required this.onOpenLeaderboard,
@@ -837,78 +880,101 @@ class _AppDrawer extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.symmetric(vertical: 12),
           children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-              child: user != null
-                  ? Row(
-                      children: [
-                        CircleAvatar(
-                          radius: 22,
-                          backgroundColor: AppColors.maroon,
-                          foregroundColor: Colors.white,
-                          child: Text(
-                            user!.initials,
-                            style: const TextStyle(fontWeight: FontWeight.w700),
-                          ),
+            if (user != null)
+              InkWell(
+                onTap: () {
+                  Navigator.pop(context);
+                  onOpenProfile();
+                },
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 12, 16, 16),
+                  child: Row(
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: AppColors.maroon,
+                        foregroundColor: Colors.white,
+                        child: Text(
+                          user!.initials,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                user!.displayName,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.titleMedium?.copyWith(
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user!.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            Text(
+                              user!.email.isNotEmpty
+                                  ? user!.email
+                                  : '@${user!.username}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: text.bodySmall?.copyWith(
+                                color: AppColors.inkMuted,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.grey100,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                user!.roleLabel,
+                                style: text.labelSmall?.copyWith(
+                                  color: AppColors.maroon,
                                   fontWeight: FontWeight.w700,
-                                  color: AppColors.ink,
                                 ),
                               ),
-                              Text(
-                                user!.email.isNotEmpty ? user!.email : '@${user!.username}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
-                              ),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                                decoration: BoxDecoration(
-                                  color: AppColors.grey100,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: Text(
-                                  user!.roleLabel,
-                                  style: text.labelSmall?.copyWith(
-                                    color: AppColors.maroon,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
-                      ],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'sayangin',
-                          style: text.headlineSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          'Barang lama, disayang lagi.',
-                          style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
-                        ),
-                      ],
+                      ),
+                      const Icon(
+                        Icons.chevron_right,
+                        color: AppColors.inkMuted,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'sayangin',
+                      style: text.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
                     ),
-            ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Barang lama, disayang lagi.',
+                      style: text.bodySmall?.copyWith(
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             const Divider(height: 1),
             if (user == null) ...[
               ListTile(
@@ -921,7 +987,10 @@ class _AppDrawer extends StatelessWidget {
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.person_add_outlined, color: AppColors.ink),
+                leading: const Icon(
+                  Icons.person_add_outlined,
+                  color: AppColors.ink,
+                ),
                 title: const Text('Daftar Akun'),
                 subtitle: const Text('Buat akun baru gratis'),
                 onTap: () {
@@ -937,7 +1006,10 @@ class _AppDrawer extends StatelessWidget {
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
-              leading: const Icon(Icons.auto_awesome_outlined, color: AppColors.maroon),
+              leading: const Icon(
+                Icons.auto_awesome_outlined,
+                color: AppColors.maroon,
+              ),
               title: const Text('Dampak & Tantangan'),
               subtitle: const Text('Dasbor poin, tantangan, & lencana'),
               onTap: () {
@@ -946,7 +1018,10 @@ class _AppDrawer extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.leaderboard_outlined, color: AppColors.ink),
+              leading: const Icon(
+                Icons.leaderboard_outlined,
+                color: AppColors.ink,
+              ),
               title: const Text('Papan Peringkat'),
               subtitle: const Text('10 besar kontributor dampak'),
               onTap: () {
@@ -956,15 +1031,21 @@ class _AppDrawer extends StatelessWidget {
             ),
             const Divider(),
             ListTile(
-              leading: const Icon(Icons.shopping_bag_outlined, color: AppColors.inkMuted),
+              leading: const Icon(
+                Icons.shopping_bag_outlined,
+                color: AppColors.inkMuted,
+              ),
               title: const Text('Marketplace'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Marketplace');
+                Navigator.push(context, marketRoute(const CatalogPage()));
               },
             ),
             ListTile(
-              leading: const Icon(Icons.checkroom_outlined, color: AppColors.ink),
+              leading: const Icon(
+                Icons.checkroom_outlined,
+                color: AppColors.ink,
+              ),
               title: const Text('Lemari Digital'),
               subtitle: const Text('Isi lemari & pengingat barang lama'),
               onTap: () {
@@ -973,7 +1054,10 @@ class _AppDrawer extends StatelessWidget {
               },
             ),
             ListTile(
-              leading: const Icon(Icons.favorite_border, color: AppColors.inkMuted),
+              leading: const Icon(
+                Icons.favorite_border,
+                color: AppColors.inkMuted,
+              ),
               title: const Text('Donasi'),
               onTap: () {
                 Navigator.pop(context);
@@ -986,7 +1070,10 @@ class _AppDrawer extends StatelessWidget {
                 leading: const Icon(Icons.logout, color: AppColors.maroon),
                 title: const Text(
                   'Keluar',
-                  style: TextStyle(color: AppColors.maroon, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    color: AppColors.maroon,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 onTap: () {
                   Navigator.pop(context);

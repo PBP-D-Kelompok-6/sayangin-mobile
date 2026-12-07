@@ -1,5 +1,7 @@
 # ❤️ sayangin mobile
 
+![CI/CD](https://github.com/PBP-D-Kelompok-6/sayangin-mobile/actions/workflows/main.yml/badge.svg)
+
 ## Tautan Penting
 - Situs web (PWS): [muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id](https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id)
 - Repositori situs web Django: [PBP-D-Kelompok-6/sayangin](https://github.com/PBP-D-Kelompok-6/sayangin)
@@ -26,7 +28,7 @@ Aplikasi mobile ini membawa fitur-fitur tersebut ke HP, dengan data yang sama se
 | Modul | Deskripsi | Penanggung Jawab |
 |:---|:---|:---:|
 | **Autentikasi dan Profil Pengguna** | Login, registrasi, dan logout dari aplikasi; membedakan akun personal dan akun lembaga; mengelola data diri, alamat, dan preferensi akun. | Ghazi |
-| **Marketplace dan Transaksi** | Katalog barang *preloved* dengan pencarian dan filter, keranjang belanja, *checkout*, dan riwayat pembelian. | Ira |
+| **Marketplace dan Transaksi** | Katalog barang *preloved* dengan pencarian dan filter, keranjang belanja, *checkout*, lacak pesanan, serta Jualanku untuk memasang barang dan memproses pesanan masuk. | Ira |
 | **Lemari Digital** | Mendata dan mengelola barang pribadi, melacak kapan terakhir dipakai, serta menawarkan opsi jual, donasi, atau simpan. | Daffa |
 | **Donasi Tepat Sasaran** | Lembaga membuat daftar kebutuhan barang; pengguna mengajukan tawaran donasi yang cocok dari lemarinya. | Zaki |
 | **Dampak dan Sosial (Gamifikasi)** | Dasbor poin dampak dan jumlah aksi (bulan ini atau sepanjang waktu), papan peringkat publik, tantangan pribadi (tambah, ubah, hapus), dan lencana pencapaian. | Rania |
@@ -93,7 +95,23 @@ Alamat dasar: `https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id`
 | POST | `/api/security/delete-account/` | Menghapus akun pengguna secara permanen | Pengguna login |
 
 ### Marketplace dan Transaksi (Ira)
-*Menyusul.*
+| Method | Endpoint | Fungsi | Akses |
+|:---|:---|:---|:---|
+| GET | `/marketplace/api/katalog/?q=&kategori=&kondisi=&ukuran=&lokasi=&penjual=&min=&maks=&urut=terbaru\|termurah\|termahal` | Daftar barang tersedia dengan pencarian, filter, dan urutan yang sama dengan web, plus pilihan kategori dan kondisi (nilai kosong = semua) | Semua |
+| GET | `/marketplace/api/katalog/<id>/` | Detail barang: foto, kondisi, ukuran, deskripsi, dan status sudah di keranjang | Semua (draf hanya penjualnya) |
+| GET | `/marketplace/api/keranjang/` | Isi keranjang dikelompokkan per penjual, beserta jumlah dan subtotal | Akun personal |
+| POST | `/marketplace/api/keranjang/` | Menambah barang ke keranjang (`product=<id>`) | Akun personal (bukan barang sendiri) |
+| DELETE | `/marketplace/api/keranjang/<id barang>/` | Menghapus barang dari keranjang | Akun personal |
+| GET | `/marketplace/api/checkout/?address_id=` | Pilihan checkout: alamat tersimpan, kurir + ongkir per penjual, metode bayar | Akun personal |
+| POST | `/marketplace/api/checkout/` | Membayar isi keranjang (`address_id` atau alamat baru, `courier_<id penjual>`, `payment`); satu pesanan per penjual | Akun personal |
+| GET | `/marketplace/api/pesanan/` | Riwayat pembelian, terbaru dulu | Akun personal |
+| GET | `/marketplace/api/pesanan/<id>/` | Detail pesanan: barang, alamat, kurir, total, dan langkah pelacakan, serta tombol yang tersedia (`next_action`) | Pembeli atau penjual pesanan |
+| POST | `/marketplace/api/pesanan/<id>/` | Mengubah status: `action=advance` (penjual: dikemas → dikirim → tiba, resi JNE dibuat saat dikirim) atau `action=confirm` (pembeli: "Pesanan diterima") | Penjual atau pembeli pesanan |
+| GET | `/marketplace/api/penjualan/` | Pesanan yang masuk ke penjual | Akun personal |
+| GET | `/marketplace/api/jualanku/` | Jualanku: barang tayang, draf, terjual, pesanan yang perlu diproses, dan pilihan isian form | Akun personal |
+| POST | `/marketplace/api/jualanku/` | Memasang barang baru (multipart: isian form + `photos` 1–4 foto; `action=draft` untuk simpan draf) | Akun personal |
+| POST | `/marketplace/api/jualanku/<id>/` | Mengubah barang (tanpa foto baru = foto lama tetap) | Pemilik barang, selama belum terjual |
+| DELETE | `/marketplace/api/jualanku/<id>/` | Menghapus barang | Pemilik barang, selama belum terjual |
 
 ### Lemari Digital (Daffa)
 | Method | Endpoint | Fungsi | Akses |

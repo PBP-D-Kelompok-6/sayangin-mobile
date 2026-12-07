@@ -21,9 +21,9 @@ class AuthProvider extends ChangeNotifier {
 
   bool get isLoggedIn => _user != null && request.loggedIn;
 
-  bool get isPersonal => isLoggedIn && _user!.isPersonal;
+  bool get isPersonal => isLoggedIn && (user?.isPersonal == true);
 
-  bool get isLembaga => isLoggedIn && _user!.isLembaga;
+  bool get isLembaga => isLoggedIn && (user?.isLembaga == true);
 
   bool get isGuest => !isLoggedIn;
 
@@ -98,6 +98,40 @@ class AuthProvider extends ChangeNotifier {
       _loading = false;
       notifyListeners();
     }
+  }
+
+  // Sinkronkan ringkasan user di memori setelah edit profil / ubah kata sandi berhasil.
+  void updateUserSummary({
+    String? fullName,
+    String? firstName,
+    String? email,
+    String? phoneNumber,
+    bool? hasUsablePassword,
+    bool? onboardingComplete,
+  }) {
+    if (_user == null) return;
+    _user = _user!.copyWith(
+      fullName: fullName,
+      firstName: firstName,
+      email: email,
+      phoneNumber: phoneNumber,
+      hasUsablePassword: hasUsablePassword,
+      onboardingComplete: onboardingComplete,
+    );
+    notifyListeners();
+  }
+
+  // Bersihkan state & cookie lokal setelah server mengakhiri sesi (mis. hapus akun).
+  Future<void> clearSessionLocally() async {
+    try {
+      await _api.clearLocalSession();
+    } catch (_) {
+      // Abaikan bila SharedPreferences belum tersedia (mis. di unit test).
+    }
+    _user = null;
+    _lastNextStep = null;
+    _authVersion++;
+    notifyListeners();
   }
 
   Future<void> logout() async {
