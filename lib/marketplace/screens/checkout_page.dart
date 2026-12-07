@@ -52,6 +52,7 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   // Ongkir bisa berbeda per alamat, jadi pilihan dimuat ulang saat alamat diganti
   void _load([int? addressId]) {
+    _addressId = addressId;
     _checkout = _api.checkout(addressId: addressId).then((c) {
       _addressId = c.address?.id;
       return c;
@@ -72,18 +73,24 @@ class _CheckoutPageState extends State<CheckoutPage> {
         final city = _city.text.trim();
         if (city != _pricedCity) {
           // alamat baru: hitung ulang ongkir ke kota yang diketik sebelum memilih kurir
-          setState(() {
-            _busy = true;
-            _pricedCity = city;
-            _checkout = _api.checkout(city: city);
-          });
+          setState(() => _busy = true);
           try {
-            await _checkout;
-          } on Exception {
-            // error ditampilkan oleh AsyncView
+            final updated = await _api.checkout(city: city);
+            if (!mounted) return;
+            setState(() {
+              _pricedCity = city;
+              _couriers.clear();
+              _checkout = Future.value(updated);
+              _step = 1;
+            });
+          } catch (e) {
+            if (mounted) {
+              showMarketError(context, e, fallback: 'Gagal menghitung ongkir. Periksa koneksi lalu coba lagi.');
+            }
+          } finally {
+            if (mounted) setState(() => _busy = false);
           }
-          if (!mounted) return;
-          setState(() => _busy = false);
+          return;
         }
       }
       setState(() => _step = 1);
@@ -113,8 +120,8 @@ class _CheckoutPageState extends State<CheckoutPage> {
       });
       if (!mounted) return;
       Navigator.pushReplacement(context, marketRoute(OrderSuccessPage(orderIds: ids)));
-    } on MarketplaceApiException catch (e) {
-      _say(e.message);
+    } catch (e) {
+      if (mounted) showMarketError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -249,7 +256,13 @@ class _CheckoutPageState extends State<CheckoutPage> {
           selected: _addressId == null,
           title: 'Alamat baru',
           subtitle: 'Isi nama, nomor HP, alamat, dan kota',
-          onTap: () => setState(() => _addressId = null),
+          onTap: () => setState(() {
+            if (_addressId != null) {
+              _addressId = null;
+              _pricedCity = '';
+              _couriers.clear();
+            }
+          }),
         ),
         if (_addressId == null)
           Form(

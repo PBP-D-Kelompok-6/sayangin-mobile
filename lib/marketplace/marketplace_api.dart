@@ -15,8 +15,9 @@ import 'models.dart';
 class MarketplaceApiException implements Exception {
   final String message;
   final Map<String, List<String>> fieldErrors; // form jual barang: {"price": ["Isi harga, minimal Rp1.000."]}
+  final bool requiresLogin;
 
-  MarketplaceApiException(this.message, [this.fieldErrors = const {}]);
+  MarketplaceApiException(this.message, [this.fieldErrors = const {}, this.requiresLogin = false]);
 
   @override
   String toString() => message;
@@ -161,13 +162,31 @@ class MarketplaceApi {
       throw MarketplaceApiException('Terjadi kesalahan (${response.statusCode}).');
     }
     if (response.statusCode == 400 && json is Map && !json.containsKey('detail')) {
-      throw MarketplaceApiException('Periksa kembali isianmu.', {
-        for (final e in json.entries) e.key as String: [for (final m in e.value as List) '$m'],
-      });
+      final errors = parseFieldErrors(json);
+      final nonField = errors['non_field_errors']?.join(' ');
+      throw MarketplaceApiException(
+        nonField != null && nonField.isNotEmpty ? nonField : 'Periksa kembali isianmu.',
+        errors,
+      );
     }
     _check(json);
     if (response.statusCode >= 400) throw MarketplaceApiException('Terjadi kesalahan (${response.statusCode}).');
     return json;
+  }
+
+  // Memetakan respons validasi 400 DRF menjadi {field: [pesan...]},
+  // aman bila nilai berupa List, String, atau Map bersarang.
+  static Map<String, List<String>> parseFieldErrors(Map<dynamic, dynamic> json) {
+    List<String> flatten(dynamic value) => switch (value) {
+          null => const [],
+          List list => [for (final item in list) ...flatten(item)],
+          Map map => [for (final entry in map.values) ...flatten(entry)],
+          _ => ['$value'],
+        };
+    return {
+      for (final e in json.entries)
+        if (flatten(e.value) case final msgs when msgs.isNotEmpty) '${e.key}': msgs,
+    };
   }
 
   // DRF mengirim {"detail": "..."} untuk 400/403/404
@@ -175,8 +194,12 @@ class MarketplaceApi {
     if (json is Map && json.containsKey('detail')) {
       final detail = json['detail'].toString();
       // 403 bawaan DRF berbahasa Inggris; diganti supaya jelas bagi pengguna
+      final authError = detail.startsWith('Authentication credentials');
       throw MarketplaceApiException(
-          detail.startsWith('Authentication credentials') ? 'Masuk dulu untuk melihat halaman ini.' : detail);
+        authError ? 'Masuk dulu untuk melihat halaman ini.' : detail,
+        const {},
+        authError,
+      );
     }
     return json;
   }

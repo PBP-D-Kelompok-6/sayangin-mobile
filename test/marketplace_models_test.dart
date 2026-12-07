@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sayangin_mobile/marketplace/marketplace_api.dart';
 import 'package:sayangin_mobile/marketplace/models.dart';
 
 // Memastikan JSON dari /marketplace/api/... (marketplace/api.py di repo web) bisa dibaca model Marketplace.
@@ -77,5 +78,115 @@ void main() {
 
     expect(Checkout.fromJson({'address': null, 'addresses': [], 'groups': [], 'payments': [], 'subtotal': 0}).address,
         isNull);
+  });
+
+  test('Product.fromJson: draf dengan field null/kosong tidak crash', () {
+    final draft = Product.fromJson({
+      'id': 9,
+      'name': 'Draf jaket',
+      'price': null,
+      'price_label': null,
+      'category': null,
+      'category_label': null,
+      'condition': null,
+      'condition_label': null,
+      'size': null,
+      'city': null,
+      'seller': 'ira',
+      'photo': null,
+      'is_draft': true,
+      'is_mine': true,
+    });
+    expect(draft.id, 9);
+    expect(draft.price, 0);
+    expect(draft.photo, isEmpty);
+    expect(draft.photos, isEmpty);
+    expect(draft.isDraft, isTrue);
+    expect(draft.isMine, isTrue);
+    expect(draft.isSold, isFalse);
+  });
+
+  test('SellerDashboard.fromJson: barang, draf, pesanan masuk, dan pilihan form', () {
+    final dashboard = SellerDashboard.fromJson({
+      'available': [productJson],
+      'drafts': [
+        {'id': 2, 'name': 'Draf tas', 'price': null, 'photo': '', 'is_draft': true},
+      ],
+      'sold': [],
+      'to_handle': [
+        {
+          'id': 5,
+          'code': 'SYG-00005',
+          'status': 'dibayar',
+          'status_label': 'Pembayaran diterima',
+          'seller': 'ira',
+          'buyer': 'nadia',
+          'courier_label': 'Reguler',
+          'payment_label': 'Transfer',
+          'subtotal': 185000,
+          'shipping_cost': 15000,
+          'total': 200000,
+          'created_at': '2026-11-18T03:00:00Z',
+          'items': [],
+          'is_seller': true,
+          'next_action': {'action': 'advance', 'label': 'Tandai dikemas'},
+        },
+      ],
+      'sale_counts': [
+        {'label': 'Dibayar', 'count': 1},
+      ],
+      'categories': [
+        {'value': 'atasan', 'label': 'Atasan'},
+      ],
+      'conditions': [
+        {'value': 'terawat', 'label': 'Terawat'},
+      ],
+      'sizes': ['S', 'M', 'L'],
+    });
+    expect(dashboard.available, hasLength(1));
+    expect(dashboard.drafts.single.isDraft, isTrue);
+    expect(dashboard.drafts.single.photos, isEmpty);
+    expect(dashboard.toHandle.single.isSeller, isTrue);
+    expect(dashboard.toHandle.single.nextAction, ('advance', 'Tandai dikemas'));
+    expect(dashboard.saleCounts.single, ('Dibayar', 1));
+    expect(dashboard.sizes, ['S', 'M', 'L']);
+  });
+
+  test('MarketplaceApi.parseFieldErrors: aman untuk List, String, Map bersarang, dan null', () {
+    final errors = MarketplaceApi.parseFieldErrors({
+      'price': ['Minimal Rp1.000.'],
+      'city': 'Kota wajib diisi.',
+      'address': {'postal': ['Kode pos tidak valid.']},
+      'photos': [],
+      'empty': null,
+    });
+    expect(errors, {
+      'price': ['Minimal Rp1.000.'],
+      'city': ['Kota wajib diisi.'],
+      'address': ['Kode pos tidak valid.'],
+    });
+  });
+
+  test('Order.statusShort & MarketplaceApiException.requiresLogin', () {
+    final order = Order.fromJson({
+      'id': 10,
+      'code': 'SYG-00010',
+      'status': 'dikirim',
+      'status_label': 'Pesanan sedang dikirim',
+      'seller': 'nadia',
+      'courier_label': 'Reguler',
+      'payment_label': 'Transfer',
+      'subtotal': 100000,
+      'shipping_cost': 15000,
+      'total': 115000,
+      'created_at': '2026-11-18T03:00:00Z',
+      'items': [],
+    });
+    expect(order.statusShort, 'Dikirim');
+    expect(order.nextAction, isNull);
+
+    final authErr = MarketplaceApiException('Masuk dulu', const {}, true);
+    expect(authErr.requiresLogin, isTrue);
+    expect(MarketplaceApiException('Error lain').requiresLogin, isFalse);
   });
 }

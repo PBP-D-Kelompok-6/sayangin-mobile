@@ -45,7 +45,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
     return product;
   }
 
-  void _open(Widget page) => Navigator.push(context, marketRoute(page));
+  Future<void> _open(Widget page) async {
+    await Navigator.push(context, marketRoute(page));
+    if (mounted) setState(() => _product = _loadProduct()); // status keranjang / barang bisa berubah
+  }
 
   Future<bool> _addToCart() async {
     setState(() => _busy = true);
@@ -53,8 +56,10 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
       await _api.addToCart(widget.productId);
       if (mounted) setState(() => _product = _loadProduct()); // tombol jadi "Di keranjang · lihat"
       return true;
-    } on MarketplaceApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (mounted) {
+        showMarketError(context, e, onLoggedIn: () => setState(() => _product = _loadProduct()));
+      }
       return false;
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -286,15 +291,14 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
         const SizedBox(width: 10),
         Expanded(
           child: PillButton('Hapus', style: PillStyle.outline, onPressed: () async {
-            final navigator = Navigator.of(context);
-            final messenger = ScaffoldMessenger.of(context);
-            if (!await confirmDelete(context, product)) return;
+            if (!await confirmDelete(context, product) || !mounted) return;
             try {
               await _api.deleteProduct(product.id);
-              messenger.showSnackBar(SnackBar(content: Text('${product.name} dihapus dari marketplace.')));
-              navigator.pop();
-            } on MarketplaceApiException catch (e) {
-              messenger.showSnackBar(SnackBar(content: Text(e.message)));
+              if (!mounted) return;
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${product.name} dihapus dari marketplace.')));
+              Navigator.of(context).pop();
+            } catch (e) {
+              if (mounted) showMarketError(context, e);
             }
           }),
         ),

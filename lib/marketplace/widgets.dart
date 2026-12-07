@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
+import '../auth/screens/login_page.dart';
 import '../shared/app_colors.dart';
+import 'marketplace_api.dart';
 import 'models.dart';
 
 class MarketColors {
@@ -147,7 +149,37 @@ final _rupiah = NumberFormat.currency(locale: 'id', symbol: 'Rp', decimalDigits:
 
 String rupiah(int value) => _rupiah.format(value);
 
-// Tampilan FutureBuilder yang seragam: loading, error + tombol coba lagi, lalu isi
+// Tampilkan pesan error aksi yang ramah pengguna; jika belum login, sertakan tombol Masuk.
+void showMarketError(
+  BuildContext context,
+  Object error, {
+  String fallback = 'Terjadi kesalahan koneksi. Periksa internetmu lalu coba lagi.',
+  VoidCallback? onLoggedIn,
+}) {
+  final isApi = error is MarketplaceApiException;
+  final message = isApi ? error.message : fallback;
+  final needsLogin = isApi && error.requiresLogin;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      content: Text(message),
+      action: needsLogin
+          ? SnackBarAction(
+              label: 'Masuk',
+              onPressed: () async {
+                if (!context.mounted) return;
+                final loggedIn = await Navigator.push<bool>(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+                if (loggedIn == true && context.mounted) onLoggedIn?.call();
+              },
+            )
+          : null,
+    ),
+  );
+}
+
+// Tampilan FutureBuilder yang seragam: loading, error + tombol coba lagi / masuk, lalu isi
 class AsyncView<T> extends StatelessWidget {
   final Future<T> future;
   final Widget Function(T data) builder;
@@ -164,15 +196,33 @@ class AsyncView<T> extends StatelessWidget {
           return const Center(child: CircularProgressIndicator());
         }
         if (snapshot.hasError) {
+          final error = snapshot.error;
+          final isApi = error is MarketplaceApiException;
+          final needsLogin = isApi && error.requiresLogin;
+          final message = isApi ? error.message : 'Gagal memuat data. Periksa koneksi internetmu lalu coba lagi.';
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('${snapshot.error}', textAlign: TextAlign.center),
-                  const SizedBox(height: 12),
-                  OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),                ],
+                  Text(message, textAlign: TextAlign.center),
+                  const SizedBox(height: 16),
+                  if (needsLogin) ...[
+                    PillButton(
+                      'Masuk',
+                      onPressed: () async {
+                        final loggedIn = await Navigator.push<bool>(
+                          context,
+                          MaterialPageRoute(builder: (_) => const LoginPage()),
+                        );
+                        if (loggedIn == true && context.mounted) onRetry();
+                      },
+                    ),
+                    const SizedBox(height: 8),
+                  ],
+                  OutlinedButton(onPressed: onRetry, child: const Text('Coba lagi')),
+                ],
               ),
             ),
           );

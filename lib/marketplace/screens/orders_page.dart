@@ -32,7 +32,10 @@ class _OrdersPageState extends State<OrdersPage> {
   }
 
   Widget _row(Order order) => InkWell(
-        onTap: () => Navigator.push(context, marketRoute(OrderDetailPage(orderId: order.id))),
+        onTap: () async {
+          await Navigator.push(context, marketRoute(OrderDetailPage(orderId: order.id)));
+          if (mounted) setState(() => _orders = _api.orders()); // status pesanan bisa berubah di halaman detail
+        },
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Row(children: [
@@ -144,8 +147,8 @@ class _OrderDetailPageState extends State<OrderDetailPage> {
     try {
       final updated = await _api.orderAction(widget.orderId, action);
       if (mounted) setState(() => _order = Future.value(updated));
-    } on MarketplaceApiException catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (mounted) showMarketError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }

@@ -25,6 +25,7 @@ class _CatalogPageState extends State<CatalogPage> {
   late Future<Catalog> _catalog;
   Future<Catalog>? _suggestions; // "Mungkin cocok juga" saat hasil kosong
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   String _query = '';
   String _category = '';
   Set<String> _conditions = {};
@@ -57,6 +58,7 @@ class _CatalogPageState extends State<CatalogPage> {
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -133,6 +135,8 @@ class _CatalogPageState extends State<CatalogPage> {
 
   Future<void> _open(Widget page) async {
     await Navigator.push(context, marketRoute(page));
+    if (!mounted) return;
+    _reload(); // katalog bisa berubah (barang terjual/dihapus/baru dipasang)
     _refreshCartCount(); // isi keranjang bisa berubah di halaman lain
   }
 
@@ -148,43 +152,57 @@ class _CatalogPageState extends State<CatalogPage> {
         if (_max.isNotEmpty) ('Maks Rp$_max', () => _max = ''),
       ];
 
+  void _scrollToCollection() {
+    if (!_scroll.hasClients) return;
+    final target = 166.0.clamp(0.0, _scroll.position.maxScrollExtent);
+    _scroll.animateTo(target, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
+  }
+
   // Banner gelap "Avant-garde, tapi preloved" dengan foto barang terbaru
-  Widget _banner() => Container(
-        margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-        height: 150,
-        clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
+  Widget _banner() => Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+        child: Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(20),
-          gradient: const LinearGradient(
-            colors: [MarketColors.night, Color(0xFF3A1016)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text('PILIHAN PEKAN INI', style: mono(10, color: Colors.white70)),
-                    const SizedBox(height: 8),
-                    Text.rich(TextSpan(children: [
-                      TextSpan(text: 'Avant-garde, ', style: serif(24, color: Colors.white)),
-                      TextSpan(text: 'tapi preloved', style: serif(24, italic: true, color: Colors.white)),
-                    ])),
-                    const SizedBox(height: 10),
-                    Text('Lihat koleksi →', style: sans(13, color: Colors.white)),
-                  ],
-                ),
+          clipBehavior: Clip.antiAlias,
+          child: Ink(
+            height: 150,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [MarketColors.night, Color(0xFF3A1016)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
             ),
-            if (_bannerPhoto.isNotEmpty)
-              SizedBox(width: 120, height: double.infinity, child: ProductPhoto(_bannerPhoto)),
-          ],
+            child: InkWell(
+              onTap: _scrollToCollection,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text('PILIHAN PEKAN INI', style: mono(10, color: Colors.white70)),
+                          const SizedBox(height: 8),
+                          Text.rich(TextSpan(children: [
+                            TextSpan(text: 'Avant-garde, ', style: serif(24, color: Colors.white)),
+                            TextSpan(text: 'tapi preloved', style: serif(24, italic: true, color: Colors.white)),
+                          ])),
+                          const SizedBox(height: 10),
+                          Text('Lihat koleksi →', style: sans(13, color: Colors.white)),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (_bannerPhoto.isNotEmpty)
+                    SizedBox(width: 120, height: double.infinity, child: ProductPhoto(_bannerPhoto)),
+                ],
+              ),
+            ),
+          ),
         ),
       );
 
@@ -321,19 +339,21 @@ class _CatalogPageState extends State<CatalogPage> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const MarketTitle('Belum ada versi', 'preloved-nya', size: 26),
             const SizedBox(height: 8),
-            Text('Coba kata lain:', style: sans(14, color: MarketColors.inkMuted)),
+            Text('Coba kategori lain:', style: sans(14, color: MarketColors.inkMuted)),
             const SizedBox(height: 8),
             Wrap(spacing: 8, runSpacing: 8, children: [
               for (final c in _categories.take(5))
                 ActionChip(
                   label: Text(c.label, style: chipLabel(false)),
                   onPressed: () {
-                    _category = '';
+                    _search.clear();
+                    _query = '';
+                    _category = c.value;
                     _conditions = {};
                     _sizes = {};
                     _min = '';
                     _max = '';
-                    _searchFor(c.label);
+                    _reload();
                   },
                 ),
             ]),
@@ -388,27 +408,40 @@ class _CatalogPageState extends State<CatalogPage> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-            child: TextField(
-              controller: _search,
-              textInputAction: TextInputAction.search,
-              decoration: InputDecoration(
-                hintText: 'Cari barang preloved',
-                prefixIcon: const Icon(Icons.search, color: MarketColors.ink),
-                isDense: true,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
-                  borderSide: const BorderSide(color: MarketColors.borderStrong),
+            child: ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _search,
+              builder: (_, value, _) => TextField(
+                controller: _search,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  hintText: 'Cari barang preloved',
+                  prefixIcon: const Icon(Icons.search, color: MarketColors.ink),
+                  suffixIcon: value.text.isNotEmpty || _query.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Hapus pencarian',
+                          icon: const Icon(Icons.close, size: 18, color: MarketColors.inkMuted),
+                          onPressed: () {
+                            _search.clear();
+                            if (_query.isNotEmpty) _searchFor('');
+                          },
+                        )
+                      : null,
+                  isDense: true,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: const BorderSide(color: MarketColors.borderStrong),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: const BorderSide(color: MarketColors.borderStrong),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(999),
+                    borderSide: const BorderSide(color: MarketColors.ink, width: 1.4),
+                  ),
                 ),
-                enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
-                  borderSide: const BorderSide(color: MarketColors.borderStrong),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(999),
-                  borderSide: const BorderSide(color: MarketColors.ink, width: 1.4),
-                ),
+                onSubmitted: _searchFor,
               ),
-              onSubmitted: _searchFor,
             ),
           ),
           Expanded(
@@ -422,6 +455,7 @@ class _CatalogPageState extends State<CatalogPage> {
                 builder: (context, snap) {
                   final done = snap.connectionState == ConnectionState.done;
                   return CustomScrollView(
+                    controller: _scroll,
                     slivers: [
                       SliverToBoxAdapter(child: _header()),
                       if (!done)

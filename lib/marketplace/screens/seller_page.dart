@@ -32,18 +32,18 @@ class _JualankuPageState extends State<JualankuPage> {
 
   Future<void> _open(Widget page) async {
     await Navigator.push(context, marketRoute(page));
-    _reload(); // barang / status pesanan bisa berubah di halaman itu
+    if (mounted) _reload(); // barang / status pesanan bisa berubah di halaman itu
   }
 
   Future<void> _delete(Product p) async {
-    final messenger = ScaffoldMessenger.of(context);
-    if (!await confirmDelete(context, p)) return;
+    if (!await confirmDelete(context, p) || !mounted) return;
     try {
       await _api.deleteProduct(p.id);
-      messenger.showSnackBar(SnackBar(content: Text('${p.name} dihapus dari marketplace.')));
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('${p.name} dihapus dari marketplace.')));
       _reload();
-    } on MarketplaceApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (mounted) showMarketError(context, e);
     }
   }
 
@@ -216,15 +216,18 @@ class _ProductFormPageState extends State<ProductFormPage> {
   static const _maxPhotos = 4; // sama dengan MAX_PHOTOS di web
 
   late final MarketplaceApi _api;
-  late final Future<SellerDashboard> _choices; // kategori, kondisi, ukuran dari server
+  late Future<SellerDashboard> _choices; // kategori, kondisi, ukuran dari server
   late final _name = TextEditingController(text: widget.product?.name);
   late final _note = TextEditingController(text: widget.product?.conditionNote);
-  late final _price = TextEditingController(text: widget.product == null ? '' : '${widget.product!.price}');
+  late final _price = TextEditingController(
+      text: widget.product == null || widget.product!.price <= 0 ? '' : '${widget.product!.price}');
   late final _weight = TextEditingController(text: widget.product?.weightGrams?.toString());
   late final _city = TextEditingController(text: widget.product?.city);
   late String _category = widget.product?.category ?? '';
   late String _size = widget.product?.size ?? '';
   late String _condition = widget.product?.condition ?? '';
+  late List<String> _existingPhotos =
+      widget.product == null ? const [] : [for (final url in widget.product!.photos) if (url.isNotEmpty) url];
   final List<PickedPhoto> _photos = [];
   Map<String, List<String>> _errors = {};
   bool _busy = false;
@@ -236,12 +239,38 @@ class _ProductFormPageState extends State<ProductFormPage> {
   void initState() {
     super.initState();
     _api = MarketplaceApi(context.read<CookieRequest>());
-    _choices = _api.myProducts().then((d) {
+    _choices = _load();
+  }
+
+  // Muat pilihan form; saat ubah barang, ambil detail lengkap (/api/katalog/<id>/)
+  // supaya field seperti condition_note, weight_grams, dan semua foto lama tidak hilang.
+  Future<SellerDashboard> _load() async {
+    final results = await Future.wait<dynamic>([
+      _api.myProducts(),
+      if (widget.product != null) _api.product(widget.product!.id),
+    ]);
+    final dashboard = results[0] as SellerDashboard;
+    if (!mounted) return dashboard;
+    if (widget.product != null) {
+      _applyProduct(results[1] as Product);
+    } else {
       // barang baru: kota asal sama dengan barang terakhir, seperti di web
-      final last = [...d.available, ...d.drafts, ...d.sold].firstOrNull;
+      final last = [...dashboard.available, ...dashboard.drafts, ...dashboard.sold].firstOrNull;
       if (_city.text.isEmpty && last != null) _city.text = last.city;
-      return d;
-    });
+    }
+    return dashboard;
+  }
+
+  void _applyProduct(Product p) {
+    _name.text = p.name;
+    _note.text = p.conditionNote;
+    _price.text = p.price > 0 ? '${p.price}' : '';
+    _weight.text = p.weightGrams?.toString() ?? '';
+    _city.text = p.city;
+    _category = p.category;
+    _size = p.size;
+    _condition = p.condition;
+    _existingPhotos = [for (final url in p.photos) if (url.isNotEmpty) url];
   }
 
   @override
@@ -253,14 +282,21 @@ class _ProductFormPageState extends State<ProductFormPage> {
   }
 
   Future<void> _addPhotos() async {
-    final files = await ImagePicker().pickMultiImage(maxWidth: 1600, imageQuality: 85, limit: _maxPhotos);
-    final picked = [for (final f in files) PickedPhoto(await f.readAsBytes(), f.name)];
-    if (mounted) setState(() => _photos.addAll(picked.take(_maxPhotos - _photos.length)));
+    try {
+      final files = await ImagePicker().pickMultiImage(maxWidth: 1600, imageQuality: 85, limit: _maxPhotos);
+      final picked = [for (final f in files) PickedPhoto(await f.readAsBytes(), f.name)];
+      if (mounted) setState(() => _photos.addAll(picked.take(_maxPhotos - _photos.length)));
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal membuka galeri foto. Periksa izin akses foto lalu coba lagi.')),
+        );
+      }
+    }
   }
 
   Future<void> _save({required bool draft}) async {
     setState(() => _busy = true);
-    final messenger = ScaffoldMessenger.of(context);
     try {
       final saved = await _api.saveProduct({
         'name': _name.text.trim(),
@@ -275,14 +311,18 @@ class _ProductFormPageState extends State<ProductFormPage> {
       }, _photos, id: widget.product?.id);
       if (!mounted) return;
       if (draft || _editingLive) {
-        messenger.showSnackBar(SnackBar(content: Text(draft ? 'Draf ${saved.name} disimpan.' : 'Perubahan disimpan.')));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(draft ? 'Draf ${saved.name} disimpan.' : 'Perubahan disimpan.')));
         Navigator.pop(context, true);
       } else {
         Navigator.pushReplacement(context, marketRoute(ProductPublishedPage(product: saved)));
       }
     } on MarketplaceApiException catch (e) {
+      if (!mounted) return;
       setState(() => _errors = e.fieldErrors);
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      showMarketError(context, e);
+    } catch (e) {
+      if (mounted) showMarketError(context, e);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -296,7 +336,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       );
 
   Widget _photoTiles() {
-    final existing = _photos.isEmpty && _editing ? [widget.product!.photo] : <String>[];
+    final existing = _photos.isEmpty && _editing ? _existingPhotos : const <String>[];
     Widget tile(Widget child) => Container(
           width: 76,
           height: 76,
@@ -347,7 +387,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
       ),
       body: AsyncView<SellerDashboard>(
         future: _choices,
-        onRetry: () => Navigator.pop(context),
+        onRetry: () => setState(() => _choices = _load()),
         builder: (d) => Column(children: [
           Expanded(
             child: ListView(
@@ -385,7 +425,7 @@ class _ProductFormPageState extends State<ProductFormPage> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       _label('Kategori'),
                       DropdownButtonFormField<String>(
-                        initialValue: _category.isEmpty ? null : _category,
+                        initialValue: d.categories.any((c) => c.value == _category) ? _category : null,
                         hint: const Text('Pilih kategori'),
                         isExpanded: true,
                         decoration: InputDecoration(errorText: _error('category')),
