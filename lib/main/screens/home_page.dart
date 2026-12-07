@@ -51,7 +51,15 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
           ]
         : <Widget>[
             HomePage(onNavigateToImpact: () => _selectTab(1)),
-            ImpactDashboardPage(key: ValueKey('impact-${auth.authVersion}')),
+            ImpactDashboardPage(
+              key: ValueKey('impact-${auth.authVersion}'),
+              onLoginRequested: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+            ),
           ];
 
     final destinations = isLembaga
@@ -142,7 +150,9 @@ class _HomePageState extends State<HomePage> {
     } else {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const ImpactDashboardPage()),
+        MaterialPageRoute(
+          builder: (_) => ImpactDashboardPage(onLoginRequested: _openLogin),
+        ),
       );
     }
   }
@@ -150,7 +160,9 @@ class _HomePageState extends State<HomePage> {
   void _openLeaderboard() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const LeaderboardPage()),
+      MaterialPageRoute(
+        builder: (_) => LeaderboardPage(onLoginRequested: _openLogin),
+      ),
     );
   }
 

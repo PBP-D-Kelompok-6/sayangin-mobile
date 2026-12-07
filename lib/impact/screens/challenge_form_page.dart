@@ -1,4 +1,4 @@
-// Form tambah/ubah tantangan; validasinya sama dengan ChallengeForm di web
+// Form tambah/ubah tantangan; validasi & tampilan sesuai Figma (04 · Tambah & ubah tantangan).
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -19,15 +19,10 @@ class ChallengeFormPage extends StatefulWidget {
 class _ChallengeFormPageState extends State<ChallengeFormPage> {
   final _formKey = GlobalKey<FormState>();
   late final _title = TextEditingController(text: widget.challenge?.title);
-  late final _target = TextEditingController(
-    text: '${widget.challenge?.target ?? 3}',
-  );
-  late String _kind = widget.challenge?.kind ?? 'donasi';
-  late DateTime _start =
-      widget.challenge?.startDate ?? DateUtils.dateOnly(DateTime.now());
-  late DateTime _end =
-      widget.challenge?.endDate ??
-      _start.add(const Duration(days: 7)); // default 7 hari, sama dengan web
+  late final _target = TextEditingController(text: '${widget.challenge?.target ?? 3}');
+  late String? _kind = widget.challenge?.kind;
+  late DateTime _start = widget.challenge?.startDate ?? DateUtils.dateOnly(DateTime.now());
+  late DateTime _end = widget.challenge?.endDate ?? _start.add(const Duration(days: 7));
   Map<String, dynamic> _serverErrors = {};
   bool _saving = false;
 
@@ -40,10 +35,47 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
     super.dispose();
   }
 
-  // pesan error dari server untuk satu field, mis. {"target": ["Target minimal 1."]}
   String? _serverError(String field) {
     final errors = _serverErrors[field];
-    return errors is List && errors.isNotEmpty ? errors.first.toString() : null;
+    if (errors is List && errors.isNotEmpty) return errors.first.toString();
+    if (errors is String && errors.isNotEmpty) return errors;
+    return null;
+  }
+
+  InputDecoration _fieldDecoration({
+    String? hintText,
+    String? errorText,
+    Widget? suffixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      errorText: errorText,
+      errorMaxLines: 3,
+      filled: true,
+      fillColor: ImpactColors.white,
+      suffixIcon: suffixIcon,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: ImpactColors.inputBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: ImpactColors.inputBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: ImpactColors.ink, width: 1.4),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: ImpactColors.maroon, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: const BorderSide(color: ImpactColors.maroon, width: 1.5),
+      ),
+    );
   }
 
   Future<void> _pickDate(bool isStart) async {
@@ -53,7 +85,7 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
       if (isStart) {
         _start = picked;
@@ -63,8 +95,7 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
     });
   }
 
-  String _isoDate(DateTime date) =>
-      date.toIso8601String().substring(0, 10); // "YYYY-MM-DD"
+  String _isoDate(DateTime date) => date.toIso8601String().substring(0, 10);
 
   Future<void> _submit() async {
     setState(() => _serverErrors = {});
@@ -72,7 +103,7 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
     final data = {
       'title': _title.text.trim(),
       'kind': _kind,
-      'target': int.parse(_target.text),
+      'target': int.parse(_target.text.trim()),
       'start_date': _isoDate(_start),
       'end_date': _isoDate(_end),
     };
@@ -85,27 +116,18 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
         await api.createChallenge(data);
       }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            _isEdit ? 'Perubahan tantangan disimpan.' : 'Tantangan disimpan.',
-          ),
-        ),
-      );
-      Navigator.pop(
+      showImpactToast(
         context,
-        true,
-      ); // true = halaman sebelumnya perlu memuat ulang
+        _isEdit ? 'Perubahan tantangan disimpan.' : 'Tantangan disimpan.',
+      );
+      Navigator.pop(context, true);
     } on ImpactApiException catch (e) {
+      if (!mounted) return;
       setState(() => _serverErrors = e.fieldErrors);
+      showImpactToast(context, e.message);
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(e.message)));
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text('Gagal menyimpan: $e')));
+        showImpactToast(context, 'Gagal menyimpan tantangan. Periksa koneksi lalu coba lagi.');
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -117,93 +139,132 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
     final endError = _end.isBefore(_start)
         ? 'Tanggal selesai tidak boleh sebelum tanggal mulai.'
         : _serverError('end_date');
+
     return Scaffold(
-      appBar: AppBar(
-        title: Text(_isEdit ? 'Ubah Tantangan' : 'Tambah Tantangan'),
+      appBar: buildImpactAppBar(
+        context,
+        title: _isEdit ? 'Ubah tantangan' : 'Tambah tantangan',
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
           children: [
-            TextFormField(
-              controller: _title,
-              maxLength: 120,
-              decoration: InputDecoration(
-                labelText: 'Judul tantangan',
-                hintText: 'mis. Jual 3 barang minggu ini',
-                errorText: _serverError('title'),
-              ),
-              validator: (value) => (value == null || value.trim().isEmpty)
-                  ? 'Judul wajib diisi.'
-                  : null,
+            ImpactBreadcrumb(
+              parent: 'Tantangan pribadi',
+              current: _isEdit ? 'Ubah' : 'Tambah',
             ),
-            const SizedBox(height: 8),
-            DropdownButtonFormField<String>(
-              initialValue: _kind,
-              decoration: InputDecoration(
-                labelText: 'Jenis aksi',
-                errorText: _serverError('kind'),
-              ),
-              items: [
-                for (final entry in challengeKinds.entries)
-                  DropdownMenuItem(value: entry.key, child: Text(entry.value)),
-              ],
-              onChanged: (value) => setState(() => _kind = value!),
+            const SizedBox(height: 14),
+            ImpactHeading(
+              leading: _isEdit ? 'Ubah ' : 'Tambah ',
+              emphasis: 'tantangan',
             ),
             const SizedBox(height: 16),
-            TextFormField(
-              controller: _target,
-              keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: 'Target',
-                errorText: _serverError('target'),
-              ),
-              validator: (value) {
-                final number = int.tryParse(value ?? '');
-                if (number == null) return 'Isi dengan angka.';
-                if (number < 1) return 'Target minimal 1.';
-                return null;
-              },
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: _DateField(
-                    label: 'Tanggal mulai',
-                    date: _start,
-                    onTap: () => _pickDate(true),
+            ImpactCard(
+              padding: const EdgeInsets.all(18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _FieldLabel('Judul tantangan'),
+                  TextFormField(
+                    controller: _title,
+                    maxLength: 120,
+                    decoration: _fieldDecoration(
+                      hintText: 'mis. Jual 3 barang minggu ini',
+                      errorText: _serverError('title'),
+                    ),
+                    validator: (value) =>
+                        (value == null || value.trim().isEmpty) ? 'Judul wajib diisi.' : null,
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _DateField(
-                    label: 'Tanggal selesai',
-                    date: _end,
-                    error: endError,
-                    onTap: () => _pickDate(false),
+                  const SizedBox(height: 10),
+                  const _FieldLabel('Jenis aksi'),
+                  DropdownButtonFormField<String>(
+                    initialValue: challengeKinds.containsKey(_kind) ? _kind : null,
+                    isExpanded: true,
+                    hint: const Text('-----------'),
+                    decoration: _fieldDecoration(errorText: _serverError('kind')),
+                    items: [
+                      for (final entry in challengeKinds.entries)
+                        DropdownMenuItem(
+                          value: entry.key,
+                          child: Text(entry.value, overflow: TextOverflow.ellipsis),
+                        ),
+                    ],
+                    onChanged: (value) => setState(() => _kind = value),
+                    validator: (value) =>
+                        (value == null || value.isEmpty) ? 'Pilih jenis aksi.' : null,
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 32),
-            FilledButton(
-              onPressed: _saving || _end.isBefore(_start) ? null : _submit,
-              style: FilledButton.styleFrom(
-                backgroundColor: ImpactColors.ink,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: _saving
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
+                  const SizedBox(height: 16),
+                  const _FieldLabel('Target (jumlah)'),
+                  TextFormField(
+                    controller: _target,
+                    keyboardType: TextInputType.number,
+                    decoration: _fieldDecoration(errorText: _serverError('target')),
+                    validator: (value) {
+                      final number = int.tryParse((value ?? '').trim());
+                      if (number == null) return 'Isi dengan angka.';
+                      if (number < 1) return 'Target minimal 1.';
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FieldLabel('Mulai'),
+                            _DateField(
+                              date: _start,
+                              decoration: _fieldDecoration(
+                                errorText: _serverError('start_date'),
+                                suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                              ),
+                              onTap: () => _pickDate(true),
+                            ),
+                          ],
+                        ),
                       ),
-                    )
-                  : const Text('Simpan'),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const _FieldLabel('Selesai'),
+                            _DateField(
+                              date: _end,
+                              decoration: _fieldDecoration(
+                                errorText: endError,
+                                suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+                              ),
+                              onTap: () => _pickDate(false),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 24),
+                  SilverPillButton(
+                    label: 'Simpan',
+                    onPressed: _saving || _end.isBefore(_start) ? null : _submit,
+                    expand: true,
+                    loading: _saving,
+                    height: 48,
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton(
+                      onPressed: _saving ? null : () => Navigator.pop(context, false),
+                      style: impactOutlinePillStyle(height: 46),
+                      child: const Text('Batal'),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -212,31 +273,49 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
   }
 }
 
+class _FieldLabel extends StatelessWidget {
+  final String text;
+
+  const _FieldLabel(this.text);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: ImpactColors.ink,
+        ),
+      ),
+    );
+  }
+}
+
 class _DateField extends StatelessWidget {
-  final String label;
   final DateTime date;
-  final String? error;
+  final InputDecoration decoration;
   final VoidCallback onTap;
 
   const _DateField({
-    required this.label,
     required this.date,
+    required this.decoration,
     required this.onTap,
-    this.error,
   });
 
   @override
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
       child: InputDecorator(
-        decoration: InputDecoration(
-          labelText: label,
-          errorText: error,
-          errorMaxLines: 3,
-          suffixIcon: const Icon(Icons.calendar_today_outlined, size: 18),
+        decoration: decoration,
+        child: Text(
+          formatDate(date),
+          style: const TextStyle(fontSize: 14, color: ImpactColors.ink),
         ),
-        child: Text(formatDate(date)),
       ),
     );
   }
