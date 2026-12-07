@@ -5,7 +5,7 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
-import '../config.dart';
+import '../shared/api_config.dart';
 import 'models.dart';
 
 // Error dari API, mis. belum login (403) atau barang sudah terjual (404)

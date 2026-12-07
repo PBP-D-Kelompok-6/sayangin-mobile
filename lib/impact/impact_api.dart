@@ -5,8 +5,10 @@ import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
-import '../config.dart';
+import '../shared/api_config.dart';
 import 'models.dart';
+
+export '../shared/api_config.dart' show baseUrl;
 
 // Error dari API, mis. belum login (403) atau validasi form (400)
 class ImpactApiException implements Exception {
