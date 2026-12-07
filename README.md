@@ -1,6 +1,6 @@
 # ❤️ sayangin mobile
 
-![CI/CD](https://github.com/PBP-D-Kelompok-6/sayangin-mobile/actions/workflows/main.yml/badge.svg)
+![CI/CD](https://github.com/PBP-D-Kelompok-6/sayangin-mobile/actions/workflows/main.yaml/badge.svg)
 
 ## Tautan Penting
 - Situs web (PWS): [muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id](https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id)
