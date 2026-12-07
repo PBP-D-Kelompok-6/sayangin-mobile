@@ -19,7 +19,11 @@ class LemariColors {
 }
 
 // Judul serif, mis. "Lemari" + kata miring merah marun "kamu"
-TextStyle serif(double size, {bool italic = false, Color color = LemariColors.ink}) => GoogleFonts.instrumentSerif(
+TextStyle serif(
+  double size, {
+  bool italic = false,
+  Color color = LemariColors.ink,
+}) => GoogleFonts.instrumentSerif(
   fontSize: size,
   height: 1.1,
   fontStyle: italic ? FontStyle.italic : FontStyle.normal,
@@ -28,18 +32,33 @@ TextStyle serif(double size, {bool italic = false, Color color = LemariColors.in
 
 // Label kecil huruf kapital, mis. "LEMARI DIGITAL · 6 BARANG"
 TextStyle mono(double size, {Color color = LemariColors.muted}) =>
-    GoogleFonts.ibmPlexMono(fontSize: size, letterSpacing: 1.6, color: color, height: 1.5);
+    GoogleFonts.ibmPlexMono(
+      fontSize: size,
+      letterSpacing: 1.6,
+      color: color,
+      height: 1.5,
+    );
 
-TextStyle sans(double size, {FontWeight weight = FontWeight.w400, Color color = LemariColors.ink, double? height}) =>
-    GoogleFonts.interTight(fontSize: size, fontWeight: weight, color: color, height: height);
+TextStyle sans(
+  double size, {
+  FontWeight weight = FontWeight.w400,
+  Color color = LemariColors.ink,
+  double? height,
+}) => GoogleFonts.interTight(
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+  height: height,
+);
 
 // Tema khusus halaman Lemari (dibungkus di tiap halaman dengan Theme(...))
 ThemeData lemariTheme(BuildContext context) {
   final base = Theme.of(context);
-  OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(12),
-    borderSide: BorderSide(color: color, width: width),
-  );
+  OutlineInputBorder border(Color color, [double width = 1]) =>
+      OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: color, width: width),
+      );
   return base.copyWith(
     scaffoldBackgroundColor: LemariColors.page,
     // GoogleFonts.interTight() juga memuat font-nya; nama family-nya dipakai untuk semua teks di halaman Lemari
@@ -70,7 +89,10 @@ ThemeData lemariTheme(BuildContext context) {
       focusedErrorBorder: border(LemariColors.maroon, 1.4),
       errorStyle: sans(12, color: LemariColors.maroon),
     ),
-    colorScheme: base.colorScheme.copyWith(error: LemariColors.maroon, primary: LemariColors.ink),
+    colorScheme: base.colorScheme.copyWith(
+      error: LemariColors.maroon,
+      primary: LemariColors.ink,
+    ),
   );
 }
 
@@ -104,7 +126,8 @@ class Eyebrow extends StatelessWidget {
   const Eyebrow(this.text, {super.key});
 
   @override
-  Widget build(BuildContext context) => Text(text.toUpperCase(), style: mono(11));
+  Widget build(BuildContext context) =>
+      Text(text.toUpperCase(), style: mono(11));
 }
 
 // Label isian: "Nama barang (wajib)"
@@ -128,7 +151,11 @@ class FieldLabel extends StatelessWidget {
             if (required)
               TextSpan(
                 text: ' (wajib)',
-                style: sans(14, weight: FontWeight.w600, color: LemariColors.muted),
+                style: sans(
+                  14,
+                  weight: FontWeight.w600,
+                  color: LemariColors.muted,
+                ),
               ),
           ],
         ),
@@ -174,7 +201,13 @@ class PillButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disabled = onPressed == null || loading;
-    final (Color? fill, Gradient? gradient, Color border, Color textColor, List<BoxShadow> shadow) = switch (style) {
+    final (
+      Color? fill,
+      Gradient? gradient,
+      Color border,
+      Color textColor,
+      List<BoxShadow> shadow,
+    ) = switch (style) {
       PillStyle.glossy => (
         null,
         const LinearGradient(
@@ -184,7 +217,13 @@ class PillButton extends StatelessWidget {
         ),
         const Color(0x261A1210),
         LemariColors.ink,
-        const [BoxShadow(color: Color(0x1F1A1210), blurRadius: 8, offset: Offset(0, 3))],
+        const [
+          BoxShadow(
+            color: Color(0x1F1A1210),
+            blurRadius: 8,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       PillStyle.outline => (
         LemariColors.surface,
@@ -193,15 +232,35 @@ class PillButton extends StatelessWidget {
         LemariColors.ink,
         const <BoxShadow>[],
       ),
-      PillStyle.dark => (LemariColors.ink, null, LemariColors.ink, Colors.white, const <BoxShadow>[]),
-      PillStyle.outlineOnDark => (Colors.transparent, null, const Color(0x80FFFFFF), Colors.white, const <BoxShadow>[]),
+      PillStyle.dark => (
+        LemariColors.ink,
+        null,
+        LemariColors.ink,
+        Colors.white,
+        const <BoxShadow>[],
+      ),
+      PillStyle.outlineOnDark => (
+        Colors.transparent,
+        null,
+        const Color(0x80FFFFFF),
+        Colors.white,
+        const <BoxShadow>[],
+      ),
     };
     final child = loading
-        ? SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: textColor))
+        ? SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(strokeWidth: 2, color: textColor),
+          )
         // satu baris; di layar sempit labelnya mengecil, tidak turun ke baris kedua
         : FittedBox(
             fit: BoxFit.scaleDown,
-            child: Text(label, maxLines: 1, style: sans(15, weight: FontWeight.w500, color: textColor)),
+            child: Text(
+              label,
+              maxLines: 1,
+              style: sans(15, weight: FontWeight.w500, color: textColor),
+            ),
           );
     return Opacity(
       opacity: disabled && !loading ? 0.5 : 1,
@@ -237,7 +296,12 @@ class OptionPills extends StatelessWidget {
   final String? selected;
   final ValueChanged<String> onSelected;
 
-  const OptionPills({super.key, required this.options, required this.selected, required this.onSelected});
+  const OptionPills({
+    super.key,
+    required this.options,
+    required this.selected,
+    required this.onSelected,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -247,9 +311,15 @@ class OptionPills extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Material(
-              color: value == selected ? LemariColors.ink : LemariColors.surface,
+              color: value == selected
+                  ? LemariColors.ink
+                  : LemariColors.surface,
               shape: StadiumBorder(
-                side: BorderSide(color: value == selected ? LemariColors.ink : LemariColors.borderStrong),
+                side: BorderSide(
+                  color: value == selected
+                      ? LemariColors.ink
+                      : LemariColors.borderStrong,
+                ),
               ),
               child: InkWell(
                 customBorder: const StadiumBorder(),
@@ -261,7 +331,15 @@ class OptionPills extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Align(
                       alignment: Alignment.centerLeft,
-                      child: Text(label, style: sans(15, color: value == selected ? Colors.white : LemariColors.ink)),
+                      child: Text(
+                        label,
+                        style: sans(
+                          15,
+                          color: value == selected
+                              ? Colors.white
+                              : LemariColors.ink,
+                        ),
+                      ),
                     ),
                   ),
                 ),
@@ -279,10 +357,16 @@ class DashedBox extends StatelessWidget {
   final Color color;
   final double radius;
 
-  const DashedBox({super.key, required this.child, this.color = LemariColors.dashed, this.radius = 16});
+  const DashedBox({
+    super.key,
+    required this.child,
+    this.color = LemariColors.dashed,
+    this.radius = 16,
+  });
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _DashedPainter(color, radius), child: child);
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _DashedPainter(color, radius), child: child);
 }
 
 class _DashedPainter extends CustomPainter {
@@ -297,7 +381,13 @@ class _DashedPainter extends CustomPainter {
       ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
-    final path = Path()..addRRect(RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(radius)).deflate(0.5));
+    final path = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(radius),
+        ).deflate(0.5),
+      );
     for (final metric in path.computeMetrics()) {
       for (double d = 0; d < metric.length; d += 7) {
         canvas.drawPath(metric.extractPath(d, d + 4), paint);
@@ -306,7 +396,8 @@ class _DashedPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DashedPainter old) => old.color != color || old.radius != radius;
+  bool shouldRepaint(_DashedPainter old) =>
+      old.color != color || old.radius != radius;
 }
 
 // Kartu banner di atas form: error (marun) atau berhasil
@@ -324,7 +415,9 @@ class FormBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: error ? const Color(0xFFF6E9EA) : LemariColors.tile,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: error ? LemariColors.maroon : LemariColors.border),
+        border: Border.all(
+          color: error ? LemariColors.maroon : LemariColors.border,
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -336,7 +429,13 @@ class FormBanner extends StatelessWidget {
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(text, style: sans(14, color: error ? LemariColors.maroon : LemariColors.ink)),
+            child: Text(
+              text,
+              style: sans(
+                14,
+                color: error ? LemariColors.maroon : LemariColors.ink,
+              ),
+            ),
           ),
         ],
       ),

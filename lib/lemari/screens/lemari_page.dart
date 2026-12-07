@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
-import '../../config.dart';
+import '../../auth/auth_provider.dart';
+import '../../auth/screens/login_page.dart';
 import '../../impact/widgets.dart' show ErrorView;
+import '../../shared/api_config.dart';
 import '../lemari_api.dart';
 import '../models.dart';
 import '../style.dart';
@@ -15,7 +17,9 @@ import 'lemari_form_page.dart';
 import 'lemari_sell_page.dart';
 
 class LemariPage extends StatefulWidget {
-  const LemariPage({super.key});
+  final VoidCallback? onLoginRequested;
+
+  const LemariPage({super.key, this.onLoginRequested});
 
   @override
   State<LemariPage> createState() => _LemariPageState();
@@ -30,14 +34,49 @@ class _LemariPageState extends State<LemariPage> {
 
   String _tab = ''; // "" = semua
   String _sort = 'listed';
-  late Future<(LemariSummary, List<WardrobeItem>)> _future;
+  Future<(LemariSummary, List<WardrobeItem>)>? _future;
+  int? _loadedAuthVersion;
+  final Set<int> _keepingIds = {};
 
   LemariApi get _api => LemariApi(context.read<CookieRequest>());
 
-  @override
-  void initState() {
-    super.initState();
-    _load();
+  AuthProvider? _maybeAuth(BuildContext context, {bool listen = false}) {
+    try {
+      return Provider.of<AuthProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
+
+  Map<String, dynamic>? _sessionUser(CookieRequest request) {
+    final nested = request.jsonData['user'];
+    if (nested is Map<String, dynamic>) return nested;
+    if (nested is Map) return Map<String, dynamic>.from(nested);
+    return null;
+  }
+
+  bool _isLembagaAccount(CookieRequest request, AuthProvider? auth) {
+    if (auth?.isLembaga == true) return true;
+    final role = (_sessionUser(request)?['role'] ?? request.jsonData['role'])
+        ?.toString()
+        .toUpperCase();
+    return role == 'LEMBAGA';
+  }
+
+  bool _isGuest(CookieRequest request, AuthProvider? auth) {
+    if (auth != null) return !auth.isLoggedIn && !request.loggedIn;
+    return !request.loggedIn;
+  }
+
+  void _openLogin() {
+    if (widget.onLoginRequested != null) {
+      widget.onLoginRequested!();
+      return;
+    }
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+    );
   }
 
   void _load() {
@@ -50,33 +89,165 @@ class _LemariPageState extends State<LemariPage> {
   // buka halaman lain, lalu muat ulang daftar saat kembali (barang mungkin berubah)
   Future<void> _open(Widget page) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-    if (mounted) _reload();
+    if (!mounted) return;
+    final request = context.read<CookieRequest>();
+    final auth = _maybeAuth(context);
+    if (!_isLembagaAccount(request, auth) && !_isGuest(request, auth)) {
+      _reload();
+    }
   }
 
   // "Simpan" di kartu pengingat: barang tetap di lemari dan tidak diingatkan lagi (sama dengan web)
   Future<void> _keep(WardrobeItem item) async {
+    if (_keepingIds.contains(item.id)) return;
+    setState(() => _keepingIds.add(item.id));
     final messenger = ScaffoldMessenger.of(context);
     try {
       await _api.toggleReminder(item.id);
+      if (!mounted) return;
       messenger.showSnackBar(
         SnackBar(
-          content: Text('${item.name} disimpan di lemari. Pengingatnya dimatikan.'),
+          content: Text(
+            '${item.name} disimpan di lemari. Pengingatnya dimatikan.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
       _reload();
     } catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text('$error'), behavior: SnackBarBehavior.floating));
+      if (!mounted) return;
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            lemariErrorMessage(
+              error,
+              fallback: 'Gagal mematikan pengingat. Coba lagi.',
+            ),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _keepingIds.remove(item.id));
+      } else {
+        _keepingIds.remove(item.id);
+      }
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final request = context.read<CookieRequest>();
+    final auth = _maybeAuth(context, listen: true);
+    final isLembaga = _isLembagaAccount(request, auth);
+    final isGuest = !isLembaga && _isGuest(request, auth);
+
+    if (isLembaga) {
+      _future = null;
+      _loadedAuthVersion = null;
+      return Theme(
+        data: lemariTheme(context),
+        child: Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: Navigator.canPop(context),
+            toolbarHeight: 64,
+            titleSpacing: 16,
+            title: const SerifTitle('Lemari', 'kamu', size: 30),
+          ),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.checkroom_outlined,
+                      size: 48,
+                      color: LemariColors.maroon,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Khusus Akun Personal',
+                      style: serif(24),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Lemari Digital hanya tersedia untuk akun Personal. Akun Lembaga Mitra berfokus pada pengelolaan kebutuhan dan penerimaan donasi.',
+                      textAlign: TextAlign.center,
+                      style: sans(14, color: LemariColors.soft, height: 1.5),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (isGuest) {
+      _future = null;
+      _loadedAuthVersion = null;
+      return Theme(
+        data: lemariTheme(context),
+        child: Scaffold(
+          appBar: AppBar(
+            automaticallyImplyLeading: Navigator.canPop(context),
+            toolbarHeight: 64,
+            titleSpacing: 16,
+            title: const SerifTitle('Lemari', 'kamu', size: 30),
+          ),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.checkroom_outlined,
+                      size: 48,
+                      color: LemariColors.maroon,
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Masuk untuk membuka lemarimu',
+                      style: serif(26),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Catat isi lemarimu, dapatkan pengingat barang lama, lalu jual atau donasikan langsung dari akun personalmu.',
+                      textAlign: TextAlign.center,
+                      style: sans(14, color: LemariColors.soft, height: 1.5),
+                    ),
+                    const SizedBox(height: 20),
+                    PillButton('Masuk', onPressed: _openLogin, height: 46),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final currentAuthVersion = auth?.authVersion;
+    if (_future == null || _loadedAuthVersion != currentAuthVersion) {
+      _loadedAuthVersion = currentAuthVersion;
+      _load();
+    }
+
     return Theme(
       data: lemariTheme(context),
       child: Scaffold(
         appBar: AppBar(
-          automaticallyImplyLeading: false,
+          automaticallyImplyLeading: Navigator.canPop(context),
           toolbarHeight: 64,
           titleSpacing: 16,
           title: const SerifTitle('Lemari', 'kamu', size: 30),
@@ -90,7 +261,8 @@ class _LemariPageState extends State<LemariPage> {
                 _reload();
               },
               itemBuilder: (_) => [
-                for (final entry in _sortLabels.entries) PopupMenuItem(value: entry.key, child: Text(entry.value)),
+                for (final entry in _sortLabels.entries)
+                  PopupMenuItem(value: entry.key, child: Text(entry.value)),
               ],
             ),
             const SizedBox(width: 4),
@@ -101,20 +273,24 @@ class _LemariPageState extends State<LemariPage> {
           builder: (context, snapshot) {
             if (snapshot.hasError) {
               final error = snapshot.error is ParallelWaitError
-                  ? (snapshot.error as ParallelWaitError).errors.$1 ?? (snapshot.error as ParallelWaitError).errors.$2
+                  ? (snapshot.error as ParallelWaitError).errors.$1 ??
+                        (snapshot.error as ParallelWaitError).errors.$2
                   : snapshot.error;
-              // tamu & akun lembaga tidak punya lemari (sama seperti web)
               return ErrorView(
-                error: context.read<CookieRequest>().loggedIn
-                    ? error!
-                    : 'Masuk dengan akun personal untuk melihat lemarimu.',
+                error: lemariErrorMessage(
+                  error!,
+                  fallback: 'Gagal memuat isi lemari. Periksa koneksi internetmu lalu coba lagi.',
+                ),
                 onRetry: _reload,
               );
             }
-            if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
             final (summary, items) = snapshot.data!;
             void add() => _open(LemariFormPage(options: summary));
-            void detail(WardrobeItem item) => _open(LemariDetailPage(item: item, options: summary));
+            void detail(WardrobeItem item) =>
+                _open(LemariDetailPage(item: item, options: summary));
             if (summary.total == 0) return _EmptyLemari(onAdd: add);
             return RefreshIndicator(
               onRefresh: () async {
@@ -126,7 +302,11 @@ class _LemariPageState extends State<LemariPage> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Eyebrow('Lemari digital · ${summary.total} barang')),
+                      Expanded(
+                        child: Eyebrow(
+                          'Lemari digital · ${summary.total} barang',
+                        ),
+                      ),
                       const SizedBox(width: 12),
                       PillButton('+ Tambah barang', onPressed: add, height: 40),
                     ],
@@ -134,8 +314,11 @@ class _LemariPageState extends State<LemariPage> {
                   if (_tab.isEmpty && summary.reminders.isNotEmpty) ...[
                     const SizedBox(height: 20),
                     _ReminderCarousel(
-                      key: ValueKey(summary.reminders.map((item) => item.id).join(',')),
+                      key: ValueKey(
+                        summary.reminders.map((item) => item.id).join(','),
+                      ),
                       items: summary.reminders,
+                      keepingIds: _keepingIds,
                       onOpen: detail,
                       onSell: (item) => _open(LemariSellPage(item: item)),
                       onDonate: (item) => openDonasi(context, item),
@@ -157,7 +340,9 @@ class _LemariPageState extends State<LemariPage> {
                             child: PillButton(
                               label,
                               height: 38,
-                              style: _tab == value ? PillStyle.dark : PillStyle.outline,
+                              style: _tab == value
+                                  ? PillStyle.dark
+                                  : PillStyle.outline,
                               onPressed: () {
                                 _tab = value;
                                 _reload();
@@ -168,7 +353,16 @@ class _LemariPageState extends State<LemariPage> {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  _ItemGrid(items: items, onTap: detail, onAdd: add),
+                  if (_tab.isNotEmpty && items.isEmpty)
+                    _EmptyTabState(
+                      tab: _tab,
+                      onShowAll: () {
+                        _tab = '';
+                        _reload();
+                      },
+                    )
+                  else
+                    _ItemGrid(items: items, onTap: detail, onAdd: add),
                 ],
               ),
             );
@@ -182,6 +376,7 @@ class _LemariPageState extends State<LemariPage> {
 // Kartu gelap "Pengingat · 1 dari 5": barang yang lama tidak dipakai, dengan pilihan Jual / Donasi / Simpan
 class _ReminderCarousel extends StatefulWidget {
   final List<WardrobeItem> items;
+  final Set<int> keepingIds;
   final ValueChanged<WardrobeItem> onOpen;
   final ValueChanged<WardrobeItem> onSell;
   final ValueChanged<WardrobeItem> onDonate;
@@ -190,6 +385,7 @@ class _ReminderCarousel extends StatefulWidget {
   const _ReminderCarousel({
     super.key,
     required this.items,
+    required this.keepingIds,
     required this.onOpen,
     required this.onSell,
     required this.onDonate,
@@ -244,7 +440,10 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                                 height: 56,
                                 child: ColoredBox(
                                   color: Colors.white,
-                                  child: LemariPhoto(item.photoUrl, fit: BoxFit.contain),
+                                  child: LemariPhoto(
+                                    item.photoUrl,
+                                    fit: BoxFit.contain,
+                                  ),
                                 ),
                               ),
                             ),
@@ -256,7 +455,10 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                                 children: [
                                   Text(
                                     'PENGINGAT · ${index + 1} DARI $count',
-                                    style: mono(10, color: const Color(0xB3FFFFFF)),
+                                    style: mono(
+                                      10,
+                                      color: const Color(0xB3FFFFFF),
+                                    ),
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
@@ -268,7 +470,11 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                                   const SizedBox(height: 8),
                                   Text(
                                     'Kami akan mengingatkanmu untuk menentukan langkah berikutnya.',
-                                    style: sans(14, color: const Color(0xD9FFFFFF), height: 1.4),
+                                    style: sans(
+                                      14,
+                                      color: const Color(0xD9FFFFFF),
+                                      height: 1.4,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -282,9 +488,15 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                                 height: 36,
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
-                                  border: Border.all(color: const Color(0x80FFFFFF)),
+                                  border: Border.all(
+                                    color: const Color(0x80FFFFFF),
+                                  ),
                                 ),
-                                child: const Icon(Icons.arrow_forward, size: 18, color: Colors.white),
+                                child: const Icon(
+                                  Icons.arrow_forward,
+                                  size: 18,
+                                  color: Colors.white,
+                                ),
                               ),
                             ),
                           ],
@@ -293,7 +505,11 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                       const SizedBox(height: 12),
                       Row(
                         children: [
-                          PillButton('Jual', height: 38, onPressed: () => widget.onSell(item)),
+                          PillButton(
+                            'Jual',
+                            height: 38,
+                            onPressed: () => widget.onSell(item),
+                          ),
                           const SizedBox(width: 8),
                           PillButton(
                             'Donasi',
@@ -306,7 +522,10 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                             'Simpan',
                             height: 38,
                             style: PillStyle.outlineOnDark,
-                            onPressed: () => widget.onKeep(item),
+                            loading: widget.keepingIds.contains(item.id),
+                            onPressed: widget.keepingIds.contains(item.id)
+                                ? null
+                                : () => widget.onKeep(item),
                           ),
                         ],
                       ),
@@ -328,7 +547,9 @@ class _ReminderCarouselState extends State<_ReminderCarousel> {
                     width: i == _page ? 18 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i == _page ? Colors.white : const Color(0x66FFFFFF),
+                      color: i == _page
+                          ? Colors.white
+                          : const Color(0x66FFFFFF),
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -347,7 +568,11 @@ class _ItemGrid extends StatelessWidget {
   final ValueChanged<WardrobeItem> onTap;
   final VoidCallback onAdd;
 
-  const _ItemGrid({required this.items, required this.onTap, required this.onAdd});
+  const _ItemGrid({
+    required this.items,
+    required this.onTap,
+    required this.onAdd,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -365,7 +590,9 @@ class _ItemGrid extends StatelessWidget {
               children: [
                 Expanded(child: cells[i]),
                 const SizedBox(width: 12),
-                Expanded(child: i + 1 < cells.length ? cells[i + 1] : const SizedBox()),
+                Expanded(
+                  child: i + 1 < cells.length ? cells[i + 1] : const SizedBox(),
+                ),
               ],
             ),
           ),
@@ -397,8 +624,14 @@ class _ItemCell extends StatelessWidget {
             style: sans(15, weight: FontWeight.w600),
           ),
           const SizedBox(height: 4),
-          Text('${item.categoryLabel} · ${item.lastUsed}', style: sans(13, color: LemariColors.muted, height: 1.4)),
-          if (item.status != null) ...[const SizedBox(height: 8), StatusChip(item.status!)],
+          Text(
+            '${item.categoryLabel} · ${item.lastUsed}',
+            style: sans(13, color: LemariColors.muted, height: 1.4),
+          ),
+          if (item.status != null) ...[
+            const SizedBox(height: 8),
+            StatusChip(item.status!),
+          ],
         ],
       ),
     );
@@ -421,7 +654,10 @@ class _AddTile extends StatelessWidget {
           onTap: onTap,
           borderRadius: BorderRadius.circular(14),
           child: Center(
-            child: Text('+ Tambah barang', style: sans(15, color: LemariColors.soft)),
+            child: Text(
+              '+ Tambah barang',
+              style: sans(15, color: LemariColors.soft),
+            ),
           ),
         ),
       ),
@@ -454,7 +690,10 @@ class _EmptyLemari extends StatelessWidget {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
-                children: [art('sweter-krem-cut.png', 116), art('tas-tote-metalik-cut.png', 72)],
+                children: [
+                  art('sweter-krem-cut.png', 116),
+                  art('tas-tote-metalik-cut.png', 72),
+                ],
               ),
             ),
             const SizedBox(height: 12),
@@ -477,9 +716,64 @@ class _EmptyLemari extends StatelessWidget {
               style: sans(15, color: LemariColors.soft, height: 1.5),
             ),
             const SizedBox(height: 20),
-            PillButton('+ Tambah barang pertama', onPressed: onAdd, expand: true, height: 50),
+            PillButton(
+              '+ Tambah barang pertama',
+              onPressed: onAdd,
+              expand: true,
+              height: 50,
+            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _EmptyTabState extends StatelessWidget {
+  final String tab;
+  final VoidCallback onShowAll;
+
+  const _EmptyTabState({required this.tab, required this.onShowAll});
+
+  @override
+  Widget build(BuildContext context) {
+    final isSold = tab == 'dijual';
+    final title = isSold
+        ? 'Belum ada barang yang dijual'
+        : 'Belum ada barang yang didonasikan';
+    final subtitle = isSold
+        ? 'Pilih barang di tab Semua untuk menayangkannya ke Marketplace.'
+        : 'Pilih barang di tab Semua untuk menyalurkannya lewat Donasi.';
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+      decoration: BoxDecoration(
+        color: LemariColors.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: LemariColors.border),
+      ),
+      child: Column(
+        children: [
+          const Icon(
+            Icons.checkroom_outlined,
+            size: 36,
+            color: LemariColors.muted,
+          ),
+          const SizedBox(height: 10),
+          Text(title, textAlign: TextAlign.center, style: serif(22)),
+          const SizedBox(height: 6),
+          Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            style: sans(14, color: LemariColors.soft, height: 1.5),
+          ),
+          const SizedBox(height: 16),
+          PillButton(
+            'Lihat semua barang',
+            style: PillStyle.outline,
+            height: 40,
+            onPressed: onShowAll,
+          ),
+        ],
       ),
     );
   }

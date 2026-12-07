@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:sayangin_mobile/auth/auth_provider.dart';
 import 'package:sayangin_mobile/auth/models.dart';
 import 'package:sayangin_mobile/impact/screens/impact_dashboard_page.dart';
+import 'package:sayangin_mobile/lemari/screens/lemari_page.dart';
 import 'package:sayangin_mobile/main/screens/home_page.dart';
 import 'package:sayangin_mobile/main/screens/lembaga_home_page.dart';
 
@@ -108,6 +109,10 @@ void main() {
           find.descendant(of: navBar, matching: find.text('Dampak')),
           findsNothing,
         );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Lemari')),
+          findsNothing,
+        );
         expect(find.byType(LembagaHomePage), findsOneWidget);
       },
     );
@@ -128,6 +133,10 @@ void main() {
           find.descendant(of: navBar, matching: find.text('Dampak')),
           findsOneWidget,
         );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Lemari')),
+          findsOneWidget,
+        );
         expect(find.byType(HomePage), findsOneWidget);
         expect(find.byType(LembagaHomePage), findsNothing);
       },
@@ -144,5 +153,15 @@ void main() {
         expect(find.text('Lihat papan peringkat'), findsOneWidget);
       },
     );
+
+    testWidgets('LemariPage memblokir akun Lembaga dengan pesan ramah', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithRole(_lembagaUserIncomplete, const LemariPage()),
+      );
+
+      expect(find.text('Khusus Akun Personal'), findsOneWidget);
+    });
   });
 }

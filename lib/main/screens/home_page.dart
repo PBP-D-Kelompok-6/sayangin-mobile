@@ -64,7 +64,15 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
                 );
               },
             ),
-            LemariPage(key: ValueKey('lemari-${auth.authVersion}')),
+            LemariPage(
+              key: ValueKey('lemari-${auth.authVersion}'),
+              onLoginRequested: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+            ),
           ];
 
     final destinations = isLembaga
@@ -174,7 +182,9 @@ class _HomePageState extends State<HomePage> {
     } else {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const LemariPage()),
+        MaterialPageRoute(
+          builder: (_) => LemariPage(onLoginRequested: _openLogin),
+        ),
       );
     }
   }

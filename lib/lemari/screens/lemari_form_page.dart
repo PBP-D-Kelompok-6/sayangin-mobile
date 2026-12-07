@@ -12,7 +12,8 @@ import '../style.dart';
 import '../widgets.dart';
 
 class LemariFormPage extends StatefulWidget {
-  final LemariSummary options; // pilihan kategori, ukuran, dan "terakhir dipakai" dari server
+  final LemariSummary
+  options; // pilihan kategori, ukuran, dan "terakhir dipakai" dari server
   final WardrobeItem? item; // null = tambah barang baru
 
   const LemariFormPage({super.key, required this.options, this.item});
@@ -27,14 +28,19 @@ class _LemariFormPageState extends State<LemariFormPage> {
   late final _name = TextEditingController(text: widget.item?.name);
   late final _color = TextEditingController(text: widget.item?.color);
   late final _notes = TextEditingController(text: widget.item?.notes);
-  late String? _category = widget.item?.category;
+  late String? _category =
+      widget.options.categories.containsKey(widget.item?.category)
+      ? widget.item?.category
+      : null;
   late String _size = widget.item?.size ?? '';
   late String? _lastUsed = widget.item?.lastUsed;
   late String _purchasedAt = widget.item?.purchasedAt ?? '';
   PickedPhoto? _photo;
   bool _saving = false;
-  int _resets = 0; // dropdown dibuat ulang (kosong) setelah "Simpan & tambah lagi"
-  bool _submitted = false; // tampilkan error isian wajib setelah mencoba menyimpan
+  int _resets =
+      0; // dropdown dibuat ulang (kosong) setelah "Simpan & tambah lagi"
+  bool _submitted =
+      false; // tampilkan error isian wajib setelah mencoba menyimpan
   String? _banner; // "Lengkapi ..." atau error umum dari server
   String? _saved; // "Blazer wol abu berhasil ditambahkan ke lemarimu."
   LemariApiException? _error; // error per field dari server
@@ -51,10 +57,27 @@ class _LemariFormPageState extends State<LemariFormPage> {
   }
 
   Future<void> _pickPhoto() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
-    if (file == null) return;
-    final photo = await pickedPhotoFrom(file);
-    if (mounted) setState(() => _photo = photo);
+    try {
+      final file = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1600,
+        imageQuality: 85,
+      );
+      if (file == null) return;
+      final photo = await pickedPhotoFrom(file);
+      if (!mounted) return;
+      setState(() => _photo = photo);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tidak bisa membuka galeri foto. Periksa izin akses foto lalu coba lagi.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   Future<void> _pickMonth() async {
@@ -68,8 +91,12 @@ class _LemariFormPageState extends State<LemariFormPage> {
       initialDatePickerMode: DatePickerMode.year,
       helpText: 'Kapan dibeli? (bulan & tahun)',
     );
+    if (!mounted) return;
     if (picked != null) {
-      setState(() => _purchasedAt = '${picked.year}-${picked.month.toString().padLeft(2, '0')}');
+      setState(
+        () => _purchasedAt =
+            '${picked.year}-${picked.month.toString().padLeft(2, '0')}',
+      );
     }
   }
 
@@ -85,7 +112,10 @@ class _LemariFormPageState extends State<LemariFormPage> {
     });
     final valid = _formKey.currentState!.validate();
     if (!valid || _photoMissing || _lastUsed == null) {
-      setState(() => _banner = 'Lengkapi foto, nama barang, kategori, dan terakhir dipakai.');
+      setState(
+        () => _banner =
+            'Lengkapi foto, nama barang, kategori, dan terakhir dipakai.',
+      );
       _scrollToTop();
       return;
     }
@@ -107,25 +137,38 @@ class _LemariFormPageState extends State<LemariFormPage> {
       if (!mounted) return;
       if (addAnother) {
         _resetForm();
-        setState(() => _saved = '${saved.name} berhasil ditambahkan ke lemarimu.');
+        setState(
+          () => _saved = '${saved.name} berhasil ditambahkan ke lemarimu.',
+        );
         _scrollToTop();
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_isEdit ? '${saved.name} berhasil diubah.' : '${saved.name} berhasil ditambahkan ke lemarimu.'),
+          content: Text(
+            _isEdit
+                ? '${saved.name} berhasil diubah.'
+                : '${saved.name} berhasil ditambahkan ke lemarimu.',
+          ),
           behavior: SnackBarBehavior.floating,
         ),
       );
       Navigator.pop(context, saved);
     } on LemariApiException catch (error) {
+      if (!mounted) return;
       setState(() {
         _error = error;
         _banner = error.message;
       });
       _scrollToTop();
     } catch (error) {
-      setState(() => _banner = 'Tidak bisa menyimpan: $error');
+      if (!mounted) return;
+      setState(
+        () => _banner = lemariErrorMessage(
+          error,
+          fallback: 'Tidak bisa menyimpan barang. Periksa koneksi internetmu lalu coba lagi.',
+        ),
+      );
       _scrollToTop();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -148,13 +191,20 @@ class _LemariFormPageState extends State<LemariFormPage> {
 
   void _scrollToTop() {
     if (_scroll.hasClients) {
-      _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final sizes = [if (_size.isNotEmpty && !widget.options.sizes.contains(_size)) _size, ...widget.options.sizes];
+    final sizes = [
+      if (_size.isNotEmpty && !widget.options.sizes.contains(_size)) _size,
+      ...widget.options.sizes,
+    ];
     return Theme(
       data: lemariTheme(context),
       child: Scaffold(
@@ -169,7 +219,11 @@ class _LemariFormPageState extends State<LemariFormPage> {
               onTap: _saving ? null : () => Navigator.pop(context),
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Text('Batal', style: sans(14).copyWith(decoration: TextDecoration.underline)),
+                child: Text(
+                  'Batal',
+                  style: sans(14)
+                      .copyWith(decoration: TextDecoration.underline),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -201,10 +255,19 @@ class _LemariFormPageState extends State<LemariFormPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text('Cukup isi detail barang yang ingin kamu simpan.', style: sans(14, color: LemariColors.soft)),
+                Text(
+                  'Cukup isi detail barang yang ingin kamu simpan.',
+                  style: sans(14, color: LemariColors.soft),
+                ),
                 const SizedBox(height: 16),
-                if (_saved != null) ...[FormBanner(_saved!, error: false), const SizedBox(height: 16)],
-                if (_banner != null) ...[FormBanner(_banner!), const SizedBox(height: 16)],
+                if (_saved != null) ...[
+                  FormBanner(_saved!, error: false),
+                  const SizedBox(height: 16),
+                ],
+                if (_banner != null) ...[
+                  FormBanner(_banner!),
+                  const SizedBox(height: 16),
+                ],
                 _PhotoSquare(
                   photo: _photo,
                   existingUrl: widget.item?.photoUrl,
@@ -212,8 +275,11 @@ class _LemariFormPageState extends State<LemariFormPage> {
                   onTap: _saving ? null : _pickPhoto,
                 ),
                 FieldHint(
-                  _error?.fieldError('photo') ?? 'Tambahkan foto barang yang jelas.',
-                  color: _error?.fieldError('photo') != null ? LemariColors.maroon : LemariColors.soft,
+                  _error?.fieldError('photo') ??
+                      'Tambahkan foto barang yang jelas.',
+                  color: _error?.fieldError('photo') != null
+                      ? LemariColors.maroon
+                      : LemariColors.soft,
                 ),
                 const SizedBox(height: 20),
                 const FieldLabel('Nama barang', required: true),
@@ -226,7 +292,8 @@ class _LemariFormPageState extends State<LemariFormPage> {
                     counterText: '',
                     errorText: _error?.fieldError('name'),
                   ),
-                  validator: (value) => (value ?? '').trim().isEmpty ? 'Isi nama barang.' : null,
+                  validator: (value) =>
+                      (value ?? '').trim().isEmpty ? 'Isi nama barang.' : null,
                 ),
                 const SizedBox(height: 20),
                 Row(
@@ -240,16 +307,27 @@ class _LemariFormPageState extends State<LemariFormPage> {
                           const FieldLabel('Kategori', required: true),
                           DropdownButtonFormField<String>(
                             key: ValueKey('kategori-$_resets'),
-                            initialValue: _category,
+                            initialValue:
+                                widget.options.categories.containsKey(_category)
+                                ? _category
+                                : null,
                             isExpanded: true,
                             hint: const Text('Pilih kategori'),
-                            decoration: InputDecoration(errorText: _error?.fieldError('category')),
+                            decoration: InputDecoration(
+                              errorText: _error?.fieldError('category'),
+                            ),
                             items: [
-                              for (final entry in widget.options.categories.entries)
-                                DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                              for (final entry
+                                  in widget.options.categories.entries)
+                                DropdownMenuItem(
+                                  value: entry.key,
+                                  child: Text(entry.value),
+                                ),
                             ],
-                            onChanged: (value) => setState(() => _category = value),
-                            validator: (value) => value == null ? 'Pilih kategori.' : null,
+                            onChanged: (value) =>
+                                setState(() => _category = value),
+                            validator: (value) =>
+                                value == null ? 'Pilih kategori.' : null,
                           ),
                         ],
                       ),
@@ -266,10 +344,18 @@ class _LemariFormPageState extends State<LemariFormPage> {
                             isExpanded: true,
                             hint: const Text('Pilih'),
                             items: [
-                              const DropdownMenuItem(value: '', child: Text('—')),
-                              for (final size in sizes) DropdownMenuItem(value: size, child: Text(size)),
+                              const DropdownMenuItem(
+                                value: '',
+                                child: Text('—'),
+                              ),
+                              for (final size in sizes)
+                                DropdownMenuItem(
+                                  value: size,
+                                  child: Text(size),
+                                ),
                             ],
-                            onChanged: (value) => setState(() => _size = value ?? ''),
+                            onChanged: (value) =>
+                                setState(() => _size = value ?? ''),
                           ),
                         ],
                       ),
@@ -279,16 +365,24 @@ class _LemariFormPageState extends State<LemariFormPage> {
                 const SizedBox(height: 20),
                 const FieldLabel('Terakhir dipakai', required: true),
                 OptionPills(
-                  options: [for (final option in widget.options.lastUsedOptions) (option, shortLastUsed(option))],
+                  options: [
+                    for (final option in widget.options.lastUsedOptions)
+                      (option, shortLastUsed(option)),
+                  ],
                   selected: _lastUsed,
                   onSelected: (value) => setState(() => _lastUsed = value),
                 ),
                 if (_submitted && _lastUsed == null)
-                  const FieldHint('Pilih kapan terakhir dipakai.', color: LemariColors.maroon)
+                  const FieldHint(
+                    'Pilih kapan terakhir dipakai.',
+                    color: LemariColors.maroon,
+                  )
                 else
                   FieldHint(
                     _error?.fieldError('last_used') ?? 'Kira-kira saja.',
-                    color: _error?.fieldError('last_used') != null ? LemariColors.maroon : LemariColors.soft,
+                    color: _error?.fieldError('last_used') != null
+                        ? LemariColors.maroon
+                        : LemariColors.soft,
                   ),
                 const SizedBox(height: 20),
                 const FieldLabel('Warna'),
@@ -304,7 +398,7 @@ class _LemariFormPageState extends State<LemariFormPage> {
                 const SizedBox(height: 20),
                 const FieldLabel('Kapan dibeli'),
                 InkWell(
-                  onTap: _pickMonth,
+                  onTap: _saving ? null : _pickMonth,
                   borderRadius: BorderRadius.circular(12),
                   child: InputDecorator(
                     decoration: InputDecoration(
@@ -314,12 +408,21 @@ class _LemariFormPageState extends State<LemariFormPage> {
                           : IconButton(
                               tooltip: 'Kosongkan',
                               icon: const Icon(Icons.close, size: 18),
-                              onPressed: () => setState(() => _purchasedAt = ''),
+                              onPressed: _saving
+                                  ? null
+                                  : () => setState(() => _purchasedAt = ''),
                             ),
                     ),
                     child: Text(
-                      _purchasedAt.isEmpty ? 'Pilih bulan & tahun' : monthLabel(_purchasedAt),
-                      style: sans(15, color: _purchasedAt.isEmpty ? LemariColors.muted : LemariColors.ink),
+                      _purchasedAt.isEmpty
+                          ? 'Pilih bulan & tahun'
+                          : monthLabel(_purchasedAt),
+                      style: sans(
+                        15,
+                        color: _purchasedAt.isEmpty
+                            ? LemariColors.muted
+                            : LemariColors.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -353,7 +456,12 @@ class _PhotoSquare extends StatelessWidget {
   final bool missing;
   final VoidCallback? onTap;
 
-  const _PhotoSquare({required this.photo, required this.existingUrl, required this.missing, required this.onTap});
+  const _PhotoSquare({
+    required this.photo,
+    required this.existingUrl,
+    required this.missing,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -382,14 +490,29 @@ class _PhotoSquare extends StatelessWidget {
                     else if (existingUrl != null)
                       ColoredBox(
                         color: LemariColors.tile,
-                        child: LemariPhoto(existingUrl, iconSize: 48, fit: BoxFit.contain),
+                        child: LemariPhoto(
+                          existingUrl,
+                          iconSize: 48,
+                          fit: BoxFit.contain,
+                        ),
                       )
                     else
                       Center(
-                        child: Text('+ Foto barang', style: sans(15, color: LemariColors.soft)),
+                        child: Text(
+                          '+ Foto barang',
+                          style: sans(15, color: LemariColors.soft),
+                        ),
                       ),
                     if (hasPhoto)
-                      Positioned(right: 12, bottom: 12, child: PillButton('Ganti foto', height: 36, onPressed: onTap)),
+                      Positioned(
+                        right: 12,
+                        bottom: 12,
+                        child: PillButton(
+                          'Ganti foto',
+                          height: 36,
+                          onPressed: onTap,
+                        ),
+                      ),
                   ],
                 ),
               ),

@@ -54,7 +54,9 @@ String shortLastUsed(String value) =>
 void openDonasi(BuildContext context, WardrobeItem item) {
   ScaffoldMessenger.of(context).showSnackBar(
     SnackBar(
-      content: Text('Donasi untuk ${item.name} akan tersambung ke halaman Donasi setelah modul Donasi digabung.'),
+      content: Text(
+        'Donasi untuk ${item.name} akan tersambung ke halaman Donasi setelah modul Donasi digabung.',
+      ),
       behavior: SnackBarBehavior.floating,
     ),
   );
@@ -63,8 +65,15 @@ void openDonasi(BuildContext context, WardrobeItem item) {
 // Foto dari galeri -> PickedPhoto siap diunggah.
 // Server mengecek ekstensi file; di web nama file bisa tanpa ekstensi, jadi diambil dari mimeType.
 Future<PickedPhoto> pickedPhotoFrom(XFile file) async {
-  const extensions = {'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'image/jpeg': 'jpg'};
-  final ext = file.name.contains('.') ? file.name.split('.').last.toLowerCase() : '';
+  const extensions = {
+    'image/png': 'png',
+    'image/webp': 'webp',
+    'image/gif': 'gif',
+    'image/jpeg': 'jpg',
+  };
+  final ext = file.name.contains('.')
+      ? file.name.split('.').last.toLowerCase()
+      : '';
   final name = const ['jpg', 'jpeg', 'png', 'webp', 'gif'].contains(ext)
       ? file.name
       : 'foto.${extensions[file.mimeType] ?? 'jpg'}';
@@ -77,7 +86,12 @@ class LemariPhoto extends StatelessWidget {
   final double iconSize;
   final BoxFit fit;
 
-  const LemariPhoto(this.url, {super.key, this.iconSize = 24, this.fit = BoxFit.cover});
+  const LemariPhoto(
+    this.url, {
+    super.key,
+    this.iconSize = 24,
+    this.fit = BoxFit.cover,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -85,7 +99,9 @@ class LemariPhoto extends StatelessWidget {
     return FutureBuilder(
       future: LemariApi(context.read<CookieRequest>()).photoBytes(url!),
       builder: (context, snapshot) {
-        if (snapshot.hasData) return Image.memory(snapshot.data!, fit: fit, gaplessPlayback: true);
+        if (snapshot.hasData) {
+          return Image.memory(snapshot.data!, fit: fit, gaplessPlayback: true);
+        }
         if (snapshot.hasError) return PhotoPlaceholder(iconSize: iconSize);
         return const ColoredBox(color: LemariColors.tile);
       },
@@ -100,7 +116,13 @@ class PhotoTile extends StatelessWidget {
   final double radius;
   final double iconSize;
 
-  const PhotoTile(this.url, {super.key, this.aspectRatio = 0.88, this.radius = 14, this.iconSize = 32});
+  const PhotoTile(
+    this.url, {
+    super.key,
+    this.aspectRatio = 0.88,
+    this.radius = 14,
+    this.iconSize = 32,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +149,11 @@ class PhotoPlaceholder extends StatelessWidget {
     return ColoredBox(
       color: LemariColors.tile,
       child: Center(
-        child: Icon(Icons.checkroom_outlined, color: LemariColors.muted, size: iconSize),
+        child: Icon(
+          Icons.checkroom_outlined,
+          color: LemariColors.muted,
+          size: iconSize,
+        ),
       ),
     );
   }
@@ -143,7 +169,10 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-      decoration: BoxDecoration(color: LemariColors.maroon, borderRadius: BorderRadius.circular(999)),
+      decoration: BoxDecoration(
+        color: LemariColors.maroon,
+        borderRadius: BorderRadius.circular(999),
+      ),
       child: Text(
         status.label,
         style: sans(13, weight: FontWeight.w500, color: Colors.white),

@@ -43,13 +43,23 @@ class _LemariSellPageState extends State<LemariSellPage> {
         future: _future,
         builder: (context, snapshot) {
           final form = snapshot.data;
-          if (form != null && form.blocked == null) return _SellForm(item: widget.item, form: form);
+          if (form != null && form.blocked == null) {
+            return _SellForm(item: widget.item, form: form);
+          }
           return Scaffold(
-            appBar: AppBar(toolbarHeight: 64, titleSpacing: 0, title: const SerifTitle('Jual barang', 'ini', size: 30)),
+            appBar: AppBar(
+              toolbarHeight: 64,
+              titleSpacing: 0,
+              title: const SerifTitle('Jual barang', 'ini', size: 30),
+            ),
             body: snapshot.hasError
                 ? ErrorView(
-                    error: snapshot.error!,
-                    onRetry: () => setState(() => _future = _api.sellForm(widget.item.id)),
+                    error: lemariErrorMessage(
+                      snapshot.error!,
+                      fallback: 'Gagal memuat formulir jual. Periksa koneksi internetmu lalu coba lagi.',
+                    ),
+                    onRetry: () =>
+                        setState(() => _future = _api.sellForm(widget.item.id)),
                   )
                 : form == null
                 ? const Center(child: CircularProgressIndicator())
@@ -82,7 +92,11 @@ class _Blocked extends StatelessWidget {
               style: sans(15, color: LemariColors.soft),
             ),
             const SizedBox(height: 20),
-            PillButton('Kembali', style: PillStyle.outline, onPressed: () => Navigator.pop(context)),
+            PillButton(
+              'Kembali',
+              style: PillStyle.outline,
+              onPressed: () => Navigator.pop(context),
+            ),
           ],
         ),
       ),
@@ -105,13 +119,25 @@ class _SellFormState extends State<_SellForm> {
   final _scroll = ScrollController();
   late final Map<String, dynamic> _initial = widget.form.values;
   late final _title = TextEditingController(text: '${_initial['title'] ?? ''}');
-  late final _notes = TextEditingController(text: '${_initial['condition_notes'] ?? ''}');
+  late final _notes = TextEditingController(
+    text: '${_initial['condition_notes'] ?? ''}',
+  );
   late final _price = TextEditingController(text: '${_initial['price'] ?? ''}');
-  late final _weight = TextEditingController(text: '${_initial['weight'] ?? ''}');
-  late final _shippedFrom = TextEditingController(text: '${_initial['shipped_from'] ?? ''}');
-  late String? _category = _known(_initial['category'], widget.form.categories.keys);
+  late final _weight = TextEditingController(
+    text: '${_initial['weight'] ?? ''}',
+  );
+  late final _shippedFrom = TextEditingController(
+    text: '${_initial['shipped_from'] ?? ''}',
+  );
+  late String? _category = _known(
+    _initial['category'],
+    widget.form.categories.keys,
+  );
   late String? _size = _known(_initial['size'], widget.form.sizes);
-  late String? _condition = _known(_initial['condition'], widget.form.conditions.keys);
+  late String? _condition = _known(
+    _initial['condition'],
+    widget.form.conditions.keys,
+  );
   final List<PickedPhoto> _photos = [];
   bool _saving = false;
   bool _submitted = false;
@@ -121,7 +147,8 @@ class _SellFormState extends State<_SellForm> {
   bool get _isEdit => widget.form.listingId != null;
 
   // nilai awal dipakai hanya kalau ada di daftar pilihan (mis. ukuran lama yang tidak standar dikosongkan)
-  static String? _known(dynamic value, Iterable<String> options) => options.contains(value) ? value as String : null;
+  static String? _known(dynamic value, Iterable<String> options) =>
+      options.contains(value) ? value as String : null;
 
   @override
   void dispose() {
@@ -133,14 +160,49 @@ class _SellFormState extends State<_SellForm> {
   }
 
   Future<void> _addPhotos() async {
-    final files = await ImagePicker().pickMultiImage(maxWidth: 1600, imageQuality: 85, limit: _maxPhotos);
-    final picked = [for (final file in files) await pickedPhotoFrom(file)];
-    if (!mounted) return;
-    setState(() => _photos.addAll(picked.take(_maxPhotos - _photos.length)));
+    try {
+      final remaining = _maxPhotos - _photos.length;
+      if (remaining <= 0) return;
+      final List<XFile> files;
+      if (remaining == 1) {
+        final file = await ImagePicker().pickImage(
+          source: ImageSource.gallery,
+          maxWidth: 1600,
+          imageQuality: 85,
+        );
+        files = file == null ? const [] : [file];
+      } else {
+        files = await ImagePicker().pickMultiImage(
+          maxWidth: 1600,
+          imageQuality: 85,
+          limit: remaining,
+        );
+      }
+      if (files.isEmpty) return;
+      final picked = [for (final file in files) await pickedPhotoFrom(file)];
+      if (!mounted) return;
+      setState(() => _photos.addAll(picked.take(_maxPhotos - _photos.length)));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Tidak bisa membuka galeri foto. Periksa izin akses foto lalu coba lagi.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
   }
 
   void _toTop() {
-    if (_scroll.hasClients) _scroll.animateTo(0, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        0,
+        duration: const Duration(milliseconds: 250),
+        curve: Curves.easeOut,
+      );
+    }
   }
 
   Future<void> _submit() async {
@@ -150,22 +212,26 @@ class _SellFormState extends State<_SellForm> {
       _banner = null;
     });
     if (!_formKey.currentState!.validate() || _condition == null) {
-      setState(() => _banner = 'Lengkapi judul, kategori, ukuran, kondisi, harga, dan berat.');
+      setState(
+        () => _banner =
+            'Lengkapi judul, kategori, ukuran, kondisi, harga, dan berat.',
+      );
       _toTop();
       return;
     }
     setState(() => _saving = true);
     try {
-      final result = await LemariApi(context.read<CookieRequest>()).sell(widget.item.id, {
-        'title': _title.text.trim(),
-        'category': _category!,
-        'size': _size!,
-        'condition': _condition!,
-        'condition_notes': _notes.text.trim(),
-        'price': _price.text.trim(),
-        'weight': _weight.text.trim(),
-        'shipped_from': _shippedFrom.text.trim(),
-      }, photos: _photos);
+      final result = await LemariApi(context.read<CookieRequest>())
+          .sell(widget.item.id, {
+            'title': _title.text.trim(),
+            'category': _category!,
+            'size': _size!,
+            'condition': _condition!,
+            'condition_notes': _notes.text.trim(),
+            'price': _price.text.trim(),
+            'weight': _weight.text.trim(),
+            'shipped_from': _shippedFrom.text.trim(),
+          }, photos: _photos);
       if (!mounted) return;
       // Ganti halaman form dengan "Barang tayang"; hasilnya tetap sampai ke halaman detail
       Navigator.pushReplacement(
@@ -174,7 +240,7 @@ class _SellFormState extends State<_SellForm> {
           builder: (_) => LemariSellSuccessPage(
             result: result,
             title: _title.text.trim(),
-            price: int.parse(_price.text.trim()),
+            price: int.tryParse(_price.text.trim()) ?? 0,
             condition: widget.form.conditions[_condition] ?? '',
             category: widget.form.categories[_category] ?? '',
             photo: _photos.isEmpty ? null : _photos.first,
@@ -183,13 +249,20 @@ class _SellFormState extends State<_SellForm> {
         result: result,
       );
     } on LemariApiException catch (error) {
+      if (!mounted) return;
       setState(() {
         _error = error;
         _banner = error.message;
       });
       _toTop();
     } catch (error) {
-      setState(() => _banner = 'Tidak bisa menayangkan: $error');
+      if (!mounted) return;
+      setState(
+        () => _banner = lemariErrorMessage(
+          error,
+          fallback: 'Tidak bisa menayangkan barang. Periksa koneksi internetmu lalu coba lagi.',
+        ),
+      );
       _toTop();
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -203,7 +276,11 @@ class _SellFormState extends State<_SellForm> {
       appBar: AppBar(
         toolbarHeight: 64,
         titleSpacing: 0,
-        title: SerifTitle(_isEdit ? 'Ubah iklan' : 'Jual barang', _isEdit ? 'barang' : 'ini', size: 30),
+        title: SerifTitle(
+          _isEdit ? 'Ubah iklan' : 'Jual barang',
+          _isEdit ? 'barang' : 'ini',
+          size: 30,
+        ),
       ),
       bottomNavigationBar: BottomActionBar(
         children: [
@@ -227,7 +304,10 @@ class _SellFormState extends State<_SellForm> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (_banner != null) ...[FormBanner(_banner!), const SizedBox(height: 16)],
+              if (_banner != null) ...[
+                FormBanner(_banner!),
+                const SizedBox(height: 16),
+              ],
               // Foto utama: foto baru pertama, atau foto barang di lemari
               AspectRatio(
                 aspectRatio: 0.72,
@@ -237,21 +317,31 @@ class _SellFormState extends State<_SellForm> {
                     color: LemariColors.surface,
                     child: _photos.isNotEmpty
                         ? Image.memory(_photos.first.bytes, fit: BoxFit.contain)
-                        : LemariPhoto(widget.item.photoUrl, iconSize: 64, fit: BoxFit.contain),
+                        : LemariPhoto(
+                            widget.item.photoUrl,
+                            iconSize: 64,
+                            fit: BoxFit.contain,
+                          ),
                   ),
                 ),
               ),
               const SizedBox(height: 14),
               _PhotoRow(
                 photos: _photos,
-                onAdd: _saving || _photos.length >= _maxPhotos ? null : _addPhotos,
-                onRemove: (photo) => setState(() => _photos.remove(photo)),
+                onAdd: _saving || _photos.length >= _maxPhotos
+                    ? null
+                    : _addPhotos,
+                onRemove: _saving
+                    ? null
+                    : (photo) => setState(() => _photos.remove(photo)),
               ),
               FieldHint(
                 _error?.fieldError('photos') ??
                     'Tambahkan foto bagian yang cacat, kalau ada. Maksimal $_maxPhotos foto.'
                         '${_photos.isEmpty ? (_isEdit ? ' Tanpa foto baru, foto iklan lama tetap dipakai.' : ' Tanpa foto baru, foto barang di lemari yang dipakai.') : ''}',
-                color: _error?.fieldError('photos') != null ? LemariColors.maroon : LemariColors.soft,
+                color: _error?.fieldError('photos') != null
+                    ? LemariColors.maroon
+                    : LemariColors.soft,
               ),
               const SizedBox(height: 20),
               const FieldLabel('Judul', required: true),
@@ -264,7 +354,8 @@ class _SellFormState extends State<_SellForm> {
                   counterText: '',
                   errorText: _error?.fieldError('title'),
                 ),
-                validator: (value) => (value ?? '').trim().isEmpty ? 'Isi judul barang.' : null,
+                validator: (value) =>
+                    (value ?? '').trim().isEmpty ? 'Isi judul barang.' : null,
               ),
               const SizedBox(height: 20),
               Row(
@@ -280,13 +371,20 @@ class _SellFormState extends State<_SellForm> {
                           initialValue: _category,
                           isExpanded: true,
                           hint: const Text('Pilih'),
-                          decoration: InputDecoration(errorText: _error?.fieldError('category')),
+                          decoration: InputDecoration(
+                            errorText: _error?.fieldError('category'),
+                          ),
                           items: [
                             for (final entry in widget.form.categories.entries)
-                              DropdownMenuItem(value: entry.key, child: Text(entry.value)),
+                              DropdownMenuItem(
+                                value: entry.key,
+                                child: Text(entry.value),
+                              ),
                           ],
-                          onChanged: (value) => setState(() => _category = value),
-                          validator: (value) => value == null ? 'Pilih kategori.' : null,
+                          onChanged: (value) =>
+                              setState(() => _category = value),
+                          validator: (value) =>
+                              value == null ? 'Pilih kategori.' : null,
                         ),
                       ],
                     ),
@@ -301,12 +399,16 @@ class _SellFormState extends State<_SellForm> {
                           initialValue: _size,
                           isExpanded: true,
                           hint: const Text('Pilih'),
-                          decoration: InputDecoration(errorText: _error?.fieldError('size')),
+                          decoration: InputDecoration(
+                            errorText: _error?.fieldError('size'),
+                          ),
                           items: [
-                            for (final size in widget.form.sizes) DropdownMenuItem(value: size, child: Text(size)),
+                            for (final size in widget.form.sizes)
+                              DropdownMenuItem(value: size, child: Text(size)),
                           ],
                           onChanged: (value) => setState(() => _size = value),
-                          validator: (value) => value == null ? 'Pilih ukuran.' : null,
+                          validator: (value) =>
+                              value == null ? 'Pilih ukuran.' : null,
                         ),
                       ],
                     ),
@@ -316,11 +418,15 @@ class _SellFormState extends State<_SellForm> {
               const SizedBox(height: 20),
               const FieldLabel('Kondisi', required: true),
               OptionPills(
-                options: [for (final entry in widget.form.conditions.entries) (entry.key, entry.value)],
+                options: [
+                  for (final entry in widget.form.conditions.entries)
+                    (entry.key, entry.value),
+                ],
                 selected: _condition,
                 onSelected: (value) => setState(() => _condition = value),
               ),
-              if ((_submitted && _condition == null) || _error?.fieldError('condition') != null)
+              if ((_submitted && _condition == null) ||
+                  _error?.fieldError('condition') != null)
                 FieldHint(
                   _error?.fieldError('condition') ?? 'Pilih kondisi supaya pembeli tahu apa yang mereka dapat.',
                   color: LemariColors.maroon,
@@ -345,13 +451,16 @@ class _SellFormState extends State<_SellForm> {
                 controller: _price,
                 keyboardType: TextInputType.number,
                 inputFormatters: digitsOnly,
-                onChanged: (_) => setState(() {}), // "Rp " baru muncul setelah ada angka
+                onChanged: (_) =>
+                    setState(() {}), // "Rp " baru muncul setelah ada angka
                 decoration: InputDecoration(
                   hintText: 'Rp 0',
                   prefixText: _price.text.isEmpty ? null : 'Rp ',
                   errorText: _error?.fieldError('price'),
                 ),
-                validator: (value) => (int.tryParse(value ?? '') ?? 0) < 1000 ? 'Isi harga minimal Rp1.000.' : null,
+                validator: (value) => (int.tryParse(value ?? '') ?? 0) < 1000
+                    ? 'Isi harga minimal Rp1.000.'
+                    : null,
               ),
               const SizedBox(height: 20),
               const FieldLabel('Berat (gram)', required: true),
@@ -359,8 +468,13 @@ class _SellFormState extends State<_SellForm> {
                 controller: _weight,
                 keyboardType: TextInputType.number,
                 inputFormatters: digitsOnly,
-                decoration: InputDecoration(hintText: '800', errorText: _error?.fieldError('weight')),
-                validator: (value) => (int.tryParse(value ?? '') ?? 0) <= 0 ? 'Isi berat barang.' : null,
+                decoration: InputDecoration(
+                  hintText: '800',
+                  errorText: _error?.fieldError('weight'),
+                ),
+                validator: (value) => (int.tryParse(value ?? '') ?? 0) <= 0
+                    ? 'Isi berat barang.'
+                    : null,
               ),
               const FieldHint('Dipakai untuk menghitung ongkir'),
               const Padding(
@@ -374,7 +488,10 @@ class _SellFormState extends State<_SellForm> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Dikirim dari', style: sans(14, color: LemariColors.soft)),
+                        Text(
+                          'Dikirim dari',
+                          style: sans(14, color: LemariColors.soft),
+                        ),
                         const SizedBox(height: 8),
                         TextFormField(
                           controller: _shippedFrom,
@@ -391,7 +508,10 @@ class _SellFormState extends State<_SellForm> {
                   const SizedBox(width: 14),
                   SizedBox(
                     width: 64,
-                    child: Text('Ongkir dihitung nanti', style: sans(13, color: LemariColors.muted, height: 1.5)),
+                    child: Text(
+                      'Ongkir dihitung nanti',
+                      style: sans(13, color: LemariColors.muted, height: 1.5),
+                    ),
                   ),
                 ],
               ),
@@ -407,9 +527,13 @@ class _SellFormState extends State<_SellForm> {
 class _PhotoRow extends StatelessWidget {
   final List<PickedPhoto> photos;
   final VoidCallback? onAdd;
-  final ValueChanged<PickedPhoto> onRemove;
+  final ValueChanged<PickedPhoto>? onRemove;
 
-  const _PhotoRow({required this.photos, required this.onAdd, required this.onRemove});
+  const _PhotoRow({
+    required this.photos,
+    required this.onAdd,
+    required this.onRemove,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -436,12 +560,19 @@ class _PhotoRow extends StatelessWidget {
                   top: 4,
                   right: 4,
                   child: InkWell(
-                    onTap: () => onRemove(photo),
+                    onTap: onRemove == null ? null : () => onRemove!(photo),
                     customBorder: const CircleBorder(),
                     child: Container(
                       padding: const EdgeInsets.all(4),
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: const Icon(Icons.close, size: 14, color: LemariColors.ink),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.close,
+                        size: 14,
+                        color: LemariColors.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -458,7 +589,10 @@ class _PhotoRow extends StatelessWidget {
                   onTap: onAdd,
                   borderRadius: BorderRadius.circular(12),
                   child: Center(
-                    child: Text('+ Foto', style: sans(15, color: LemariColors.soft)),
+                    child: Text(
+                      '+ Foto',
+                      style: sans(15, color: LemariColors.soft),
+                    ),
                   ),
                 ),
               ),
@@ -476,7 +610,8 @@ class LemariSellSuccessPage extends StatelessWidget {
   final int price;
   final String condition;
   final String category;
-  final PickedPhoto? photo; // foto baru pertama; kalau tidak ada, foto barang di lemari
+  final PickedPhoto?
+  photo; // foto baru pertama; kalau tidak ada, foto barang di lemari
 
   const LemariSellSuccessPage({
     super.key,
@@ -490,7 +625,11 @@ class LemariSellSuccessPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final rows = [('Harga', rupiah(price)), ('Kondisi', condition), ('Tampil di', 'Marketplace · $category')];
+    final rows = [
+      ('Harga', rupiah(price)),
+      ('Kondisi', condition),
+      ('Tampil di', 'Marketplace · $category'),
+    ];
     return Theme(
       data: lemariTheme(context),
       child: Scaffold(
@@ -499,7 +638,11 @@ class LemariSellSuccessPage extends StatelessWidget {
           automaticallyImplyLeading: false,
           title: const Text('Barang tayang'),
           actions: [
-            IconButton(tooltip: 'Tutup', onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close)),
+            IconButton(
+              tooltip: 'Tutup',
+              onPressed: () => Navigator.pop(context),
+              icon: const Icon(Icons.close),
+            ),
             const SizedBox(width: 8),
           ],
         ),
@@ -514,7 +657,11 @@ class LemariSellSuccessPage extends StatelessWidget {
                   color: LemariColors.tile,
                   child: photo != null
                       ? Image.memory(photo!.bytes, fit: BoxFit.contain)
-                      : LemariPhoto(result.item.photoUrl, iconSize: 64, fit: BoxFit.contain),
+                      : LemariPhoto(
+                          result.item.photoUrl,
+                          iconSize: 64,
+                          fit: BoxFit.contain,
+                        ),
                 ),
               ),
             ),
@@ -524,7 +671,10 @@ class LemariSellSuccessPage extends StatelessWidget {
               child: Container(
                 width: 40,
                 height: 40,
-                decoration: const BoxDecoration(color: LemariColors.ink, shape: BoxShape.circle),
+                decoration: const BoxDecoration(
+                  color: LemariColors.ink,
+                  shape: BoxShape.circle,
+                ),
                 child: const Icon(Icons.check, color: Colors.white, size: 20),
               ),
             ),
@@ -556,14 +706,22 @@ class LemariSellSuccessPage extends StatelessWidget {
                 child: Row(
                   children: [
                     Expanded(
-                      child: Text(label, style: sans(14, color: LemariColors.muted)),
+                      child: Text(
+                        label,
+                        style: sans(14, color: LemariColors.muted),
+                      ),
                     ),
                     Text(value, style: sans(14, weight: FontWeight.w600)),
                   ],
                 ),
               ),
             const SizedBox(height: 20),
-            PillButton('Kembali ke barang', expand: true, height: 50, onPressed: () => Navigator.pop(context)),
+            PillButton(
+              'Kembali ke barang',
+              expand: true,
+              height: 50,
+              onPressed: () => Navigator.pop(context),
+            ),
             const SizedBox(height: 12),
             PillButton(
               'Ubah iklan',
@@ -572,7 +730,9 @@ class LemariSellSuccessPage extends StatelessWidget {
               height: 50,
               onPressed: () => Navigator.pushReplacement(
                 context,
-                MaterialPageRoute(builder: (_) => LemariSellPage(item: result.item)),
+                MaterialPageRoute(
+                  builder: (_) => LemariSellPage(item: result.item),
+                ),
               ),
             ),
           ],

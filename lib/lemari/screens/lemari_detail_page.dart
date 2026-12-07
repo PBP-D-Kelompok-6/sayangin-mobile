@@ -16,7 +16,11 @@ class LemariDetailPage extends StatefulWidget {
   final WardrobeItem item;
   final LemariSummary options; // untuk form ubah
 
-  const LemariDetailPage({super.key, required this.item, required this.options});
+  const LemariDetailPage({
+    super.key,
+    required this.item,
+    required this.options,
+  });
 
   @override
   State<LemariDetailPage> createState() => _LemariDetailPageState();
@@ -29,7 +33,9 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
   LemariApi get _api => LemariApi(context.read<CookieRequest>());
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), behavior: SnackBarBehavior.floating),
+    );
   }
 
   Future<void> _edit() async {
@@ -63,7 +69,14 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
             : '${updated.name} tidak akan diingatkan lagi.',
       );
     } catch (error) {
-      if (mounted) _showMessage('$error');
+      if (mounted) {
+        _showMessage(
+          lemariErrorMessage(
+            error,
+            fallback: 'Gagal mengubah pengaturan pengingat. Coba lagi.',
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -75,7 +88,10 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
       builder: (context) => AlertDialog(
         content: Text('Hapus barang ini dari lemarimu?', style: sans(16)),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Batal')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Batal'),
+          ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
             style: FilledButton.styleFrom(backgroundColor: LemariColors.maroon),
@@ -87,13 +103,18 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await _api.deleteItem(_item.id);
+      await _api.deleteItem(_item.id, photoUrl: _item.photoUrl);
       if (!mounted) return;
       _showMessage('${_item.name} dihapus dari lemarimu.');
       Navigator.pop(context);
     } catch (error) {
       if (mounted) {
-        _showMessage('$error');
+        _showMessage(
+          lemariErrorMessage(
+            error,
+            fallback: 'Gagal menghapus barang. Coba lagi.',
+          ),
+        );
         setState(() => _busy = false);
       }
     }
@@ -121,7 +142,10 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
               onPressed: _busy ? null : _edit,
               child: Text(
                 'Ubah',
-                style: sans(15, color: LemariColors.ink).copyWith(decoration: TextDecoration.underline),
+                style: sans(
+                  15,
+                  color: LemariColors.ink,
+                ).copyWith(decoration: TextDecoration.underline),
               ),
             ),
             Padding(
@@ -130,9 +154,15 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
                 tooltip: 'Hapus barang',
                 onPressed: _busy ? null : _delete,
                 style: IconButton.styleFrom(
-                  shape: const CircleBorder(side: BorderSide(color: Color(0x806B1420))),
+                  shape: const CircleBorder(
+                    side: BorderSide(color: Color(0x806B1420)),
+                  ),
                 ),
-                icon: const Icon(Icons.close, size: 18, color: LemariColors.maroon),
+                icon: const Icon(
+                  Icons.close,
+                  size: 18,
+                  color: LemariColors.maroon,
+                ),
               ),
             ),
           ],
@@ -140,7 +170,12 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
           children: [
-            PhotoTile(item.photoUrl, aspectRatio: 1.03, radius: 16, iconSize: 64),
+            PhotoTile(
+              item.photoUrl,
+              aspectRatio: 1.03,
+              radius: 16,
+              iconSize: 64,
+            ),
             const SizedBox(height: 20),
             Eyebrow(item.categoryLabel),
             const SizedBox(height: 8),
@@ -169,7 +204,9 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: PillButton(
-                  item.reminderEnabled ? 'Simpan dari pengingat' : 'Aktifkan pengingat',
+                  item.reminderEnabled
+                      ? 'Simpan dari pengingat'
+                      : 'Aktifkan pengingat',
                   style: PillStyle.outline,
                   height: 38,
                   onPressed: _busy ? null : _toggleReminder,
@@ -201,7 +238,10 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
                 onTap: () => Navigator.pop(context),
               ),
             ] else
-              _StatusBox(status: item.status!, onEditListing: _busy ? null : _sell),
+              _StatusBox(
+                status: item.status!,
+                onEditListing: _busy ? null : _sell,
+              ),
           ],
         ),
       ),
@@ -239,7 +279,11 @@ class _InfoGrid extends StatelessWidget {
             children: [
               Expanded(child: cell(rows[i])),
               const SizedBox(width: 16),
-              Expanded(child: i + 1 < rows.length ? cell(rows[i + 1]) : const SizedBox()),
+              Expanded(
+                child: i + 1 < rows.length
+                    ? cell(rows[i + 1])
+                    : const SizedBox(),
+              ),
             ],
           ),
       ],
@@ -272,7 +316,11 @@ class _ActionCard extends StatelessWidget {
         color: LemariColors.surface,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(14),
-          side: BorderSide(color: highlighted ? LemariColors.maroon : LemariColors.borderStrong),
+          side: BorderSide(
+            color: highlighted
+                ? LemariColors.maroon
+                : LemariColors.borderStrong,
+          ),
         ),
         child: InkWell(
           onTap: onTap,
@@ -285,7 +333,10 @@ class _ActionCard extends StatelessWidget {
                 Container(
                   width: 40,
                   height: 40,
-                  decoration: const BoxDecoration(color: LemariColors.tile, shape: BoxShape.circle),
+                  decoration: const BoxDecoration(
+                    color: LemariColors.tile,
+                    shape: BoxShape.circle,
+                  ),
                   child: Icon(icon, size: 16, color: LemariColors.ink),
                 ),
                 const SizedBox(width: 12),
@@ -295,14 +346,19 @@ class _ActionCard extends StatelessWidget {
                     children: [
                       Text(title, style: serif(24)),
                       const SizedBox(height: 6),
-                      Text(text, style: sans(14, color: LemariColors.soft, height: 1.5)),
+                      Text(
+                        text,
+                        style: sans(14, color: LemariColors.soft, height: 1.5),
+                      ),
                       const SizedBox(height: 10),
                       Text(
                         link,
                         style: sans(
                           14,
                           weight: FontWeight.w600,
-                          color: highlighted ? LemariColors.maroon : LemariColors.ink,
+                          color: highlighted
+                              ? LemariColors.maroon
+                              : LemariColors.ink,
                         ),
                       ),
                     ],
@@ -326,7 +382,9 @@ class _StatusBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final listed = status.kind == 'dijual' && status.label == 'Dijual'; // tayang, belum terjual
+    final listed =
+        status.kind == 'dijual' &&
+        status.label == 'Dijual'; // tayang, belum terjual
     final note = switch ((status.kind, status.label)) {
       ('dijual', 'Dijual') => null,
       ('dijual', _) => 'Barang ini sudah terjual lewat Marketplace.',
@@ -335,7 +393,10 @@ class _StatusBox extends StatelessWidget {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(color: LemariColors.tile, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: LemariColors.tile,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -346,7 +407,10 @@ class _StatusBox extends StatelessWidget {
               onTap: onEditListing,
               child: Text(
                 'Ubah iklan di Marketplace →',
-                style: sans(14, color: LemariColors.ink).copyWith(decoration: TextDecoration.underline),
+                style: sans(
+                  14,
+                  color: LemariColors.ink,
+                ).copyWith(decoration: TextDecoration.underline),
               ),
             )
           else
