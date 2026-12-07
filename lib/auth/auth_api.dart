@@ -34,15 +34,14 @@ class AuthApi {
   }) async {
     final dynamic json;
     try {
-      json = await request.login(
-        '$baseUrl/api/auth/login/',
-        {
-          'identity': identity.trim(),
-          'password': password,
-        },
-      );
+      json = await request.login('$baseUrl/api/auth/login/', {
+        'identity': identity.trim(),
+        'password': password,
+      });
     } on FormatException {
-      throw const AuthApiException('Server mengembalikan respons yang tidak valid.');
+      throw const AuthApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     if (json is Map<String, dynamic> &&
@@ -75,7 +74,9 @@ class AuthApi {
     try {
       json = await request.post('$baseUrl/api/auth/register/', payload);
     } on FormatException {
-      throw const AuthApiException('Server mengembalikan respons yang tidak valid.');
+      throw const AuthApiException(
+        'Server mengembalikan respons yang tidak valid.',
+      );
     }
 
     if (json is Map<String, dynamic> &&
@@ -87,7 +88,10 @@ class AuthApi {
       return AuthResult.fromJson(json);
     }
 
-    throw _parseError(json, fallback: 'Pendaftaran gagal. Periksa kembali isianmu.');
+    throw _parseError(
+      json,
+      fallback: 'Pendaftaran gagal. Periksa kembali isianmu.',
+    );
   }
 
   // Mengecek sesi yang tersimpan dan mengambil data user aktif dari /api/auth/me/.
@@ -110,7 +114,7 @@ class AuthApi {
     }
 
     // Sesi di server sudah kedaluwarsa (403); bersihkan cookie lokal.
-    await _clearLocalSession();
+    await clearLocalSession();
     return null;
   }
 
@@ -120,11 +124,11 @@ class AuthApi {
     } catch (_) {
       // Tetap bersihkan sesi lokal walau jaringan gagal agar user tidak terjebak login.
     } finally {
-      await _clearLocalSession();
+      await clearLocalSession();
     }
   }
 
-  Future<void> _clearLocalSession() async {
+  Future<void> clearLocalSession() async {
     await request.init();
     request.loggedIn = false;
     request.jsonData = {};
@@ -138,9 +142,15 @@ class AuthApi {
       final rawErrors = json['errors'];
       final fieldErrors = rawErrors is Map<String, dynamic>
           ? rawErrors
-          : (rawErrors is Map ? Map<String, dynamic>.from(rawErrors) : const <String, dynamic>{});
-      final message = (json['message'] ?? json['detail'] ?? fallback).toString();
-      return AuthApiException(message.isEmpty ? fallback : message, fieldErrors);
+          : (rawErrors is Map
+                ? Map<String, dynamic>.from(rawErrors)
+                : const <String, dynamic>{});
+      final message = (json['message'] ?? json['detail'] ?? fallback)
+          .toString();
+      return AuthApiException(
+        message.isEmpty ? fallback : message,
+        fieldErrors,
+      );
     }
     return AuthApiException(fallback);
   }

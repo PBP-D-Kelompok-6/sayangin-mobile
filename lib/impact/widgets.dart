@@ -19,7 +19,11 @@ class PeriodToggle extends StatelessWidget {
   final String period;
   final ValueChanged<String> onChanged;
 
-  const PeriodToggle({super.key, required this.period, required this.onChanged});
+  const PeriodToggle({
+    super.key,
+    required this.period,
+    required this.onChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -47,7 +51,13 @@ class SectionTitle extends StatelessWidget {
       padding: const EdgeInsets.only(top: 24, bottom: 12),
       child: Row(
         children: [
-          Expanded(child: Text(text, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700))),
+          Expanded(
+            child: Text(
+              text,
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700),
+            ),
+          ),
           ?trailing,
         ],
       ),
@@ -61,7 +71,12 @@ class ChallengeCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Widget? trailing; // mis. menu ubah/hapus di halaman daftar
 
-  const ChallengeCard({super.key, required this.challenge, this.onTap, this.trailing});
+  const ChallengeCard({
+    super.key,
+    required this.challenge,
+    this.onTap,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -80,8 +95,13 @@ class ChallengeCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(challenge.kindLabel.toUpperCase(),
-                        style: text.labelSmall?.copyWith(color: ImpactColors.inkMuted, letterSpacing: 0.8)),
+                    child: Text(
+                      challenge.kindLabel.toUpperCase(),
+                      style: text.labelSmall?.copyWith(
+                        color: ImpactColors.inkMuted,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
                   ),
                   if (!challenge.isRunning) const _Tag('Berakhir'),
                   if (challenge.isRunning && finished) const _Tag('Selesai'),
@@ -91,7 +111,12 @@ class ChallengeCard extends StatelessWidget {
               const SizedBox(height: 4),
               Padding(
                 padding: const EdgeInsets.only(right: 8),
-                child: Text(challenge.title, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w600)),
+                child: Text(
+                  challenge.title,
+                  style: text.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
               const SizedBox(height: 12),
               Padding(
@@ -111,10 +136,19 @@ class ChallengeCard extends StatelessWidget {
                 padding: const EdgeInsets.only(right: 8),
                 child: Row(
                   children: [
-                    Text('${challenge.done}/${challenge.target}', style: text.bodyMedium?.copyWith(fontWeight: FontWeight.w600)),
+                    Text(
+                      '${challenge.done}/${challenge.target}',
+                      style: text.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                     const Spacer(),
-                    Text('${formatDate(challenge.startDate)} – ${formatDate(challenge.endDate)}',
-                        style: text.bodySmall?.copyWith(color: ImpactColors.inkMuted)),
+                    Text(
+                      '${formatDate(challenge.startDate)} – ${formatDate(challenge.endDate)}',
+                      style: text.bodySmall?.copyWith(
+                        color: ImpactColors.inkMuted,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -135,7 +169,10 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: ImpactColors.grey100, borderRadius: BorderRadius.circular(20)),
+      decoration: BoxDecoration(
+        color: ImpactColors.grey100,
+        borderRadius: BorderRadius.circular(20),
+      ),
       child: Text(text, style: Theme.of(context).textTheme.labelSmall),
     );
   }
@@ -158,13 +195,25 @@ class LeaderTile extends StatelessWidget {
         dense: true,
         leading: CircleAvatar(
           radius: 16,
-          backgroundColor: row.rank <= 3 ? ImpactColors.maroon : ImpactColors.grey100,
+          backgroundColor: row.rank <= 3
+              ? ImpactColors.maroon
+              : ImpactColors.grey100,
           foregroundColor: row.rank <= 3 ? Colors.white : ImpactColors.ink,
-          child: Text('${row.rank}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          child: Text(
+            '${row.rank}',
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+          ),
         ),
-        title: Text(row.isMe ? '${row.username} (kamu)' : row.username,
-            style: TextStyle(fontWeight: row.isMe ? FontWeight.w700 : FontWeight.w500)),
-        trailing: Text('${row.points} poin', style: const TextStyle(fontWeight: FontWeight.w600)),
+        title: Text(
+          row.isMe ? '${row.username} (kamu)' : row.username,
+          style: TextStyle(
+            fontWeight: row.isMe ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+        trailing: Text(
+          '${row.points} poin',
+          style: const TextStyle(fontWeight: FontWeight.w600),
+        ),
       ),
     );
   }
@@ -176,7 +225,12 @@ class ErrorView extends StatelessWidget {
   final VoidCallback onRetry;
   final Widget? action;
 
-  const ErrorView({super.key, required this.error, required this.onRetry, this.action});
+  const ErrorView({
+    super.key,
+    required this.error,
+    required this.onRetry,
+    this.action,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -186,7 +240,11 @@ class ErrorView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 48, color: ImpactColors.inkMuted),
+            const Icon(
+              Icons.cloud_off_outlined,
+              size: 48,
+              color: ImpactColors.inkMuted,
+            ),
             const SizedBox(height: 12),
             Text('$error', textAlign: TextAlign.center),
             const SizedBox(height: 16),

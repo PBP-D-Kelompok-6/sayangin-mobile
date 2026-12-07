@@ -49,9 +49,9 @@ class _LoginPageState extends State<LoginPage> {
     setState(() => _submitting = true);
     try {
       final result = await context.read<AuthProvider>().login(
-            identity: _identityController.text.trim(),
-            password: _passwordController.text,
-          );
+        identity: _identityController.text.trim(),
+        password: _passwordController.text,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -215,11 +215,16 @@ class _LoginPageState extends State<LoginPage> {
                       enabled: !_submitting,
                       keyboardType: TextInputType.emailAddress,
                       textInputAction: TextInputAction.next,
-                      autofillHints: const [AutofillHints.username, AutofillHints.email],
+                      autofillHints: const [
+                        AutofillHints.username,
+                        AutofillHints.email,
+                      ],
                       decoration: _inputDecoration(
                         label: 'Email atau username',
                         hint: 'nama@email.com',
-                        errorText: _serverFieldError('identity') ?? _serverFieldError('username'),
+                        errorText:
+                            _serverFieldError('identity') ??
+                            _serverFieldError('username'),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -240,8 +245,12 @@ class _LoginPageState extends State<LoginPage> {
                         label: 'Kata sandi',
                         errorText: _serverFieldError('password'),
                         suffixIcon: IconButton(
-                          tooltip: _obscurePassword ? 'Tampilkan' : 'Sembunyikan',
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          tooltip: _obscurePassword
+                              ? 'Tampilkan'
+                              : 'Sembunyikan',
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_outlined
@@ -288,7 +297,9 @@ class _LoginPageState extends State<LoginPage> {
                       children: [
                         Text(
                           'Belum punya akun? ',
-                          style: text.bodyMedium?.copyWith(color: AppColors.inkSoft),
+                          style: text.bodyMedium?.copyWith(
+                            color: AppColors.inkSoft,
+                          ),
                         ),
                         TextButton(
                           onPressed: _submitting ? null : _goToRegister,
