@@ -2,6 +2,7 @@
 // Login memakai session cookie dari CookieRequest (pbp_django_auth), sama untuk semua modul
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
@@ -51,7 +52,10 @@ class ImpactApi {
     if (json is! List) {
       throw ImpactApiException('Format daftar tantangan tidak valid.');
     }
-    return [for (final row in json) Challenge.fromJson(row as Map<String, dynamic>)];
+    return [
+      for (final row in json)
+        if (row is Map) Challenge.fromJson(Map<String, dynamic>.from(row)),
+    ];
   }
 
   Future<dynamic> _getJson(String url) async {
@@ -85,10 +89,17 @@ class ImpactApi {
     await _send('DELETE', '$baseUrl/dampak/api/tantangan/$id/');
   }
 
+  // Di Flutter Web, BrowserClient butuh withCredentials = true agar cookie sesi ikut terkirim.
+  static http.Client _createDefaultClient() {
+    final httpClient = http.Client();
+    if (kIsWeb) (httpClient as dynamic).withCredentials = true;
+    return httpClient;
+  }
+
   // CookieRequest hanya punya get/post, jadi PATCH & DELETE dikirim lewat http
   // dengan header cookie yang sama (session login ikut terkirim)
   Future<dynamic> _send(String method, String url, [Map<String, dynamic>? data]) async {
-    final httpClient = client ?? http.Client();
+    final httpClient = client ?? _createDefaultClient();
     try {
       final req = http.Request(method, Uri.parse(url))
         ..headers.addAll(request.headers)
@@ -117,7 +128,12 @@ class ImpactApi {
   // DRF mengirim {"detail": "..."} untuk 403/404
   void _throwIfError(dynamic json) {
     if (json is Map && json.containsKey('detail')) {
-      throw ImpactApiException(json['detail'].toString());
+      final detail = json['detail'].toString();
+      throw ImpactApiException(
+        detail.startsWith('Authentication credentials')
+            ? 'Masuk dulu untuk melihat halaman ini.'
+            : detail,
+      );
     }
   }
 }

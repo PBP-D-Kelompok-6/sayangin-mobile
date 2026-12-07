@@ -36,17 +36,21 @@ class Challenge {
   });
 
   factory Challenge.fromJson(Map<String, dynamic> json) => Challenge(
-    id: json['id'],
-    title: json['title'],
-    kind: json['kind'],
-    kindLabel: json['kind_label'],
-    target: json['target'],
-    startDate: DateTime.parse(json['start_date']),
-    endDate: DateTime.parse(json['end_date']),
-    isRunning: json['is_running'],
-    done: json['done'],
-    percent: json['percent'],
-    remaining: json['remaining'],
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    title: (json['title'] ?? '').toString(),
+    kind: (json['kind'] ?? '').toString(),
+    kindLabel: (json['kind_label'] ?? '').toString(),
+    target: (json['target'] as num?)?.toInt() ?? 0,
+    startDate:
+        DateTime.tryParse((json['start_date'] ?? '').toString()) ??
+        DateTime.now(),
+    endDate:
+        DateTime.tryParse((json['end_date'] ?? '').toString()) ??
+        DateTime.now(),
+    isRunning: json['is_running'] == true,
+    done: (json['done'] as num?)?.toInt() ?? 0,
+    percent: (json['percent'] as num?)?.toInt() ?? 0,
+    remaining: (json['remaining'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -65,10 +69,10 @@ class Stat {
   });
 
   factory Stat.fromJson(Map<String, dynamic> json) => Stat(
-    key: json['key'],
-    label: json['label'],
-    value: json['value'],
-    points: json['points'],
+    key: (json['key'] ?? '').toString(),
+    label: (json['label'] ?? '').toString(),
+    value: (json['value'] as num?)?.toInt() ?? 0,
+    points: (json['points'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -88,11 +92,11 @@ class ImpactBadge {
   });
 
   factory ImpactBadge.fromJson(Map<String, dynamic> json) => ImpactBadge(
-    name: json['name'],
-    rule: json['rule'],
-    image: json['image'],
-    earned: json['earned'],
-    percent: json['percent'],
+    name: (json['name'] ?? '').toString(),
+    rule: (json['rule'] ?? '').toString(),
+    image: (json['image'] ?? '').toString(),
+    earned: json['earned'] == true,
+    percent: (json['percent'] as num?)?.toInt() ?? 0,
   );
 }
 
@@ -111,10 +115,10 @@ class LeaderRow {
   });
 
   factory LeaderRow.fromJson(Map<String, dynamic> json) => LeaderRow(
-    rank: json['rank'],
-    username: json['username'],
-    points: json['points'],
-    isMe: json['is_me'] ?? false,
+    rank: (json['rank'] as num?)?.toInt() ?? 0,
+    username: (json['username'] ?? '').toString(),
+    points: (json['points'] as num?)?.toInt() ?? 0,
+    isMe: json['is_me'] == true,
   );
 }
 
@@ -133,14 +137,27 @@ class Leaderboard {
   });
 
   factory Leaderboard.fromJson(Map<String, dynamic> json) => Leaderboard(
-    period: json['period'],
-    rows: [for (final row in json['leaderboard']) LeaderRow.fromJson(row)],
-    myRank: json['my_rank'] == null
-        ? null
-        : LeaderRow.fromJson(json['my_rank']),
+    period: (json['period'] ?? 'bulan').toString(),
+    rows: [
+      for (final row
+          in json['leaderboard'] is List
+              ? json['leaderboard'] as List
+              : const [])
+        if (row is Map) LeaderRow.fromJson(Map<String, dynamic>.from(row)),
+    ],
+    myRank: json['my_rank'] is Map
+        ? LeaderRow.fromJson(Map<String, dynamic>.from(json['my_rank'] as Map))
+        : null,
     pointsInfo: [
-      for (final info in json['points_info'])
-        MapEntry(info['label'] as String, info['points'] as int),
+      for (final info
+          in json['points_info'] is List
+              ? json['points_info'] as List
+              : const [])
+        if (info is Map)
+          MapEntry(
+            (info['label'] ?? '').toString(),
+            (info['points'] as num?)?.toInt() ?? 0,
+          ),
     ],
   );
 }
@@ -171,21 +188,40 @@ class Dashboard {
   });
 
   factory Dashboard.fromJson(Map<String, dynamic> json) => Dashboard(
-    period: json['period'],
-    points: json['points'],
-    stats: [for (final stat in json['stats']) Stat.fromJson(stat)],
-    badges: [for (final badge in json['badges']) ImpactBadge.fromJson(badge)],
-    earnedCount: json['earned_count'],
-    leaderboard: [
-      for (final row in json['leaderboard']) LeaderRow.fromJson(row),
+    period: (json['period'] ?? 'bulan').toString(),
+    points: (json['points'] as num?)?.toInt() ?? 0,
+    stats: [
+      for (final stat
+          in json['stats'] is List ? json['stats'] as List : const [])
+        if (stat is Map) Stat.fromJson(Map<String, dynamic>.from(stat)),
     ],
-    myRank: json['my_rank'] == null
-        ? null
-        : LeaderRow.fromJson(json['my_rank']),
-    nextStep: json['next_step'] == null
-        ? null
-        : Challenge.fromJson(json['next_step']),
-    challenges: [for (final c in json['challenges']) Challenge.fromJson(c)],
-    challengeTotal: json['challenge_total'],
+    badges: [
+      for (final badge
+          in json['badges'] is List ? json['badges'] as List : const [])
+        if (badge is Map)
+          ImpactBadge.fromJson(Map<String, dynamic>.from(badge)),
+    ],
+    earnedCount: (json['earned_count'] as num?)?.toInt() ?? 0,
+    leaderboard: [
+      for (final row
+          in json['leaderboard'] is List
+              ? json['leaderboard'] as List
+              : const [])
+        if (row is Map) LeaderRow.fromJson(Map<String, dynamic>.from(row)),
+    ],
+    myRank: json['my_rank'] is Map
+        ? LeaderRow.fromJson(Map<String, dynamic>.from(json['my_rank'] as Map))
+        : null,
+    nextStep: json['next_step'] is Map
+        ? Challenge.fromJson(
+            Map<String, dynamic>.from(json['next_step'] as Map),
+          )
+        : null,
+    challenges: [
+      for (final c
+          in json['challenges'] is List ? json['challenges'] as List : const [])
+        if (c is Map) Challenge.fromJson(Map<String, dynamic>.from(c)),
+    ],
+    challengeTotal: (json['challenge_total'] as num?)?.toInt() ?? 0,
   );
 }

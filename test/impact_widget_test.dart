@@ -159,7 +159,7 @@ void main() {
     expect(loginTapped, isTrue);
   });
 
-  testWidgets('Akun lembaga dari respons /api/auth/login/ diarahkan ke papan peringkat', (tester) async {
+  testWidgets('Akun lembaga dari respons /api/auth/login/ diblokir dan bisa membuka papan peringkat', (tester) async {
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -188,6 +188,13 @@ void main() {
     );
 
     await tester.pumpWidget(_wrapWithCookie(req, const ImpactDashboardPage()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Khusus Akun Personal'), findsOneWidget);
+    expect(find.text('Lihat papan peringkat'), findsOneWidget);
+    expect(requestedUrls.any((u) => u.contains('/dampak/api/dashboard/')), isFalse);
+
+    await tester.tap(find.text('Lihat papan peringkat'));
     await tester.pumpAndSettle();
 
     expect(find.text('@rania'), findsOneWidget);

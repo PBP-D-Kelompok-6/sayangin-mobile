@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../../auth/auth_provider.dart';
+import '../../auth/screens/login_page.dart';
 import '../impact_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -27,6 +29,15 @@ class LeaderboardPage extends StatefulWidget {
 class _LeaderboardPageState extends State<LeaderboardPage> {
   late String _period = widget.initialPeriod;
   late Future<Leaderboard> _future;
+  int? _loadedAuthVersion;
+
+  AuthProvider? _maybeAuth(BuildContext context, {bool listen = false}) {
+    try {
+      return Provider.of<AuthProvider>(context, listen: listen);
+    } on ProviderNotFoundException {
+      return null;
+    }
+  }
 
   @override
   void initState() {
@@ -45,24 +56,38 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     _reload();
   }
 
-  void _handleGuestLogin() {
+  Future<void> _handleGuestLogin() async {
     if (widget.onLoginRequested != null) {
       widget.onLoginRequested!();
-    } else {
-      showImpactToast(context, 'Masuk melalui halaman login untuk melihat posisimu.');
+      return;
     }
+    final loggedIn = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+    );
+    if (loggedIn == true && mounted) _reload();
   }
 
   @override
   Widget build(BuildContext context) {
-    final loggedIn = context.watch<CookieRequest>().loggedIn;
+    final auth = _maybeAuth(context, listen: true);
+    final request = context.read<CookieRequest>();
+    final loggedIn = (auth?.isLoggedIn == true) || request.loggedIn;
+    if (auth != null &&
+        _loadedAuthVersion != null &&
+        _loadedAuthVersion != auth.authVersion) {
+      _loadedAuthVersion = auth.authVersion;
+      _load();
+    } else {
+      _loadedAuthVersion ??= auth?.authVersion;
+    }
     return Scaffold(
       appBar: buildImpactAppBar(context, title: 'Papan peringkat', showAvatar: loggedIn),
       body: FutureBuilder<Leaderboard>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return ErrorView(error: snapshot.error!, onRetry: _reload);
+            return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
           }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final data = snapshot.data!;
@@ -78,8 +103,10 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                const ImpactBreadcrumb(parent: 'Dampak', current: 'Papan peringkat'),
-                const SizedBox(height: 14),
+                if (Navigator.canPop(context)) ...[
+                  const ImpactBreadcrumb(parent: 'Dampak', current: 'Papan peringkat'),
+                  const SizedBox(height: 14),
+                ],
                 const ImpactEyebrow('Komunitas Sayangin'),
                 const SizedBox(height: 4),
                 Wrap(

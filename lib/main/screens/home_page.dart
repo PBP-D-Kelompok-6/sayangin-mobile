@@ -150,7 +150,9 @@ class _HomePageState extends State<HomePage> {
     } else {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const ImpactDashboardPage()),
+        MaterialPageRoute(
+          builder: (_) => ImpactDashboardPage(onLoginRequested: _openLogin),
+        ),
       );
     }
   }
@@ -158,7 +160,9 @@ class _HomePageState extends State<HomePage> {
   void _openLeaderboard() {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const LeaderboardPage()),
+      MaterialPageRoute(
+        builder: (_) => LeaderboardPage(onLoginRequested: _openLogin),
+      ),
     );
   }
 

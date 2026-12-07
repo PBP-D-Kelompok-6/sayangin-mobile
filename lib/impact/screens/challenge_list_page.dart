@@ -25,6 +25,7 @@ class ChallengeListPage extends StatefulWidget {
 class _ChallengeListPageState extends State<ChallengeListPage> {
   String _kind = '';
   String _status = '';
+  bool _deleting = false;
   late Future<List<Challenge>> _future;
 
   ImpactApi get _api => ImpactApi(context.read<CookieRequest>());
@@ -58,18 +59,26 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
   }
 
   Future<void> _delete(Challenge challenge) async {
+    if (_deleting) return;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => _DeleteChallengeDialog(title: challenge.title),
     );
     if (confirmed != true || !mounted) return;
+    setState(() => _deleting = true);
     try {
       await _api.deleteChallenge(challenge.id);
       if (!mounted) return;
       showImpactToast(context, 'Tantangan dihapus.');
       _reload();
-    } catch (e) {
-      if (mounted) showImpactToast(context, 'Gagal menghapus: $e');
+    } on ImpactApiException catch (e) {
+      if (mounted) showImpactToast(context, e.message);
+    } catch (_) {
+      if (mounted) {
+        showImpactToast(context, 'Gagal menghapus tantangan. Periksa koneksi lalu coba lagi.');
+      }
+    } finally {
+      if (mounted) setState(() => _deleting = false);
     }
   }
 
@@ -80,7 +89,7 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
       body: FutureBuilder<List<Challenge>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.hasError) return ErrorView(error: snapshot.error!, onRetry: _reload);
+          if (snapshot.hasError) return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final rows = snapshot.data!;
           final showFilters = rows.isNotEmpty || _hasFilter;
@@ -151,7 +160,7 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
                       challenge: challenge,
                       onTap: () => _openForm(challenge),
                       onEdit: () => _openForm(challenge),
-                      onDelete: () => _delete(challenge),
+                      onDelete: _deleting ? null : () => _delete(challenge),
                     ),
               ],
             ),

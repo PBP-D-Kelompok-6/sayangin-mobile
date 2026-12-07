@@ -33,9 +33,9 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   String _period = 'bulan';
   Future<Dashboard>? _future;
 
-  AuthProvider? _maybeAuth(BuildContext context) {
+  AuthProvider? _maybeAuth(BuildContext context, {bool listen = false}) {
     try {
-      return context.read<AuthProvider>();
+      return Provider.of<AuthProvider>(context, listen: listen);
     } on ProviderNotFoundException {
       return null;
     }
@@ -48,14 +48,17 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
     return null;
   }
 
-  // Tamu dan akun lembaga tidak punya dashboard: sama seperti web, langsung ke papan peringkat publik.
-  bool _showsLeaderboardOnly(CookieRequest request, AuthProvider? auth) {
-    if (!request.loggedIn) return true;
+  bool _isLembagaAccount(CookieRequest request, AuthProvider? auth) {
     if (auth?.isLembaga == true) return true;
     final role = (_sessionUser(request)?['role'] ?? request.jsonData['role'])
         ?.toString()
         .toUpperCase();
     return role == 'LEMBAGA';
+  }
+
+  bool _isGuest(CookieRequest request, AuthProvider? auth) {
+    if (auth != null) return !auth.isLoggedIn && !request.loggedIn;
+    return !request.loggedIn;
   }
 
   void _load() {
@@ -66,7 +69,12 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
 
   Future<void> _open(Widget page) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
-    if (mounted) _reload();
+    if (!mounted) return;
+    final request = context.read<CookieRequest>();
+    final auth = _maybeAuth(context);
+    if (!_isLembagaAccount(request, auth) && !_isGuest(request, auth)) {
+      _reload();
+    }
   }
 
   String? _resolveUsername(Dashboard data) {
@@ -85,8 +93,55 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
   @override
   Widget build(BuildContext context) {
     final request = context.read<CookieRequest>();
-    final auth = _maybeAuth(context);
-    if (_showsLeaderboardOnly(request, auth)) {
+    final auth = _maybeAuth(context, listen: true);
+    if (_isLembagaAccount(request, auth)) {
+      _future = null;
+      return Scaffold(
+        appBar: buildImpactAppBar(context, title: 'Dampak', showAvatar: false),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 360),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.volunteer_activism_outlined,
+                    size: 48,
+                    color: ImpactColors.maroon,
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Khusus Akun Personal',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: ImpactColors.ink,
+                        ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Dasbor Dampak hanya tersedia untuk akun Personal. Akun Lembaga Mitra berfokus pada pengelolaan kebutuhan dan penerimaan donasi.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: ImpactColors.inkSoft,
+                          height: 1.45,
+                        ),
+                  ),
+                  const SizedBox(height: 18),
+                  OutlinedButton(
+                    onPressed: () => _open(LeaderboardPage(initialPeriod: _period)),
+                    style: impactOutlinePillStyle(),
+                    child: const Text('Lihat papan peringkat'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+    if (_isGuest(request, auth)) {
       _future = null; // setelah login, dashboard dimuat ulang
       return LeaderboardPage(onLoginRequested: widget.onLoginRequested);
     }
@@ -97,7 +152,7 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
-            return ErrorView(
+            return ImpactErrorView(
               error: snapshot.error!,
               onRetry: _reload,
               action: TextButton(
@@ -446,6 +501,10 @@ class _DashboardChallengeMiniCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final finished = challenge.remaining == 0;
+    final statusLabel = !challenge.isRunning
+        ? 'Berakhir'
+        : (finished ? 'Selesai' : 'Berjalan');
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -456,7 +515,7 @@ class _DashboardChallengeMiniCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const StatusPill('Berjalan'),
+                StatusPill(statusLabel, active: challenge.isRunning && !finished),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

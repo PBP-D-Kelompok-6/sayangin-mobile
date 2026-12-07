@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sayangin_mobile/impact/models.dart';
+import 'package:sayangin_mobile/impact/widgets.dart';
 
 // Memastikan JSON dari /dampak/api/... (impact/api.py di repo web) bisa dibaca model Dampak.
 // Bentuk JSON di sini disalin dari respons asli API.
@@ -120,5 +121,14 @@ void main() {
     });
     expect(leaderboard.rows.single.isMe, isTrue);
     expect(leaderboard.myRank?.username, 'nadia.r');
+  });
+
+  test('formatDate & formatDateRange memakai singkatan bulan Indonesia', () {
+    expect(formatDate(DateTime(2026, 5, 7)), '7 Mei 2026');
+    expect(formatDate(DateTime(2026, 12, 10)), '10 Des 2026');
+    expect(
+      formatDateRange(DateTime(2026, 8, 1), DateTime(2026, 10, 15)),
+      '1 Agu – 15 Okt 2026',
+    );
   });
 }

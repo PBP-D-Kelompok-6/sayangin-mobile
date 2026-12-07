@@ -37,7 +37,9 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
 
   String? _serverError(String field) {
     final errors = _serverErrors[field];
-    return errors is List && errors.isNotEmpty ? errors.first.toString() : null;
+    if (errors is List && errors.isNotEmpty) return errors.first.toString();
+    if (errors is String && errors.isNotEmpty) return errors;
+    return null;
   }
 
   InputDecoration _fieldDecoration({
@@ -83,7 +85,7 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
       firstDate: DateTime(2020),
       lastDate: DateTime(2100),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
     setState(() {
       if (isStart) {
         _start = picked;
@@ -120,10 +122,13 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
       );
       Navigator.pop(context, true);
     } on ImpactApiException catch (e) {
+      if (!mounted) return;
       setState(() => _serverErrors = e.fieldErrors);
-      if (mounted) showImpactToast(context, e.message);
-    } catch (e) {
-      if (mounted) showImpactToast(context, 'Gagal menyimpan: $e');
+      showImpactToast(context, e.message);
+    } catch (_) {
+      if (mounted) {
+        showImpactToast(context, 'Gagal menyimpan tantangan. Periksa koneksi lalu coba lagi.');
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -174,7 +179,7 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
                   const SizedBox(height: 10),
                   const _FieldLabel('Jenis aksi'),
                   DropdownButtonFormField<String>(
-                    initialValue: _kind,
+                    initialValue: challengeKinds.containsKey(_kind) ? _kind : null,
                     isExpanded: true,
                     hint: const Text('-----------'),
                     decoration: _fieldDecoration(errorText: _serverError('kind')),
