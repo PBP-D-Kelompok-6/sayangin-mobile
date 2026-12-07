@@ -150,7 +150,7 @@ class _AddressFormPageState extends State<AddressFormPage> {
             : 'Menampilkan ${res.results.length} hasil ($sourceLabel). Pilih salah satu:';
       });
     } catch (_) {
-      if (!mounted) return;
+      if (!mounted || _lookupController.text.trim() != query) return;
       setState(() {
         _searching = false;
         _suggestions = const [];

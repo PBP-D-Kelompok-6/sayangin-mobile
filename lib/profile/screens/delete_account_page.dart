@@ -74,7 +74,9 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     try {
       await _api.deleteAccount(
         password: widget.hasUsablePassword ? _passwordController.text : '',
-        confirmText: widget.hasUsablePassword ? '' : _confirmTextController.text.trim(),
+        confirmText: widget.hasUsablePassword
+            ? ''
+            : _confirmTextController.text.trim().toUpperCase(),
       );
       if (!mounted) return;
 

@@ -223,10 +223,9 @@ class _ProfilePageState extends State<ProfilePage> {
                 }
 
                 final overview = snapshot.data!;
-                final hasUsablePassword = auth.user?.hasUsablePassword ??
-                    (overview.isLembaga
-                        ? overview.lembaga!.user.hasUsablePassword
-                        : overview.personal!.user.hasUsablePassword);
+                final hasUsablePassword = overview.isLembaga
+                    ? overview.lembaga!.user.hasUsablePassword
+                    : overview.personal!.user.hasUsablePassword;
                 return RefreshIndicator(
                   onRefresh: () async {
                     _reload();

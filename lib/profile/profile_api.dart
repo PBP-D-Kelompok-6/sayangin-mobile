@@ -414,7 +414,12 @@ class ProfileApi {
   void _throwIfError(dynamic json, {String fallback = 'Terjadi kesalahan saat memuat profil.'}) {
     if (json is Map) {
       if (json.containsKey('detail')) {
-        throw ProfileApiException(json['detail'].toString());
+        final detail = json['detail'].toString();
+        throw ProfileApiException(
+          detail.startsWith('Authentication credentials')
+              ? 'Masuk dulu untuk melihat halaman ini.'
+              : detail,
+        );
       }
       if (json['status'] == 'error') {
         final rawErrors = json['errors'];
