@@ -7,6 +7,7 @@ class Product {
   final String priceLabel; // "Rp185.000", diformat server supaya sama dengan web
   final String category;
   final String categoryLabel;
+  final String condition;
   final String conditionLabel;
   final String size;
   final String city;
@@ -19,6 +20,12 @@ class Product {
   final String usedDuration;
   final List<String> photos;
   final bool inCart;
+  final int? weightGrams;
+  final bool isMine; // barang milik yang sedang login: tampil Edit/Hapus, bukan keranjang
+
+  // Hanya ada di Jualanku (/api/jualanku/)
+  final bool isDraft;
+  final bool isSold;
 
   Product.fromJson(Map<String, dynamic> json)
       : id = json['id'],
@@ -27,6 +34,7 @@ class Product {
         priceLabel = json['price_label'],
         category = json['category'],
         categoryLabel = json['category_label'],
+        condition = json['condition'] ?? '',
         conditionLabel = json['condition_label'],
         size = json['size'] ?? '',
         city = json['city'],
@@ -36,7 +44,11 @@ class Product {
         conditionNote = json['condition_note'] ?? '',
         usedDuration = json['used_duration'] ?? '',
         photos = [for (final p in json['photos'] ?? [json['photo']]) p as String],
-        inCart = json['in_cart'] ?? false;
+        inCart = json['in_cart'] ?? false,
+        weightGrams = json['weight_grams'],
+        isMine = json['is_mine'] ?? false,
+        isDraft = json['is_draft'] ?? false,
+        isSold = json['is_sold'] ?? false;
 }
 
 // Pilihan filter (kategori / kondisi) dari server, supaya sama dengan web
@@ -116,6 +128,7 @@ class Order {
   final String status;
   final String statusLabel;
   final String seller;
+  final String buyer;
   final String courierLabel;
   final String paymentLabel;
   final int subtotal;
@@ -126,10 +139,26 @@ class Order {
 
   // Hanya ada di detail pesanan (/api/pesanan/<id>/)
   final String recipient;
+  final String phone;
   final String address;
   final String city;
   final String trackingNumber;
+  final String eta; // "12–14 Des 2026"
   final List<OrderStep> steps;
+  final bool isSeller; // yang membuka adalah penjualnya
+  final (String, String)? nextAction; // (action, label), mis. ('confirm', 'Pesanan diterima'); null = tidak ada tombol
+
+  // Label pendek dan judul lacak, sama dengan Order.STATUS_SHORT / STATUS_TITLE di web
+  static const shortLabels = {'dibayar': 'Dibayar', 'dikemas': 'Dikemas', 'dikirim': 'Dikirim', 'tiba': 'Tiba', 'selesai': 'Selesai'};
+  static const titles = {
+    'dibayar': ('Pembayaran', 'diterima'),
+    'dikemas': ('Pesanan sedang', 'dikemas'),
+    'dikirim': ('Pesanan sedang', 'dikirim'),
+    'tiba': ('Pesanan sudah', 'tiba'),
+    'selesai': ('Pesanan', 'selesai'),
+  };
+
+  String get statusShort => shortLabels[status] ?? statusLabel;
 
   Order.fromJson(Map<String, dynamic> json)
       : id = json['id'],
@@ -137,6 +166,7 @@ class Order {
         status = json['status'],
         statusLabel = json['status_label'],
         seller = json['seller'],
+        buyer = json['buyer'] ?? '',
         courierLabel = json['courier_label'],
         paymentLabel = json['payment_label'],
         subtotal = json['subtotal'],
@@ -145,10 +175,14 @@ class Order {
         createdAt = DateTime.parse(json['created_at']).toLocal(),
         items = [for (final i in json['items']) OrderItem.fromJson(i)],
         recipient = json['recipient'] ?? '',
+        phone = json['phone'] ?? '',
         address = json['address'] ?? '',
         city = json['city'] ?? '',
         trackingNumber = json['tracking_number'] ?? '',
-        steps = [for (final s in json['steps'] ?? []) OrderStep.fromJson(s)];
+        eta = json['eta'] ?? '',
+        steps = [for (final s in json['steps'] ?? []) OrderStep.fromJson(s)],
+        isSeller = json['is_seller'] ?? false,
+        nextAction = json['next_action'] == null ? null : (json['next_action']['action'], json['next_action']['label']);
 }
 
 // ---------- Checkout (/api/checkout/) ----------
@@ -208,4 +242,27 @@ class Checkout {
         groups = [for (final g in json['groups']) CheckoutGroup.fromJson(g)],
         payments = [for (final p in json['payments']) Choice.fromJson(p)],
         subtotal = json['subtotal'];
+}
+
+// ---------- Jualanku (/api/jualanku/) ----------
+
+class SellerDashboard {
+  final List<Product> available;
+  final List<Product> drafts;
+  final List<Product> sold;
+  final List<Order> toHandle; // pesanan masuk yang menunggu dikemas/dikirim/tiba
+  final List<(String, int)> saleCounts; // ("Dibayar", 1), ...
+  final List<Choice> categories;
+  final List<Choice> conditions;
+  final List<String> sizes;
+
+  SellerDashboard.fromJson(Map<String, dynamic> json)
+      : available = [for (final p in json['available']) Product.fromJson(p)],
+        drafts = [for (final p in json['drafts']) Product.fromJson(p)],
+        sold = [for (final p in json['sold']) Product.fromJson(p)],
+        toHandle = [for (final o in json['to_handle']) Order.fromJson(o)],
+        saleCounts = [for (final c in json['sale_counts']) (c['label'] as String, c['count'] as int)],
+        categories = [for (final c in json['categories']) Choice.fromJson(c)],
+        conditions = [for (final c in json['conditions']) Choice.fromJson(c)],
+        sizes = [for (final s in json['sizes']) s as String];
 }

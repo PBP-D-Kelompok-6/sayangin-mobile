@@ -1,4 +1,4 @@
-// Checkout satu layar: alamat -> kurir per penjual -> metode bayar -> Bayar (desain C5)
+// Checkout 3 langkah (Figma 04 Mobile): alamat -> pengiriman per penjual -> pembayaran, lalu "Pesanan berhasil"
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -25,11 +25,15 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final _address = TextEditingController();
   final _city = TextEditingController();
 
+  int _step = 0; // 0 alamat, 1 pengiriman, 2 pembayaran
   int? _addressId; // alamat tersimpan yang dipilih; null = isi alamat baru
   final Map<int, String> _couriers = {}; // id penjual -> 'reguler' / 'kilat'
   String? _payment;
-  bool _paying = false;
+  bool _busy = false;
   String _pricedCity = ''; // kota yang dipakai untuk ongkir yang sedang tampil (alamat baru)
+
+  static const _steps = [('Alamat', 'pengiriman'), ('Pilih', 'pengiriman'), ('Metode', 'pembayaran')];
+  static const _next = ['Lanjut ke pengiriman', 'Lanjut bayar', 'Bayar sekarang'];
 
   @override
   void initState() {
@@ -54,41 +58,48 @@ class _CheckoutPageState extends State<CheckoutPage> {
     });
   }
 
-  // Alamat baru: hitung ulang ongkir ke kota yang diketik
-  void _repriceForCity() {
-    final city = _city.text.trim();
-    if (city.isEmpty || city == _pricedCity) return;
-    setState(() {
-      _pricedCity = city;
-      _checkout = _api.checkout(city: city);
-    });
-  }
-
   int _shipping(Checkout c) => c.groups.fold(0, (sum, g) {
         final chosen = g.couriers.where((o) => o.value == _couriers[g.sellerId]);
         return sum + (chosen.isEmpty ? 0 : chosen.first.cost);
       });
 
-  Future<void> _pay(Checkout c) async {
-    final messenger = ScaffoldMessenger.of(context);
-    if (_addressId == null && !_formKey.currentState!.validate()) return;
-    if (_addressId == null && _city.text.trim() != _pricedCity) {
-      // ongkir bisa berubah mengikuti kota; tampilkan total yang benar dulu sebelum bayar
-      _repriceForCity();
-      messenger.showSnackBar(const SnackBar(content: Text('Ongkir disesuaikan dengan kotamu. Cek total, lalu tekan Bayar lagi.')));
-      return;
+  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+
+  Future<void> _continue(Checkout c) async {
+    if (_step == 0) {
+      if (_addressId == null) {
+        if (!_formKey.currentState!.validate()) return;
+        final city = _city.text.trim();
+        if (city != _pricedCity) {
+          // alamat baru: hitung ulang ongkir ke kota yang diketik sebelum memilih kurir
+          setState(() {
+            _busy = true;
+            _pricedCity = city;
+            _checkout = _api.checkout(city: city);
+          });
+          try {
+            await _checkout;
+          } on Exception {
+            // error ditampilkan oleh AsyncView
+          }
+          if (!mounted) return;
+          setState(() => _busy = false);
+        }
+      }
+      setState(() => _step = 1);
+    } else if (_step == 1) {
+      if (c.groups.any((g) => _couriers[g.sellerId] == null)) return _say('Pilih kurir untuk setiap penjual dulu.');
+      setState(() => _step = 2);
+    } else {
+      if (_payment == null) return _say('Pilih metode pembayaran.');
+      await _pay();
     }
-    if (c.groups.any((g) => _couriers[g.sellerId] == null)) {
-      messenger.showSnackBar(const SnackBar(content: Text('Pilih kurir untuk setiap penjual dulu.')));
-      return;
-    }
-    if (_payment == null) {
-      messenger.showSnackBar(const SnackBar(content: Text('Pilih metode pembayaran.')));
-      return;
-    }
-    setState(() => _paying = true);
+  }
+
+  Future<void> _pay() async {
+    setState(() => _busy = true);
     try {
-      await _api.pay({
+      final ids = await _api.pay({
         if (_addressId != null)
           'address_id': '$_addressId'
         else ...{
@@ -101,167 +112,281 @@ class _CheckoutPageState extends State<CheckoutPage> {
         'payment': _payment!,
       });
       if (!mounted) return;
-      messenger.showSnackBar(const SnackBar(content: Text('Pembayaran diterima. Terima kasih sudah memilih preloved!')));
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const OrdersPage()));
+      Navigator.pushReplacement(context, marketRoute(OrderSuccessPage(orderIds: ids)));
     } on MarketplaceApiException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+      _say(e.message);
     } finally {
-      if (mounted) setState(() => _paying = false);
+      if (mounted) setState(() => _busy = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Checkout')),
-      body: AsyncView<Checkout>(
-        future: _checkout,
-        onRetry: () => setState(() => _load(_addressId)),
-        builder: (c) {
-          final shipping = _shipping(c);
-          return Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    _section('Dikirim ke'),
-                    ..._addressPicker(c),
-                    for (final g in c.groups) ..._sellerGroup(g),
-                    _section('Metode pembayaran'),
-                    Wrap(
-                      spacing: 8,
-                      children: [
-                        for (final p in c.payments)
-                          ChoiceChip(
-                            label: Text(p.label),
-                            selected: _payment == p.value,
-                            onSelected: (_) => setState(() => _payment = p.value),
-                          ),
-                      ],
-                    ),
-                    _section('Rincian biaya'),
-                    _costRow('Subtotal (${c.groups.fold(0, (n, g) => n + g.items.length)} barang)', rupiah(c.subtotal)),
-                    _costRow('Ongkir', rupiah(shipping)),
-                  ],
-                ),
-              ),
-              SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Row(
+    final (title, accent) = _steps[_step];
+    return PopScope(
+      canPop: _step == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(() => _step--); // tombol kembali = langkah sebelumnya
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const MarketTitle('Check', 'out', size: 22, space: false)),
+        body: AsyncView<Checkout>(
+          future: _checkout,
+          onRetry: () => setState(() => _load(_addressId)),
+          builder: (c) {
+            final shipping = _shipping(c);
+            return Column(
+              children: [
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('TOTAL', style: TextStyle(fontSize: 12, color: MarketColors.inkMuted)),
-                            Text(rupiah(c.subtotal + shipping),
-                                style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
-                          ],
+                      Text('LANGKAH ${_step + 1}/3', style: mono(11)),
+                      const SizedBox(height: 6),
+                      MarketTitle(title, accent, size: 30),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(2),
+                        child: LinearProgressIndicator(
+                          value: (_step + 1) / 3,
+                          minHeight: 3,
+                          backgroundColor: MarketColors.border,
                         ),
                       ),
-                      FilledButton(
-                        onPressed: _paying ? null : () => _pay(c),
-                        child: Text(_paying ? 'Memproses...' : 'Bayar'),
-                      ),
+                      if (_step == 0) ..._addressStep(c),
+                      if (_step == 1) ..._shippingStep(c),
+                      if (_step == 2) ..._paymentStep(c, shipping),
                     ],
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+                _totalBar(c, shipping),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 
-  List<Widget> _addressPicker(Checkout c) {
-    return [
-      for (final a in c.addresses)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(_addressId == a.id ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-              color: MarketColors.maroon),
-          title: Text('${a.recipient} · ${a.labelDisplay}'),
-          subtitle: Text('${a.address}, ${a.city}${a.phone.isEmpty ? '' : '\n${a.phone}'}'),
-          onTap: () => setState(() {
-            _pricedCity = ''; // ongkir sekarang mengikuti alamat tersimpan ini
-            _load(a.id);
-          }),
+  // Bar gelap di bawah: TOTAL + tombol langkah berikutnya
+  Widget _totalBar(Checkout c, int shipping) => Container(
+        color: MarketColors.ink,
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+            child: Row(children: [
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+                  Text('TOTAL', style: mono(10, color: Colors.white60)),
+                  Text(rupiah(c.subtotal + shipping), style: serif(26, color: Colors.white)),
+                ]),
+              ),
+              PillButton(
+                _busy ? 'Memproses…' : _next[_step],
+                style: PillStyle.light,
+                onPressed: _busy ? null : () => _continue(c),
+              ),
+            ]),
+          ),
         ),
-      ListTile(
-        contentPadding: EdgeInsets.zero,
-        leading: Icon(_addressId == null ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-            color: MarketColors.maroon),
-        title: const Text('Alamat baru'),
-        onTap: () => setState(() => _addressId = null),
-      ),
-      if (_addressId == null)
-        Form(
-          key: _formKey,
-          child: Column(
-            children: [
+      );
+
+  // Kartu pilihan bergaris; garis hitam tebal saat terpilih
+  Widget _option({
+    required bool selected,
+    required String title,
+    String subtitle = '',
+    String trailing = '',
+    required VoidCallback onTap,
+  }) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(14),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                  color: selected ? MarketColors.ink : MarketColors.borderStrong, width: selected ? 1.6 : 1),
+            ),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+                  size: 20, color: MarketColors.ink),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(title, style: sans(15, weight: FontWeight.w600)),
+                  if (subtitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(subtitle, style: sans(13, color: MarketColors.inkMuted).copyWith(height: 1.4)),
+                  ],
+                ]),
+              ),
+              if (trailing.isNotEmpty) Text(trailing, style: sans(14, weight: FontWeight.w600)),
+            ]),
+          ),
+        ),
+      );
+
+  List<Widget> _addressStep(Checkout c) => [
+        const Eyebrow('Dikirim ke'),
+        for (final a in c.addresses)
+          _option(
+            selected: _addressId == a.id,
+            title: '${a.recipient} · ${a.labelDisplay}',
+            subtitle: '${a.address}, ${a.city}${a.phone.isEmpty ? '' : '\n${a.phone}'}',
+            onTap: () => setState(() {
+              _pricedCity = ''; // ongkir sekarang mengikuti alamat tersimpan ini
+              _couriers.clear();
+              _load(a.id);
+            }),
+          ),
+        _option(
+          selected: _addressId == null,
+          title: 'Alamat baru',
+          subtitle: 'Isi nama, nomor HP, alamat, dan kota',
+          onTap: () => setState(() => _addressId = null),
+        ),
+        if (_addressId == null)
+          Form(
+            key: _formKey,
+            child: Column(children: [
               _field(_recipient, 'Nama penerima'),
               _field(_phone, 'Nomor HP', keyboard: TextInputType.phone),
               _field(_address, 'Alamat lengkap'),
-              Focus(
-                onFocusChange: (hasFocus) {
-                  if (!hasFocus) _repriceForCity();
-                },
-                child: _field(_city, 'Kota', onSubmitted: (_) => _repriceForCity()),
-              ),
-            ],
+              _field(_city, 'Kota'),
+            ]),
           ),
-        ),
-    ];
+      ];
+
+  String get _addressSummary {
+    if (_addressId == null) return '${_recipient.text} · ${_phone.text}\n${_address.text}, ${_city.text}';
+    return '';
   }
 
-  List<Widget> _sellerGroup(CheckoutGroup g) {
+  Widget _addressCard(Checkout c) {
+    final saved = c.addresses.where((a) => a.id == _addressId);
+    final text = saved.isEmpty
+        ? _addressSummary
+        : '${saved.first.recipient} · ${saved.first.phone}\n${saved.first.address}, ${saved.first.city}';
+    return Text(text, style: sans(14).copyWith(height: 1.45));
+  }
+
+  List<Widget> _shippingStep(Checkout c) => [
+        Eyebrow('Dikirim ke', onEdit: () => setState(() => _step = 0)),
+        _addressCard(c),
+        for (final g in c.groups) ...[
+          Eyebrow('Dari @${g.seller} · ${g.items.length} barang'),
+          for (final p in g.items)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(children: [
+                ClipRRect(borderRadius: BorderRadius.circular(10), child: ProductPhoto(p.photo, size: 48)),
+                const SizedBox(width: 12),
+                Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14))),
+                Text(p.priceLabel, style: sans(14, weight: FontWeight.w600)),
+              ]),
+            ),
+          for (final o in g.couriers)
+            _option(
+              selected: _couriers[g.sellerId] == o.value,
+              title: o.label,
+              trailing: rupiah(o.cost),
+              onTap: () => setState(() => _couriers[g.sellerId] = o.value),
+            ),
+        ],
+      ];
+
+  List<Widget> _paymentStep(Checkout c, int shipping) {
+    final itemCount = c.groups.fold(0, (n, g) => n + g.items.length);
     return [
-      _section('Dari @${g.seller}'),
-      for (final p in g.items)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: ClipRRect(borderRadius: BorderRadius.circular(8), child: ProductPhoto(p.photo, size: 48)),
-          title: Text(p.name),
-          trailing: Text(p.priceLabel, style: const TextStyle(fontWeight: FontWeight.w700)),
-        ),
-      const Text('Kurir', style: TextStyle(fontWeight: FontWeight.w600)),
-      for (final o in g.couriers)
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          dense: true,
-          leading: Icon(_couriers[g.sellerId] == o.value ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-              color: MarketColors.maroon),
-          title: Text(o.label),
-          trailing: Text(rupiah(o.cost)),
-          onTap: () => setState(() => _couriers[g.sellerId] = o.value),
-        ),
+      Eyebrow('Dikirim ke', onEdit: () => setState(() => _step = 0)),
+      _addressCard(c),
+      Eyebrow('Pengiriman', onEdit: () => setState(() => _step = 1)),
+      for (final g in c.groups)
+        Text('@${g.seller} · ${g.couriers.firstWhere((o) => o.value == _couriers[g.sellerId]).label}',
+            style: sans(14).copyWith(height: 1.45)),
+      const Eyebrow('Bayar dengan'),
+      for (final p in c.payments)
+        _option(selected: _payment == p.value, title: p.label, onTap: () => setState(() => _payment = p.value)),
+      const Eyebrow('Rincian biaya'),
+      _costRow('Subtotal ($itemCount barang)', rupiah(c.subtotal)),
+      _costRow('Ongkir', rupiah(shipping)),
+      const Divider(height: 20),
+      _costRow('Total', rupiah(c.subtotal + shipping), bold: true),
     ];
   }
 
-  Widget _section(String title) => Padding(
-        padding: const EdgeInsets.only(top: 20, bottom: 8),
-        child: Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
-      );
+  Widget _costRow(String label, String value, {bool bold = false}) {
+    final style = sans(14, weight: bold ? FontWeight.w700 : FontWeight.w400);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(children: [Expanded(child: Text(label, style: style)), Text(value, style: style)]),
+    );
+  }
 
-  Widget _costRow(String label, String value) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(children: [Expanded(child: Text(label)), Text(value)]),
-      );
-
-  Widget _field(TextEditingController c, String label,
-          {TextInputType? keyboard, ValueChanged<String>? onSubmitted}) =>
-      Padding(
+  Widget _field(TextEditingController c, String label, {TextInputType? keyboard}) => Padding(
         padding: const EdgeInsets.only(bottom: 12),
         child: TextFormField(
           controller: c,
           keyboardType: keyboard,
-          onFieldSubmitted: onSubmitted,
-          decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
+          decoration: InputDecoration(labelText: label),
           validator: (v) => (v == null || v.trim().isEmpty) ? '$label wajib diisi' : null,
         ),
       );
+}
+
+// Setelah bayar (Figma 04 · Berhasil)
+class OrderSuccessPage extends StatelessWidget {
+  final List<int> orderIds; // satu pesanan per penjual
+
+  const OrderSuccessPage({super.key, required this.orderIds});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Center(
+                child: CircleAvatar(
+                  radius: 36,
+                  backgroundColor: MarketColors.ink,
+                  child: Icon(Icons.check, color: Colors.white, size: 36),
+                ),
+              ),
+              const SizedBox(height: 24),
+              const Center(child: MarketTitle('Pesanan', 'berhasil', size: 36)),
+              const SizedBox(height: 10),
+              Text(
+                orderIds.length > 1
+                    ? 'Pembayaran diterima. Barangmu dibagi jadi ${orderIds.length} pesanan, satu per penjual.'
+                    : 'Pembayaran diterima. Terima kasih sudah memilih preloved!',
+                textAlign: TextAlign.center,
+                style: sans(15, color: MarketColors.inkMuted).copyWith(height: 1.5),
+              ),
+              const SizedBox(height: 32),
+              PillButton(
+                'Lihat pesanan',
+                onPressed: () => Navigator.pushReplacement(
+                  context,
+                  marketRoute(orderIds.length == 1 ? OrderDetailPage(orderId: orderIds.first) : const OrdersPage()),
+                ),
+              ),
+              const SizedBox(height: 10),
+              PillButton('Belanja lagi', style: PillStyle.outline, onPressed: () => popToCatalog(context)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
