@@ -28,6 +28,7 @@ class _AddressListPageState extends State<AddressListPage> {
   final _searchController = TextEditingController();
   Timer? _searchDebounce;
   late Future<List<UserAddress>> _future;
+  bool _hasAnyAddress = false;
   bool _busyAction = false;
 
   ProfileApi get _api => widget.api ?? ProfileApi(context.read<CookieRequest>());
@@ -49,10 +50,20 @@ class _AddressListPageState extends State<AddressListPage> {
   }
 
   void _load() {
-    _future = _api.fetchAddresses(
-      label: _selectedLabel == 'ALL' ? '' : _selectedLabel,
-      query: _searchController.text.trim(),
-    );
+    final hasFilter = _hasFilter;
+    _future = _api
+        .fetchAddresses(
+          label: _selectedLabel == 'ALL' ? '' : _selectedLabel,
+          query: _searchController.text.trim(),
+        )
+        .then((list) {
+          if (!hasFilter) {
+            _hasAnyAddress = list.isNotEmpty;
+          } else if (list.isNotEmpty) {
+            _hasAnyAddress = true;
+          }
+          return list;
+        });
   }
 
   void _reload() => setState(_load);
@@ -71,7 +82,7 @@ class _AddressListPageState extends State<AddressListPage> {
         builder: (_) => AddressFormPage(
           address: address,
           user: widget.user,
-          defaultPrimary: address == null,
+          defaultPrimary: address == null && !_hasAnyAddress,
           api: widget.api,
         ),
       ),

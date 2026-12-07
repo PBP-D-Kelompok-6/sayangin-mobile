@@ -129,12 +129,20 @@ class AuthApi {
   }
 
   Future<void> clearLocalSession() async {
-    await request.init();
     request.loggedIn = false;
     request.jsonData = {};
     request.cookies = {};
     request.headers.remove('cookie');
-    await request.persist('{}');
+    try {
+      await request.init();
+      request.loggedIn = false;
+      request.jsonData = {};
+      request.cookies = {};
+      request.headers.remove('cookie');
+      await request.persist('{}');
+    } catch (_) {
+      // Tetap kosongkan state di memori bila penyimpanan lokal belum tersedia.
+    }
   }
 
   AuthApiException _parseError(dynamic json, {required String fallback}) {
