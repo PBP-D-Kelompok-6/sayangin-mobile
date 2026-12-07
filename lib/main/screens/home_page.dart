@@ -10,6 +10,7 @@ import '../../auth/screens/register_page.dart';
 import '../../impact/screens/impact_dashboard_page.dart';
 import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
+import '../../lemari/screens/lemari_page.dart';
 import '../../marketplace/screens/catalog_page.dart';
 import '../../marketplace/widgets.dart' show marketRoute;
 import '../../profile/screens/profile_page.dart';
@@ -50,9 +51,21 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             ProfilePage(key: ValueKey('lembaga-profile-${auth.authVersion}')),
           ]
         : <Widget>[
-            HomePage(onNavigateToImpact: () => _selectTab(1)),
+            HomePage(
+              onNavigateToImpact: () => _selectTab(1),
+              onNavigateToLemari: () => _selectTab(2),
+            ),
             ImpactDashboardPage(
               key: ValueKey('impact-${auth.authVersion}'),
+              onLoginRequested: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+            ),
+            LemariPage(
+              key: ValueKey('lemari-${auth.authVersion}'),
               onLoginRequested: () {
                 Navigator.push(
                   context,
@@ -86,6 +99,11 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               selectedIcon: Icon(Icons.auto_awesome, color: AppColors.maroon),
               label: 'Dampak',
             ),
+            NavigationDestination(
+              icon: Icon(Icons.checkroom_outlined),
+              selectedIcon: Icon(Icons.checkroom, color: AppColors.maroon),
+              label: 'Lemari',
+            ),
           ];
 
     final safeIndex = _currentIndex.clamp(0, pages.length - 1);
@@ -110,8 +128,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToImpact;
+  final VoidCallback? onNavigateToLemari;
 
-  const HomePage({super.key, this.onNavigateToImpact});
+  const HomePage({super.key, this.onNavigateToImpact, this.onNavigateToLemari});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -152,6 +171,19 @@ class _HomePageState extends State<HomePage> {
         context,
         MaterialPageRoute(
           builder: (_) => ImpactDashboardPage(onLoginRequested: _openLogin),
+        ),
+      );
+    }
+  }
+
+  void _openLemari() {
+    if (widget.onNavigateToLemari != null) {
+      widget.onNavigateToLemari!();
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LemariPage(onLoginRequested: _openLogin),
         ),
       );
     }
@@ -285,6 +317,7 @@ class _HomePageState extends State<HomePage> {
         user: auth.isLoggedIn ? user : null,
         onOpenProfile: _openProfile,
         onOpenImpact: _openImpact,
+        onOpenLemari: _openLemari,
         onOpenLeaderboard: _openLeaderboard,
         onOpenLogin: _openLogin,
         onOpenRegister: _openRegister,
@@ -361,6 +394,7 @@ class _HomePageState extends State<HomePage> {
           SectionTitle('Jelajahi modul'),
           _ModuleGrid(
             onOpenImpact: _openImpact,
+            onOpenLemari: _openLemari,
             onOpenLeaderboard: _openLeaderboard,
             onComingSoon: _showComingSoon,
           ),
@@ -546,11 +580,13 @@ class _StatementCard extends StatelessWidget {
 
 class _ModuleGrid extends StatelessWidget {
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenLemari;
   final VoidCallback onOpenLeaderboard;
   final ValueChanged<String> onComingSoon;
 
   const _ModuleGrid({
     required this.onOpenImpact,
+    required this.onOpenLemari,
     required this.onOpenLeaderboard,
     required this.onComingSoon,
   });
@@ -588,7 +624,7 @@ class _ModuleGrid extends StatelessWidget {
         subtitle: 'Catat & rawat isi lemarimu dengan pengingat',
         icon: Icons.checkroom_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Lemari Digital'),
+        onTap: onOpenLemari,
       ),
       (
         number: '05',
@@ -826,6 +862,7 @@ class _AppDrawer extends StatelessWidget {
   final AuthUser? user;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenLemari;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenLogin;
   final VoidCallback onOpenRegister;
@@ -836,6 +873,7 @@ class _AppDrawer extends StatelessWidget {
     required this.user,
     required this.onOpenProfile,
     required this.onOpenImpact,
+    required this.onOpenLemari,
     required this.onOpenLeaderboard,
     required this.onOpenLogin,
     required this.onOpenRegister,
@@ -1016,12 +1054,13 @@ class _AppDrawer extends StatelessWidget {
             ListTile(
               leading: const Icon(
                 Icons.checkroom_outlined,
-                color: AppColors.inkMuted,
+                color: AppColors.ink,
               ),
               title: const Text('Lemari Digital'),
+              subtitle: const Text('Isi lemari & pengingat barang lama'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Lemari Digital');
+                onOpenLemari();
               },
             ),
             ListTile(

@@ -114,7 +114,17 @@ Alamat dasar: `https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id`
 | DELETE | `/marketplace/api/jualanku/<id>/` | Menghapus barang | Pemilik barang, selama belum terjual |
 
 ### Lemari Digital (Daffa)
-*Menyusul.*
+| Method | Endpoint | Fungsi | Akses |
+|:---|:---|:---|:---|
+| GET | `/lemari/api/ringkasan/` | Jumlah barang, dijual, dan didonasikan; daftar barang dengan pengingat aktif; pilihan kategori & "terakhir dipakai" untuk form | Akun personal |
+| GET | `/lemari/api/barang/?sort=listed\|usage\|category&tab=dijual\|didonasikan` | Daftar barang di lemari pengguna, bisa diurutkan dan difilter (sama dengan web) | Akun personal |
+| POST | `/lemari/api/barang/` | Mencatat barang baru ke lemari | Akun personal |
+| GET | `/lemari/api/barang/<id>/` | Detail satu barang, termasuk status dijual/didonasikan dan URL foto | Pemilik barang |
+| PATCH | `/lemari/api/barang/<id>/` | Mengubah data barang | Pemilik barang |
+| DELETE | `/lemari/api/barang/<id>/` | Menghapus barang dari lemari | Pemilik barang |
+| POST | `/lemari/api/barang/<id>/toggle-reminder/` | Menyalakan/mematikan pengingat barang | Pemilik barang |
+| GET | `/lemari/api/barang/<id>/jual/` | Isian awal form jual (dari barang atau iklan yang masih tayang) dan pilihan kategori, ukuran, kondisi | Pemilik barang |
+| POST | `/lemari/api/barang/<id>/jual/` | Menayangkan barang di Marketplace, atau mengubah iklannya kalau masih tayang (foto opsional, maks 4) | Pemilik barang |
 
 ### Donasi Tepat Sasaran (Zaki)
 *Menyusul.*
