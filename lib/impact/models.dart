@@ -36,18 +36,18 @@ class Challenge {
   });
 
   factory Challenge.fromJson(Map<String, dynamic> json) => Challenge(
-        id: json['id'],
-        title: json['title'],
-        kind: json['kind'],
-        kindLabel: json['kind_label'],
-        target: json['target'],
-        startDate: DateTime.parse(json['start_date']),
-        endDate: DateTime.parse(json['end_date']),
-        isRunning: json['is_running'],
-        done: json['done'],
-        percent: json['percent'],
-        remaining: json['remaining'],
-      );
+    id: json['id'],
+    title: json['title'],
+    kind: json['kind'],
+    kindLabel: json['kind_label'],
+    target: json['target'],
+    startDate: DateTime.parse(json['start_date']),
+    endDate: DateTime.parse(json['end_date']),
+    isRunning: json['is_running'],
+    done: json['done'],
+    percent: json['percent'],
+    remaining: json['remaining'],
+  );
 }
 
 // Kartu angka di dashboard, mis. "Donasi diterima: 3 (+20 poin/aksi)"
@@ -57,10 +57,19 @@ class Stat {
   final int value;
   final int points;
 
-  Stat({required this.key, required this.label, required this.value, required this.points});
+  Stat({
+    required this.key,
+    required this.label,
+    required this.value,
+    required this.points,
+  });
 
-  factory Stat.fromJson(Map<String, dynamic> json) =>
-      Stat(key: json['key'], label: json['label'], value: json['value'], points: json['points']);
+  factory Stat.fromJson(Map<String, dynamic> json) => Stat(
+    key: json['key'],
+    label: json['label'],
+    value: json['value'],
+    points: json['points'],
+  );
 }
 
 class ImpactBadge {
@@ -70,15 +79,21 @@ class ImpactBadge {
   final bool earned;
   final int percent;
 
-  ImpactBadge({required this.name, required this.rule, required this.image, required this.earned, required this.percent});
+  ImpactBadge({
+    required this.name,
+    required this.rule,
+    required this.image,
+    required this.earned,
+    required this.percent,
+  });
 
   factory ImpactBadge.fromJson(Map<String, dynamic> json) => ImpactBadge(
-        name: json['name'],
-        rule: json['rule'],
-        image: json['image'],
-        earned: json['earned'],
-        percent: json['percent'],
-      );
+    name: json['name'],
+    rule: json['rule'],
+    image: json['image'],
+    earned: json['earned'],
+    percent: json['percent'],
+  );
 }
 
 // Satu baris papan peringkat; userId & isMe kosong kalau dibuka sebagai tamu
@@ -88,30 +103,46 @@ class LeaderRow {
   final int points;
   final bool isMe;
 
-  LeaderRow({required this.rank, required this.username, required this.points, this.isMe = false});
+  LeaderRow({
+    required this.rank,
+    required this.username,
+    required this.points,
+    this.isMe = false,
+  });
 
   factory LeaderRow.fromJson(Map<String, dynamic> json) => LeaderRow(
-        rank: json['rank'],
-        username: json['username'],
-        points: json['points'],
-        isMe: json['is_me'] ?? false,
-      );
+    rank: json['rank'],
+    username: json['username'],
+    points: json['points'],
+    isMe: json['is_me'] ?? false,
+  );
 }
 
 class Leaderboard {
   final String period;
   final List<LeaderRow> rows;
   final LeaderRow? myRank;
-  final List<MapEntry<String, int>> pointsInfo; // cara dapat poin, mis. ("Donasi diterima", 20)
+  final List<MapEntry<String, int>>
+  pointsInfo; // cara dapat poin, mis. ("Donasi diterima", 20)
 
-  Leaderboard({required this.period, required this.rows, this.myRank, required this.pointsInfo});
+  Leaderboard({
+    required this.period,
+    required this.rows,
+    this.myRank,
+    required this.pointsInfo,
+  });
 
   factory Leaderboard.fromJson(Map<String, dynamic> json) => Leaderboard(
-        period: json['period'],
-        rows: [for (final row in json['leaderboard']) LeaderRow.fromJson(row)],
-        myRank: json['my_rank'] == null ? null : LeaderRow.fromJson(json['my_rank']),
-        pointsInfo: [for (final info in json['points_info']) MapEntry(info['label'] as String, info['points'] as int)],
-      );
+    period: json['period'],
+    rows: [for (final row in json['leaderboard']) LeaderRow.fromJson(row)],
+    myRank: json['my_rank'] == null
+        ? null
+        : LeaderRow.fromJson(json['my_rank']),
+    pointsInfo: [
+      for (final info in json['points_info'])
+        MapEntry(info['label'] as String, info['points'] as int),
+    ],
+  );
 }
 
 class Dashboard {
@@ -140,15 +171,21 @@ class Dashboard {
   });
 
   factory Dashboard.fromJson(Map<String, dynamic> json) => Dashboard(
-        period: json['period'],
-        points: json['points'],
-        stats: [for (final stat in json['stats']) Stat.fromJson(stat)],
-        badges: [for (final badge in json['badges']) ImpactBadge.fromJson(badge)],
-        earnedCount: json['earned_count'],
-        leaderboard: [for (final row in json['leaderboard']) LeaderRow.fromJson(row)],
-        myRank: json['my_rank'] == null ? null : LeaderRow.fromJson(json['my_rank']),
-        nextStep: json['next_step'] == null ? null : Challenge.fromJson(json['next_step']),
-        challenges: [for (final c in json['challenges']) Challenge.fromJson(c)],
-        challengeTotal: json['challenge_total'],
-      );
+    period: json['period'],
+    points: json['points'],
+    stats: [for (final stat in json['stats']) Stat.fromJson(stat)],
+    badges: [for (final badge in json['badges']) ImpactBadge.fromJson(badge)],
+    earnedCount: json['earned_count'],
+    leaderboard: [
+      for (final row in json['leaderboard']) LeaderRow.fromJson(row),
+    ],
+    myRank: json['my_rank'] == null
+        ? null
+        : LeaderRow.fromJson(json['my_rank']),
+    nextStep: json['next_step'] == null
+        ? null
+        : Challenge.fromJson(json['next_step']),
+    challenges: [for (final c in json['challenges']) Challenge.fromJson(c)],
+    challengeTotal: json['challenge_total'],
+  );
 }

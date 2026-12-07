@@ -1,6 +1,6 @@
 {
-    "name": "sayangin_mobile",
-    "short_name": "sayangin_mobile",
+    "name": "Sayangin",
+    "short_name": "Sayangin",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
