@@ -6,14 +6,24 @@ import 'package:provider/provider.dart';
 
 import '../../auth/auth_provider.dart';
 import '../../auth/models.dart';
+import '../../donation/screens/kebutuhan_form_page.dart';
+import '../../donation/screens/kelola_kebutuhan_page.dart';
+import '../../donation/screens/lembaga_dashboard_page.dart';
+import '../../donation/screens/riwayat_donasi_page.dart';
+import '../../donation/screens/tawaran_masuk_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
 import '../../profile/screens/profile_page.dart';
 import '../../shared/app_colors.dart';
 
 class LembagaHomePage extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
+  final VoidCallback? onNavigateToDonation;
 
-  const LembagaHomePage({super.key, this.onNavigateToProfile});
+  const LembagaHomePage({
+    super.key,
+    this.onNavigateToProfile,
+    this.onNavigateToDonation,
+  });
 
   @override
   State<LembagaHomePage> createState() => _LembagaHomePageState();
@@ -57,12 +67,46 @@ class _LembagaHomePageState extends State<LembagaHomePage> {
     }
   }
 
-  void _showComingSoon(String featureName) {
+  void _openDonationDashboard() {
+    if (widget.onNavigateToDonation != null) {
+      widget.onNavigateToDonation!();
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const LembagaDashboardPage()),
+      );
+    }
+  }
+
+  Future<void> _openCreateNeed() async {
+    final result = await Navigator.push<String>(
+      context,
+      MaterialPageRoute(builder: (_) => const KebutuhanFormPage()),
+    );
+    if (!mounted || result == null || result.isEmpty) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$featureName akan segera terhubung dari modul Donasi.'),
-        behavior: SnackBarBehavior.floating,
-      ),
+      SnackBar(content: Text(result), behavior: SnackBarBehavior.floating),
+    );
+  }
+
+  void _openKelolaKebutuhan() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const KelolaKebutuhanPage()),
+    );
+  }
+
+  void _openTawaranMasuk() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TawaranMasukPage()),
+    );
+  }
+
+  void _openRiwayatDonasi() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const RiwayatDonasiPage()),
     );
   }
 
@@ -152,7 +196,10 @@ class _LembagaHomePageState extends State<LembagaHomePage> {
       drawer: _LembagaDrawer(
         user: user,
         onOpenProfile: _openProfile,
-        onComingSoon: _showComingSoon,
+        onOpenDashboard: _openDonationDashboard,
+        onOpenNeeds: _openKelolaKebutuhan,
+        onOpenOffers: _openTawaranMasuk,
+        onOpenHistory: _openRiwayatDonasi,
         onLogout: _logout,
       ),
       body: ListView(
@@ -165,12 +212,15 @@ class _LembagaHomePageState extends State<LembagaHomePage> {
           _MitraHeroBanner(
             user: user,
             onOpenProfile: _openProfile,
-            onOpenNeeds: () => _showComingSoon('Kelola Kebutuhan'),
+            onOpenNeeds: _openCreateNeed,
           ),
           const SectionTitle('Menu Mitra'),
           _MitraMenuList(
             onOpenProfile: _openProfile,
-            onComingSoon: _showComingSoon,
+            onOpenDashboard: _openDonationDashboard,
+            onOpenNeeds: _openKelolaKebutuhan,
+            onOpenOffers: _openTawaranMasuk,
+            onOpenHistory: _openRiwayatDonasi,
           ),
           const SectionTitle('Alur donasi lembaga (3 langkah)'),
           SegmentedButton<int>(
@@ -394,11 +444,17 @@ class _MitraHeroBanner extends StatelessWidget {
 
 class _MitraMenuList extends StatelessWidget {
   final VoidCallback onOpenProfile;
-  final ValueChanged<String> onComingSoon;
+  final VoidCallback onOpenDashboard;
+  final VoidCallback onOpenNeeds;
+  final VoidCallback onOpenOffers;
+  final VoidCallback onOpenHistory;
 
   const _MitraMenuList({
     required this.onOpenProfile,
-    required this.onComingSoon,
+    required this.onOpenDashboard,
+    required this.onOpenNeeds,
+    required this.onOpenOffers,
+    required this.onOpenHistory,
   });
 
   @override
@@ -418,7 +474,7 @@ class _MitraMenuList extends StatelessWidget {
         subtitle: 'Pantau ringkasan & aktivitas donasi masuk',
         icon: Icons.dashboard_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Dashboard Donasi'),
+        onTap: onOpenDashboard,
       ),
       (
         number: '03',
@@ -426,7 +482,7 @@ class _MitraMenuList extends StatelessWidget {
         subtitle: 'Buat & perbarui daftar kebutuhan barang lembaga',
         icon: Icons.checklist_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Kelola Kebutuhan'),
+        onTap: onOpenNeeds,
       ),
       (
         number: '04',
@@ -434,7 +490,7 @@ class _MitraMenuList extends StatelessWidget {
         subtitle: 'Tinjau dan terima kiriman barang dari donatur',
         icon: Icons.inbox_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Tawaran Masuk'),
+        onTap: onOpenOffers,
       ),
       (
         number: '05',
@@ -442,7 +498,7 @@ class _MitraMenuList extends StatelessWidget {
         subtitle: 'Daftar barang donasi yang telah diterima',
         icon: Icons.history_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Riwayat Donasi'),
+        onTap: onOpenHistory,
       ),
     ];
 
@@ -518,13 +574,19 @@ class _MitraMenuList extends StatelessWidget {
 class _LembagaDrawer extends StatelessWidget {
   final AuthUser? user;
   final VoidCallback onOpenProfile;
-  final ValueChanged<String> onComingSoon;
+  final VoidCallback onOpenDashboard;
+  final VoidCallback onOpenNeeds;
+  final VoidCallback onOpenOffers;
+  final VoidCallback onOpenHistory;
   final VoidCallback onLogout;
 
   const _LembagaDrawer({
     required this.user,
     required this.onOpenProfile,
-    required this.onComingSoon,
+    required this.onOpenDashboard,
+    required this.onOpenNeeds,
+    required this.onOpenOffers,
+    required this.onOpenHistory,
     required this.onLogout,
   });
 
@@ -631,45 +693,39 @@ class _LembagaDrawer extends StatelessWidget {
             ListTile(
               leading: const Icon(
                 Icons.dashboard_outlined,
-                color: AppColors.inkMuted,
+                color: AppColors.ink,
               ),
               title: const Text('Dashboard Donasi'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Dashboard Donasi');
+                onOpenDashboard();
               },
             ),
             ListTile(
               leading: const Icon(
                 Icons.checklist_outlined,
-                color: AppColors.inkMuted,
+                color: AppColors.ink,
               ),
               title: const Text('Kelola Kebutuhan'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Kelola Kebutuhan');
+                onOpenNeeds();
               },
             ),
             ListTile(
-              leading: const Icon(
-                Icons.inbox_outlined,
-                color: AppColors.inkMuted,
-              ),
+              leading: const Icon(Icons.inbox_outlined, color: AppColors.ink),
               title: const Text('Tawaran Masuk'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Tawaran Masuk');
+                onOpenOffers();
               },
             ),
             ListTile(
-              leading: const Icon(
-                Icons.history_outlined,
-                color: AppColors.inkMuted,
-              ),
+              leading: const Icon(Icons.history_outlined, color: AppColors.ink),
               title: const Text('Riwayat Donasi'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Riwayat Donasi');
+                onOpenHistory();
               },
             ),
             const Divider(),

@@ -321,7 +321,10 @@ class _LemariPageState extends State<LemariPage> {
                       keepingIds: _keepingIds,
                       onOpen: detail,
                       onSell: (item) => _open(LemariSellPage(item: item)),
-                      onDonate: (item) => openDonasi(context, item),
+                      onDonate: (item) async {
+                        await openDonasi(context, item);
+                        if (mounted) _reload();
+                      },
                       onKeep: _keep,
                     ),
                   ],
