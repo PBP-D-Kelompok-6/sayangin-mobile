@@ -58,20 +58,19 @@ class AuthUser {
     String? phoneNumber,
     bool? hasUsablePassword,
     bool? onboardingComplete,
-  }) =>
-      AuthUser(
-        id: id,
-        username: username,
-        email: email ?? this.email,
-        firstName: firstName ?? this.firstName,
-        fullName: fullName ?? this.fullName,
-        phoneNumber: phoneNumber ?? this.phoneNumber,
-        role: role,
-        googleConnected: googleConnected,
-        googleEmail: googleEmail,
-        hasUsablePassword: hasUsablePassword ?? this.hasUsablePassword,
-        onboardingComplete: onboardingComplete ?? this.onboardingComplete,
-      );
+  }) => AuthUser(
+    id: id,
+    username: username,
+    email: email ?? this.email,
+    firstName: firstName ?? this.firstName,
+    fullName: fullName ?? this.fullName,
+    phoneNumber: phoneNumber ?? this.phoneNumber,
+    role: role,
+    googleConnected: googleConnected,
+    googleEmail: googleEmail,
+    hasUsablePassword: hasUsablePassword ?? this.hasUsablePassword,
+    onboardingComplete: onboardingComplete ?? this.onboardingComplete,
+  );
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
     id: (json['id'] as num?)?.toInt() ?? 0,

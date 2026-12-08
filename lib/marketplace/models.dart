@@ -4,7 +4,8 @@ class Product {
   final int id;
   final String name;
   final int price;
-  final String priceLabel; // "Rp185.000", diformat server supaya sama dengan web
+  final String
+  priceLabel; // "Rp185.000", diformat server supaya sama dengan web
   final String category;
   final String categoryLabel;
   final String condition;
@@ -21,38 +22,42 @@ class Product {
   final List<String> photos;
   final bool inCart;
   final int? weightGrams;
-  final bool isMine; // barang milik yang sedang login: tampil Edit/Hapus, bukan keranjang
+  final bool
+  isMine; // barang milik yang sedang login: tampil Edit/Hapus, bukan keranjang
 
   // Hanya ada di Jualanku (/api/jualanku/)
   final bool isDraft;
   final bool isSold;
 
   Product.fromJson(Map<String, dynamic> json)
-      : id = (json['id'] as num).toInt(),
-        name = (json['name'] ?? '').toString(),
-        price = (json['price'] as num?)?.toInt() ?? 0,
-        priceLabel = (json['price_label'] ?? '').toString(),
-        category = (json['category'] ?? '').toString(),
-        categoryLabel = (json['category_label'] ?? '').toString(),
-        condition = (json['condition'] ?? '').toString(),
-        conditionLabel = (json['condition_label'] ?? '').toString(),
-        size = (json['size'] ?? '').toString(),
-        city = (json['city'] ?? '').toString(),
-        seller = (json['seller'] ?? '').toString(),
-        photo = (json['photo'] ?? '').toString(),
-        description = (json['description'] ?? '').toString(),
-        conditionNote = (json['condition_note'] ?? '').toString(),
-        usedDuration = (json['used_duration'] ?? '').toString(),
-        photos = _parsePhotos(json['photos'], (json['photo'] ?? '').toString()),
-        inCart = json['in_cart'] == true,
-        weightGrams = (json['weight_grams'] as num?)?.toInt(),
-        isMine = json['is_mine'] == true,
-        isDraft = json['is_draft'] == true,
-        isSold = json['is_sold'] == true;
+    : id = (json['id'] as num).toInt(),
+      name = (json['name'] ?? '').toString(),
+      price = (json['price'] as num?)?.toInt() ?? 0,
+      priceLabel = (json['price_label'] ?? '').toString(),
+      category = (json['category'] ?? '').toString(),
+      categoryLabel = (json['category_label'] ?? '').toString(),
+      condition = (json['condition'] ?? '').toString(),
+      conditionLabel = (json['condition_label'] ?? '').toString(),
+      size = (json['size'] ?? '').toString(),
+      city = (json['city'] ?? '').toString(),
+      seller = (json['seller'] ?? '').toString(),
+      photo = (json['photo'] ?? '').toString(),
+      description = (json['description'] ?? '').toString(),
+      conditionNote = (json['condition_note'] ?? '').toString(),
+      usedDuration = (json['used_duration'] ?? '').toString(),
+      photos = _parsePhotos(json['photos'], (json['photo'] ?? '').toString()),
+      inCart = json['in_cart'] == true,
+      weightGrams = (json['weight_grams'] as num?)?.toInt(),
+      isMine = json['is_mine'] == true,
+      isDraft = json['is_draft'] == true,
+      isSold = json['is_sold'] == true;
 
   static List<String> _parsePhotos(dynamic rawPhotos, String fallbackPhoto) {
     if (rawPhotos is List) {
-      return [for (final p in rawPhotos) if (p != null && '$p'.isNotEmpty) '$p'];
+      return [
+        for (final p in rawPhotos)
+          if (p != null && '$p'.isNotEmpty) '$p',
+      ];
     }
     return fallbackPhoto.isNotEmpty ? [fallbackPhoto] : const [];
   }
@@ -68,8 +73,8 @@ class Choice {
   static const all = Choice('', 'Semua'); // value kosong = tanpa filter
 
   Choice.fromJson(Map<String, dynamic> json)
-      : value = (json['value'] ?? '').toString(),
-        label = (json['label'] ?? '').toString();
+    : value = (json['value'] ?? '').toString(),
+      label = (json['label'] ?? '').toString();
 }
 
 class Catalog {
@@ -78,9 +83,15 @@ class Catalog {
   final List<Choice> conditions;
 
   Catalog.fromJson(Map<String, dynamic> json)
-      : products = [for (final p in json['results'] ?? const []) Product.fromJson(p)],
-        categories = [for (final c in json['categories'] ?? const []) Choice.fromJson(c)],
-        conditions = [for (final c in json['conditions'] ?? const []) Choice.fromJson(c)];
+    : products = [
+        for (final p in json['results'] ?? const []) Product.fromJson(p),
+      ],
+      categories = [
+        for (final c in json['categories'] ?? const []) Choice.fromJson(c),
+      ],
+      conditions = [
+        for (final c in json['conditions'] ?? const []) Choice.fromJson(c),
+      ];
 }
 
 // Keranjang dikelompokkan per penjual, karena satu pesanan = satu penjual
@@ -89,8 +100,8 @@ class CartGroup {
   final List<Product> items;
 
   CartGroup.fromJson(Map<String, dynamic> json)
-      : seller = (json['seller'] ?? '').toString(),
-        items = [for (final p in json['items'] ?? const []) Product.fromJson(p)];
+    : seller = (json['seller'] ?? '').toString(),
+      items = [for (final p in json['items'] ?? const []) Product.fromJson(p)];
 }
 
 class Cart {
@@ -99,9 +110,11 @@ class Cart {
   final List<CartGroup> groups;
 
   Cart.fromJson(Map<String, dynamic> json)
-      : count = (json['count'] as num?)?.toInt() ?? 0,
-        subtotalLabel = (json['subtotal_label'] ?? '').toString(),
-        groups = [for (final g in json['groups'] ?? const []) CartGroup.fromJson(g)];
+    : count = (json['count'] as num?)?.toInt() ?? 0,
+      subtotalLabel = (json['subtotal_label'] ?? '').toString(),
+      groups = [
+        for (final g in json['groups'] ?? const []) CartGroup.fromJson(g),
+      ];
 }
 
 class OrderItem {
@@ -110,9 +123,9 @@ class OrderItem {
   final String photo;
 
   OrderItem.fromJson(Map<String, dynamic> json)
-      : name = (json['name'] ?? '').toString(),
-        price = (json['price'] as num?)?.toInt() ?? 0,
-        photo = (json['photo'] ?? '').toString();
+    : name = (json['name'] ?? '').toString(),
+      price = (json['price'] as num?)?.toInt() ?? 0,
+      photo = (json['photo'] ?? '').toString();
 }
 
 // Satu langkah pelacakan: Dibayar -> Dikemas -> Dikirim -> Tiba -> Selesai
@@ -123,10 +136,10 @@ class OrderStep {
   final bool now;
 
   OrderStep.fromJson(Map<String, dynamic> json)
-      : label = (json['label'] ?? '').toString(),
-        meta = (json['meta'] ?? '').toString(),
-        done = json['done'] == true,
-        now = json['now'] == true;
+    : label = (json['label'] ?? '').toString(),
+      meta = (json['meta'] ?? '').toString(),
+      done = json['done'] == true,
+      now = json['now'] == true;
 }
 
 class Order {
@@ -156,7 +169,13 @@ class Order {
   final (String, String)? nextAction; // (action, label), mis. ('confirm', 'Pesanan diterima'); null = tidak ada tombol
 
   // Label pendek dan judul lacak, sama dengan Order.STATUS_SHORT / STATUS_TITLE di web
-  static const shortLabels = {'dibayar': 'Dibayar', 'dikemas': 'Dikemas', 'dikirim': 'Dikirim', 'tiba': 'Tiba', 'selesai': 'Selesai'};
+  static const shortLabels = {
+    'dibayar': 'Dibayar',
+    'dikemas': 'Dikemas',
+    'dikirim': 'Dikirim',
+    'tiba': 'Tiba',
+    'selesai': 'Selesai',
+  };
   static const titles = {
     'dibayar': ('Pembayaran', 'diterima'),
     'dikemas': ('Pesanan sedang', 'dikemas'),
@@ -168,32 +187,40 @@ class Order {
   String get statusShort => shortLabels[status] ?? statusLabel;
 
   Order.fromJson(Map<String, dynamic> json)
-      : id = (json['id'] as num).toInt(),
-        code = (json['code'] ?? '').toString(),
-        status = (json['status'] ?? '').toString(),
-        statusLabel = (json['status_label'] ?? '').toString(),
-        seller = (json['seller'] ?? '').toString(),
-        buyer = (json['buyer'] ?? '').toString(),
-        courierLabel = (json['courier_label'] ?? '').toString(),
-        paymentLabel = (json['payment_label'] ?? '').toString(),
-        subtotal = (json['subtotal'] as num?)?.toInt() ?? 0,
-        shippingCost = (json['shipping_cost'] as num?)?.toInt() ?? 0,
-        total = (json['total'] as num?)?.toInt() ?? 0,
-        createdAt = DateTime.parse(json['created_at']).toLocal(),
-        items = [for (final i in json['items'] ?? const []) OrderItem.fromJson(i)],
-        recipient = (json['recipient'] ?? '').toString(),
-        phone = (json['phone'] ?? '').toString(),
-        address = (json['address'] ?? '').toString(),
-        city = (json['city'] ?? '').toString(),
-        trackingNumber = (json['tracking_number'] ?? '').toString(),
-        eta = (json['eta'] ?? '').toString(),
-        steps = [for (final s in json['steps'] ?? const []) OrderStep.fromJson(s)],
-        isSeller = json['is_seller'] == true,
-        nextAction = json['next_action'] is Map &&
-                json['next_action']['action'] != null &&
-                json['next_action']['label'] != null
-            ? ('${json['next_action']['action']}', '${json['next_action']['label']}')
-            : null;
+    : id = (json['id'] as num).toInt(),
+      code = (json['code'] ?? '').toString(),
+      status = (json['status'] ?? '').toString(),
+      statusLabel = (json['status_label'] ?? '').toString(),
+      seller = (json['seller'] ?? '').toString(),
+      buyer = (json['buyer'] ?? '').toString(),
+      courierLabel = (json['courier_label'] ?? '').toString(),
+      paymentLabel = (json['payment_label'] ?? '').toString(),
+      subtotal = (json['subtotal'] as num?)?.toInt() ?? 0,
+      shippingCost = (json['shipping_cost'] as num?)?.toInt() ?? 0,
+      total = (json['total'] as num?)?.toInt() ?? 0,
+      createdAt = DateTime.parse(json['created_at']).toLocal(),
+      items = [
+        for (final i in json['items'] ?? const []) OrderItem.fromJson(i),
+      ],
+      recipient = (json['recipient'] ?? '').toString(),
+      phone = (json['phone'] ?? '').toString(),
+      address = (json['address'] ?? '').toString(),
+      city = (json['city'] ?? '').toString(),
+      trackingNumber = (json['tracking_number'] ?? '').toString(),
+      eta = (json['eta'] ?? '').toString(),
+      steps = [
+        for (final s in json['steps'] ?? const []) OrderStep.fromJson(s),
+      ],
+      isSeller = json['is_seller'] == true,
+      nextAction =
+          json['next_action'] is Map &&
+              json['next_action']['action'] != null &&
+              json['next_action']['label'] != null
+          ? (
+              '${json['next_action']['action']}',
+              '${json['next_action']['label']}',
+            )
+          : null;
 }
 
 // ---------- Checkout (/api/checkout/) ----------
@@ -207,12 +234,12 @@ class CheckoutAddress {
   final String city;
 
   CheckoutAddress.fromJson(Map<String, dynamic> json)
-      : id = json['address_id'],
-        labelDisplay = json['label_display'] ?? '',
-        recipient = json['recipient'] ?? '',
-        phone = json['phone'] ?? '',
-        address = json['address'] ?? '',
-        city = json['city'] ?? '';
+    : id = json['address_id'],
+      labelDisplay = json['label_display'] ?? '',
+      recipient = json['recipient'] ?? '',
+      phone = json['phone'] ?? '',
+      address = json['address'] ?? '',
+      city = json['city'] ?? '';
 }
 
 class CourierOption {
@@ -221,9 +248,9 @@ class CourierOption {
   final int cost;
 
   CourierOption.fromJson(Map<String, dynamic> json)
-      : value = json['value'],
-        label = json['label'],
-        cost = json['cost'];
+    : value = json['value'],
+      label = json['label'],
+      cost = json['cost'];
 }
 
 // Satu penjual = satu pesanan, jadi kurir dipilih per penjual
@@ -234,10 +261,10 @@ class CheckoutGroup {
   final List<CourierOption> couriers;
 
   CheckoutGroup.fromJson(Map<String, dynamic> json)
-      : sellerId = json['seller_id'],
-        seller = json['seller'],
-        items = [for (final p in json['items']) Product.fromJson(p)],
-        couriers = [for (final c in json['couriers']) CourierOption.fromJson(c)];
+    : sellerId = json['seller_id'],
+      seller = json['seller'],
+      items = [for (final p in json['items']) Product.fromJson(p)],
+      couriers = [for (final c in json['couriers']) CourierOption.fromJson(c)];
 }
 
 class Checkout {
@@ -248,11 +275,15 @@ class Checkout {
   final int subtotal;
 
   Checkout.fromJson(Map<String, dynamic> json)
-      : address = json['address'] == null ? null : CheckoutAddress.fromJson(json['address']),
-        addresses = [for (final a in json['addresses']) CheckoutAddress.fromJson(a)],
-        groups = [for (final g in json['groups']) CheckoutGroup.fromJson(g)],
-        payments = [for (final p in json['payments']) Choice.fromJson(p)],
-        subtotal = json['subtotal'];
+    : address = json['address'] == null
+          ? null
+          : CheckoutAddress.fromJson(json['address']),
+      addresses = [
+        for (final a in json['addresses']) CheckoutAddress.fromJson(a),
+      ],
+      groups = [for (final g in json['groups']) CheckoutGroup.fromJson(g)],
+      payments = [for (final p in json['payments']) Choice.fromJson(p)],
+      subtotal = json['subtotal'];
 }
 
 // ---------- Jualanku (/api/jualanku/) ----------
@@ -261,22 +292,33 @@ class SellerDashboard {
   final List<Product> available;
   final List<Product> drafts;
   final List<Product> sold;
-  final List<Order> toHandle; // pesanan masuk yang menunggu dikemas/dikirim/tiba
+  final List<Order>
+  toHandle; // pesanan masuk yang menunggu dikemas/dikirim/tiba
   final List<(String, int)> saleCounts; // ("Dibayar", 1), ...
   final List<Choice> categories;
   final List<Choice> conditions;
   final List<String> sizes;
 
   SellerDashboard.fromJson(Map<String, dynamic> json)
-      : available = [for (final p in json['available'] ?? const []) Product.fromJson(p)],
-        drafts = [for (final p in json['drafts'] ?? const []) Product.fromJson(p)],
-        sold = [for (final p in json['sold'] ?? const []) Product.fromJson(p)],
-        toHandle = [for (final o in json['to_handle'] ?? const []) Order.fromJson(o)],
-        saleCounts = [
-          for (final c in json['sale_counts'] ?? const [])
-            ('${c['label'] ?? ''}', (c['count'] as num?)?.toInt() ?? 0),
-        ],
-        categories = [for (final c in json['categories'] ?? const []) Choice.fromJson(c)],
-        conditions = [for (final c in json['conditions'] ?? const []) Choice.fromJson(c)],
-        sizes = [for (final s in json['sizes'] ?? const []) '$s'];
+    : available = [
+        for (final p in json['available'] ?? const []) Product.fromJson(p),
+      ],
+      drafts = [
+        for (final p in json['drafts'] ?? const []) Product.fromJson(p),
+      ],
+      sold = [for (final p in json['sold'] ?? const []) Product.fromJson(p)],
+      toHandle = [
+        for (final o in json['to_handle'] ?? const []) Order.fromJson(o),
+      ],
+      saleCounts = [
+        for (final c in json['sale_counts'] ?? const [])
+          ('${c['label'] ?? ''}', (c['count'] as num?)?.toInt() ?? 0),
+      ],
+      categories = [
+        for (final c in json['categories'] ?? const []) Choice.fromJson(c),
+      ],
+      conditions = [
+        for (final c in json['conditions'] ?? const []) Choice.fromJson(c),
+      ],
+      sizes = [for (final s in json['sizes'] ?? const []) '$s'];
 }

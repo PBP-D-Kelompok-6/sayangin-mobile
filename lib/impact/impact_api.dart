@@ -29,7 +29,9 @@ class ImpactApi {
   ImpactApi(this.request, {this.client});
 
   Future<Dashboard> dashboard(String period) async {
-    final json = await _getJson('$baseUrl/dampak/api/dashboard/?periode=$period');
+    final json = await _getJson(
+      '$baseUrl/dampak/api/dashboard/?periode=$period',
+    );
     if (json is! Map<String, dynamic>) {
       throw ImpactApiException('Format data dashboard tidak valid.');
     }
@@ -38,7 +40,9 @@ class ImpactApi {
 
   // tamu boleh membuka; nama pengguna lain disamarkan oleh server
   Future<Leaderboard> leaderboard(String period) async {
-    final json = await _getJson('$baseUrl/dampak/api/peringkat/?periode=$period');
+    final json = await _getJson(
+      '$baseUrl/dampak/api/peringkat/?periode=$period',
+    );
     if (json is! Map<String, dynamic>) {
       throw ImpactApiException('Format data papan peringkat tidak valid.');
     }
@@ -46,7 +50,10 @@ class ImpactApi {
   }
 
   // jenis & status: "" = semua (sama dengan filter di web)
-  Future<List<Challenge>> challenges({String kind = '', String status = ''}) async {
+  Future<List<Challenge>> challenges({
+    String kind = '',
+    String status = '',
+  }) async {
     final query = Uri(queryParameters: {'jenis': kind, 'status': status}).query;
     final json = await _getJson('$baseUrl/dampak/api/tantangan/?$query');
     if (json is! List) {
@@ -65,7 +72,9 @@ class ImpactApi {
       return json;
     } on FormatException {
       // Misalnya server mengalihkan sesi yang kedaluwarsa ke halaman HTML login.
-      throw ImpactApiException('Respons server bukan JSON. Periksa koneksi dan sesi login, lalu coba lagi.');
+      throw ImpactApiException(
+        'Respons server bukan JSON. Periksa koneksi dan sesi login, lalu coba lagi.',
+      );
     }
   }
 
@@ -78,7 +87,11 @@ class ImpactApi {
   }
 
   Future<Challenge> updateChallenge(int id, Map<String, dynamic> data) async {
-    final json = await _send('PATCH', '$baseUrl/dampak/api/tantangan/$id/', data);
+    final json = await _send(
+      'PATCH',
+      '$baseUrl/dampak/api/tantangan/$id/',
+      data,
+    );
     if (json is! Map<String, dynamic>) {
       throw ImpactApiException('Format respons tantangan tidak valid.');
     }
@@ -98,19 +111,29 @@ class ImpactApi {
 
   // CookieRequest hanya punya get/post, jadi PATCH & DELETE dikirim lewat http
   // dengan header cookie yang sama (session login ikut terkirim)
-  Future<dynamic> _send(String method, String url, [Map<String, dynamic>? data]) async {
+  Future<dynamic> _send(
+    String method,
+    String url, [
+    Map<String, dynamic>? data,
+  ]) async {
     final httpClient = client ?? _createDefaultClient();
     try {
       final req = http.Request(method, Uri.parse(url))
         ..headers.addAll(request.headers)
         ..headers['Content-Type'] = 'application/json; charset=UTF-8';
       if (data != null) req.body = jsonEncode(data);
-      final response = await http.Response.fromStream(await httpClient.send(req));
+      final response = await http.Response.fromStream(
+        await httpClient.send(req),
+      );
       dynamic json;
       try {
-        json = response.body.isEmpty ? null : jsonDecode(utf8.decode(response.bodyBytes));
+        json = response.body.isEmpty
+            ? null
+            : jsonDecode(utf8.decode(response.bodyBytes));
       } on FormatException {
-        throw ImpactApiException('Respons server bukan JSON. Periksa koneksi dan sesi login, lalu coba lagi.');
+        throw ImpactApiException(
+          'Respons server bukan JSON. Periksa koneksi dan sesi login, lalu coba lagi.',
+        );
       }
       if (response.statusCode >= 400) {
         if (json is Map<String, dynamic> && !json.containsKey('detail')) {

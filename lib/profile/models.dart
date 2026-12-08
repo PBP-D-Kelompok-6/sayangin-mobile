@@ -75,10 +75,7 @@ class DestinationSearchResult {
   final String source;
   final List<RajaOngkirDestination> results;
 
-  const DestinationSearchResult({
-    required this.source,
-    required this.results,
-  });
+  const DestinationSearchResult({required this.source, required this.results});
 
   factory DestinationSearchResult.fromJson(Map<String, dynamic> json) {
     final raw = json['results'];

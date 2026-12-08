@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'package:sayangin_mobile/auth/auth_provider.dart';
 import 'package:sayangin_mobile/auth/models.dart';
 import 'package:sayangin_mobile/impact/screens/impact_dashboard_page.dart';
+import 'package:sayangin_mobile/lemari/screens/lemari_page.dart';
 import 'package:sayangin_mobile/main/screens/home_page.dart';
 import 'package:sayangin_mobile/main/screens/lembaga_home_page.dart';
 
@@ -68,46 +69,107 @@ Widget _wrapWithRole(AuthUser? user, Widget child) {
 
 void main() {
   group('Role-based navigation & home', () {
-    testWidgets('LembagaHomePage menampilkan portal Mitra tanpa menu Dampak/Marketplace/Lemari', (tester) async {
-      await tester.pumpWidget(_wrapWithRole(_lembagaUserIncomplete, const LembagaHomePage()));
+    testWidgets(
+      'LembagaHomePage menampilkan portal Mitra tanpa menu Dampak/Marketplace/Lemari',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithRole(_lembagaUserIncomplete, const LembagaHomePage()),
+        );
 
-      expect(find.text('MITRA'), findsOneWidget);
-      expect(find.text('PORTAL LEMBAGA MITRA'), findsOneWidget);
-      expect(find.text('Lengkapi Profil'), findsOneWidget);
-      expect(find.text('Profil & Data Lembaga'), findsOneWidget);
-      expect(find.text('Kelola Kebutuhan'), findsOneWidget);
+        expect(find.text('MITRA'), findsOneWidget);
+        expect(find.text('PORTAL LEMBAGA MITRA'), findsOneWidget);
+        expect(find.text('Lengkapi Profil'), findsOneWidget);
+        expect(find.text('Profil & Data Lembaga'), findsOneWidget);
+        expect(find.text('Kelola Kebutuhan'), findsOneWidget);
 
-      // Fitur khusus Personal tidak muncul di Beranda Lembaga
-      expect(find.text('Dampak & Sosial'), findsNothing);
-      expect(find.text('Marketplace'), findsNothing);
-      expect(find.text('Lemari Digital'), findsNothing);
-    });
+        // Fitur khusus Personal tidak muncul di Beranda Lembaga
+        expect(find.text('Dampak & Sosial'), findsNothing);
+        expect(find.text('Marketplace'), findsNothing);
+        expect(find.text('Lemari Digital'), findsNothing);
+      },
+    );
 
-    testWidgets('MainNavigationPage menyembunyikan tab Dampak untuk akun Lembaga', (tester) async {
-      await tester.pumpWidget(_wrapWithRole(_lembagaUserIncomplete, const MainNavigationPage()));
+    testWidgets(
+      'MainNavigationPage menyembunyikan tab Dampak untuk akun Lembaga',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithRole(_lembagaUserIncomplete, const MainNavigationPage()),
+        );
 
-      final navBar = find.byType(NavigationBar);
-      expect(find.descendant(of: navBar, matching: find.text('Beranda')), findsOneWidget);
-      expect(find.descendant(of: navBar, matching: find.text('Profil')), findsOneWidget);
-      expect(find.descendant(of: navBar, matching: find.text('Dampak')), findsNothing);
-      expect(find.byType(LembagaHomePage), findsOneWidget);
-    });
+        final navBar = find.byType(NavigationBar);
+        expect(
+          find.descendant(of: navBar, matching: find.text('Beranda')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Donasi')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Profil')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Dampak')),
+          findsNothing,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Lemari')),
+          findsNothing,
+        );
+        expect(find.byType(LembagaHomePage), findsOneWidget);
+      },
+    );
 
-    testWidgets('MainNavigationPage menampilkan tab Dampak untuk akun Personal', (tester) async {
-      await tester.pumpWidget(_wrapWithRole(_personalUser, const MainNavigationPage()));
+    testWidgets(
+      'MainNavigationPage menampilkan tab Dampak untuk akun Personal',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithRole(_personalUser, const MainNavigationPage()),
+        );
 
-      final navBar = find.byType(NavigationBar);
-      expect(find.descendant(of: navBar, matching: find.text('Beranda')), findsOneWidget);
-      expect(find.descendant(of: navBar, matching: find.text('Dampak')), findsOneWidget);
-      expect(find.byType(HomePage), findsOneWidget);
-      expect(find.byType(LembagaHomePage), findsNothing);
-    });
+        final navBar = find.byType(NavigationBar);
+        expect(
+          find.descendant(of: navBar, matching: find.text('Beranda')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Dampak')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Lemari')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Donasi')),
+          findsOneWidget,
+        );
+        expect(find.byType(HomePage), findsOneWidget);
+        expect(find.byType(LembagaHomePage), findsNothing);
+      },
+    );
 
-    testWidgets('ImpactDashboardPage memblokir akun Lembaga dengan pesan ramah', (tester) async {
-      await tester.pumpWidget(_wrapWithRole(_lembagaUserIncomplete, const ImpactDashboardPage()));
+    testWidgets(
+      'ImpactDashboardPage memblokir akun Lembaga dengan pesan ramah',
+      (tester) async {
+        await tester.pumpWidget(
+          _wrapWithRole(_lembagaUserIncomplete, const ImpactDashboardPage()),
+        );
+
+        expect(find.text('Khusus Akun Personal'), findsOneWidget);
+        expect(find.text('Lihat papan peringkat'), findsOneWidget);
+      },
+    );
+
+    testWidgets('LemariPage memblokir akun Lembaga dengan pesan ramah', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        _wrapWithRole(_lembagaUserIncomplete, const LemariPage()),
+      );
 
       expect(find.text('Khusus Akun Personal'), findsOneWidget);
-      expect(find.text('Lihat papan peringkat'), findsOneWidget);
     });
   });
 }

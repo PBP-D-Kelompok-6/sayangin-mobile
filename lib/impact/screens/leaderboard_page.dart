@@ -82,12 +82,19 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
       _loadedAuthVersion ??= auth?.authVersion;
     }
     return Scaffold(
-      appBar: buildImpactAppBar(context, title: 'Papan peringkat', showAvatar: loggedIn),
+      appBar: buildImpactAppBar(
+        context,
+        title: 'Papan peringkat',
+        showAvatar: loggedIn,
+      ),
       body: FutureBuilder<Leaderboard>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.hasError) {
             return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
           }
           if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
           final data = snapshot.data!;
@@ -104,7 +111,10 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
                 if (Navigator.canPop(context)) ...[
-                  const ImpactBreadcrumb(parent: 'Dampak', current: 'Papan peringkat'),
+                  const ImpactBreadcrumb(
+                    parent: 'Dampak',
+                    current: 'Papan peringkat',
+                  ),
                   const SizedBox(height: 14),
                 ],
                 const ImpactEyebrow('Komunitas Sayangin'),
@@ -114,10 +124,16 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   spacing: 10,
                   runSpacing: 6,
                   children: [
-                    const ImpactHeading(leading: 'Papan ', emphasis: 'peringkat'),
+                    const ImpactHeading(
+                      leading: 'Papan ',
+                      emphasis: 'peringkat',
+                    ),
                     if (data.myRank != null)
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
                         decoration: BoxDecoration(
                           color: ImpactColors.maroonSoft,
                           borderRadius: BorderRadius.circular(999),
@@ -139,7 +155,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 if (data.rows.isNotEmpty) ...[
                   Text(
                     'Poin dari $pointsSummary. Akun lembaga tidak ikut.',
-                    style: const TextStyle(fontSize: 13, color: ImpactColors.inkSoft, height: 1.45),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: ImpactColors.inkSoft,
+                      height: 1.45,
+                    ),
                   ),
                   const SizedBox(height: 14),
                 ],
@@ -148,17 +168,27 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   child: data.rows.isEmpty
                       ? _EmptyLeaderboard(
                           period: _period,
-                          onShowAllTime: _period == 'bulan' ? () => _switchPeriod('semua') : null,
+                          onShowAllTime: _period == 'bulan'
+                              ? () => _switchPeriod('semua')
+                              : null,
                           onOpenCloset: widget.onClosetRequested,
                         )
                       : Column(
                           children: [
                             for (var i = 0; i < data.rows.length; i++) ...[
-                              if (i > 0) const Divider(height: 1, color: ImpactColors.border),
+                              if (i > 0)
+                                const Divider(
+                                  height: 1,
+                                  color: ImpactColors.border,
+                                ),
                               LeaderTile(data.rows[i]),
                             ],
-                            if (data.myRank != null && data.myRank!.rank > data.rows.length) ...[
-                              const Divider(height: 16, color: ImpactColors.border),
+                            if (data.myRank != null &&
+                                data.myRank!.rank > data.rows.length) ...[
+                              const Divider(
+                                height: 16,
+                                color: ImpactColors.border,
+                              ),
                               LeaderTile(
                                 LeaderRow(
                                   rank: data.myRank!.rank,
@@ -176,7 +206,10 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                     const SizedBox(height: 12),
                     const Text(
                       'Nama pengguna disamarkan untuk tamu.',
-                      style: TextStyle(fontSize: 13, color: ImpactColors.inkSoft),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: ImpactColors.inkSoft,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 14),
@@ -215,7 +248,11 @@ class _EmptyLeaderboard extends StatelessWidget {
               shape: BoxShape.circle,
               color: ImpactColors.grey100,
             ),
-            child: const Icon(Icons.emoji_events_outlined, color: ImpactColors.maroon, size: 26),
+            child: const Icon(
+              Icons.emoji_events_outlined,
+              color: ImpactColors.maroon,
+              size: 26,
+            ),
           ),
           const SizedBox(height: 12),
           ImpactHeading(
@@ -228,7 +265,11 @@ class _EmptyLeaderboard extends StatelessWidget {
           const Text(
             'Peringkat muncul setelah ada aksi: jual, beli, donasi, atau catat barang di lemari.',
             textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 13, color: ImpactColors.inkSoft, height: 1.45),
+            style: TextStyle(
+              fontSize: 13,
+              color: ImpactColors.inkSoft,
+              height: 1.45,
+            ),
           ),
           if (onOpenCloset != null || onShowAllTime != null) ...[
             const SizedBox(height: 14),
@@ -271,11 +312,20 @@ class _GuestPromptCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const ImpactHeading(leading: 'Mau tahu ', emphasis: 'posisimu', trailing: '?', fontSize: 22),
+          const ImpactHeading(
+            leading: 'Mau tahu ',
+            emphasis: 'posisimu',
+            trailing: '?',
+            fontSize: 22,
+          ),
           const SizedBox(height: 6),
           const Text(
             'Masuk untuk melihat nama lengkap, poinmu, dan peringkatmu.',
-            style: TextStyle(fontSize: 13, color: ImpactColors.inkSoft, height: 1.45),
+            style: TextStyle(
+              fontSize: 13,
+              color: ImpactColors.inkSoft,
+              height: 1.45,
+            ),
           ),
           const SizedBox(height: 14),
           FilledButton(

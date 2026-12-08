@@ -235,7 +235,8 @@ class _ProfilePageState extends State<ProfilePage> {
                       ? _LembagaProfileBody(
                           data: overview.lembaga!,
                           hasUsablePassword: hasUsablePassword,
-                          onEditLembaga: () => _openEditLembaga(overview.lembaga!),
+                          onEditLembaga: () =>
+                              _openEditLembaga(overview.lembaga!),
                           onChangePassword: () =>
                               _openChangePassword(hasUsablePassword),
                           onDeleteAccount: () => _openDeleteAccount(
@@ -247,12 +248,15 @@ class _ProfilePageState extends State<ProfilePage> {
                       : _PersonalProfileBody(
                           data: overview.personal!,
                           hasUsablePassword: hasUsablePassword,
-                          onEditProfile: () => _openEditProfile(overview.personal!),
-                          onEditPreferences: () =>
-                              _openEditPreferences(overview.personal!.preferences),
+                          onEditProfile: () =>
+                              _openEditProfile(overview.personal!),
+                          onEditPreferences: () => _openEditPreferences(
+                            overview.personal!.preferences,
+                          ),
                           onManageAddresses: () =>
                               _openManageAddresses(overview.personal!),
-                          onAddAddress: () => _openAddAddress(overview.personal!),
+                          onAddAddress: () =>
+                              _openAddAddress(overview.personal!),
                           onChangePassword: () =>
                               _openChangePassword(hasUsablePassword),
                           onDeleteAccount: () => _openDeleteAccount(
@@ -401,7 +405,10 @@ class _PersonalProfileBody extends StatelessWidget {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Ubah',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ),
         _InfoCard(
@@ -431,7 +438,10 @@ class _PersonalProfileBody extends StatelessWidget {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('Kelola', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Kelola',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ),
         if (data.addresses.isEmpty)
@@ -448,7 +458,10 @@ class _PersonalProfileBody extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             ),
             icon: const Icon(Icons.add, size: 18),
-            label: const Text('Tambah alamat', style: TextStyle(fontWeight: FontWeight.w700)),
+            label: const Text(
+              'Tambah alamat',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ),
         SectionTitle(
@@ -461,7 +474,10 @@ class _PersonalProfileBody extends StatelessWidget {
               minimumSize: Size.zero,
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
-            child: const Text('Ubah', style: TextStyle(fontWeight: FontWeight.w700)),
+            child: const Text(
+              'Ubah',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
           ),
         ),
         _PreferencesCard(preferences: prefs),
@@ -549,9 +565,9 @@ class _LembagaProfileBody extends StatelessWidget {
                       child: Text(
                         'Profil lembaga belum dilengkapi. Lengkapi nama dan alamat lembaga agar tampil di direktori mitra.',
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: const Color(0xFF6B4600),
-                              height: 1.4,
-                            ),
+                          color: const Color(0xFF6B4600),
+                          height: 1.4,
+                        ),
                       ),
                     ),
                   ],
@@ -563,7 +579,10 @@ class _LembagaProfileBody extends StatelessWidget {
                     onPressed: onEditLembaga,
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.ink,
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
                     ),
                     child: const Text('Lengkapi sekarang'),
                   ),
@@ -708,7 +727,10 @@ class _SecurityCard extends StatelessWidget {
                   : 'Belum diatur (masuk lewat Google)',
               style: text.bodySmall?.copyWith(color: AppColors.inkMuted),
             ),
-            trailing: const Icon(Icons.chevron_right, color: AppColors.inkMuted),
+            trailing: const Icon(
+              Icons.chevron_right,
+              color: AppColors.inkMuted,
+            ),
             onTap: onChangePassword,
           ),
           const Divider(height: 1),

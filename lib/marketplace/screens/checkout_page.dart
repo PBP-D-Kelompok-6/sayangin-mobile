@@ -30,10 +30,19 @@ class _CheckoutPageState extends State<CheckoutPage> {
   final Map<int, String> _couriers = {}; // id penjual -> 'reguler' / 'kilat'
   String? _payment;
   bool _busy = false;
-  String _pricedCity = ''; // kota yang dipakai untuk ongkir yang sedang tampil (alamat baru)
+  String _pricedCity =
+      ''; // kota yang dipakai untuk ongkir yang sedang tampil (alamat baru)
 
-  static const _steps = [('Alamat', 'pengiriman'), ('Pilih', 'pengiriman'), ('Metode', 'pembayaran')];
-  static const _next = ['Lanjut ke pengiriman', 'Lanjut bayar', 'Bayar sekarang'];
+  static const _steps = [
+    ('Alamat', 'pengiriman'),
+    ('Pilih', 'pengiriman'),
+    ('Metode', 'pembayaran'),
+  ];
+  static const _next = [
+    'Lanjut ke pengiriman',
+    'Lanjut bayar',
+    'Bayar sekarang',
+  ];
 
   @override
   void initState() {
@@ -60,11 +69,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   int _shipping(Checkout c) => c.groups.fold(0, (sum, g) {
-        final chosen = g.couriers.where((o) => o.value == _couriers[g.sellerId]);
-        return sum + (chosen.isEmpty ? 0 : chosen.first.cost);
-      });
+    final chosen = g.couriers.where((o) => o.value == _couriers[g.sellerId]);
+    return sum + (chosen.isEmpty ? 0 : chosen.first.cost);
+  });
 
-  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _say(String text) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _continue(Checkout c) async {
     if (_step == 0) {
@@ -85,7 +95,12 @@ class _CheckoutPageState extends State<CheckoutPage> {
             });
           } catch (e) {
             if (mounted) {
-              showMarketError(context, e, fallback: 'Gagal menghitung ongkir. Periksa koneksi lalu coba lagi.');
+              showMarketError(
+                context,
+                e,
+                fallback:
+                    'Gagal menghitung ongkir. Periksa koneksi lalu coba lagi.',
+              );
             }
           } finally {
             if (mounted) setState(() => _busy = false);
@@ -95,7 +110,9 @@ class _CheckoutPageState extends State<CheckoutPage> {
       }
       setState(() => _step = 1);
     } else if (_step == 1) {
-      if (c.groups.any((g) => _couriers[g.sellerId] == null)) return _say('Pilih kurir untuk setiap penjual dulu.');
+      if (c.groups.any((g) => _couriers[g.sellerId] == null)) {
+        return _say('Pilih kurir untuk setiap penjual dulu.');
+      }
       setState(() => _step = 2);
     } else {
       if (_payment == null) return _say('Pilih metode pembayaran.');
@@ -119,7 +136,10 @@ class _CheckoutPageState extends State<CheckoutPage> {
         'payment': _payment!,
       });
       if (!mounted) return;
-      Navigator.pushReplacement(context, marketRoute(OrderSuccessPage(orderIds: ids)));
+      Navigator.pushReplacement(
+        context,
+        marketRoute(OrderSuccessPage(orderIds: ids)),
+      );
     } catch (e) {
       if (mounted) showMarketError(context, e);
     } finally {
@@ -133,10 +153,14 @@ class _CheckoutPageState extends State<CheckoutPage> {
     return PopScope(
       canPop: _step == 0,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _step--); // tombol kembali = langkah sebelumnya
+        if (!didPop) {
+          setState(() => _step--); // tombol kembali = langkah sebelumnya
+        }
       },
       child: Scaffold(
-        appBar: AppBar(title: const MarketTitle('Check', 'out', size: 22, space: false)),
+        appBar: AppBar(
+          title: const MarketTitle('Check', 'out', size: 22, space: false),
+        ),
         body: AsyncView<Checkout>(
           future: _checkout,
           onRetry: () => setState(() => _load(_addressId)),
@@ -177,27 +201,36 @@ class _CheckoutPageState extends State<CheckoutPage> {
 
   // Bar gelap di bawah: TOTAL + tombol langkah berikutnya
   Widget _totalBar(Checkout c, int shipping) => Container(
-        color: MarketColors.ink,
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
-            child: Row(children: [
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
+    color: MarketColors.ink,
+    child: SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text('TOTAL', style: mono(10, color: Colors.white60)),
-                  Text(rupiah(c.subtotal + shipping), style: serif(26, color: Colors.white)),
-                ]),
+                  Text(
+                    rupiah(c.subtotal + shipping),
+                    style: serif(26, color: Colors.white),
+                  ),
+                ],
               ),
-              PillButton(
-                _busy ? 'Memproses…' : _next[_step],
-                style: PillStyle.light,
-                onPressed: _busy ? null : () => _continue(c),
-              ),
-            ]),
-          ),
+            ),
+            PillButton(
+              _busy ? 'Memproses…' : _next[_step],
+              style: PillStyle.light,
+              onPressed: _busy ? null : () => _continue(c),
+            ),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   // Kartu pilihan bergaris; garis hitam tebal saat terpilih
   Widget _option({
@@ -206,78 +239,102 @@ class _CheckoutPageState extends State<CheckoutPage> {
     String subtitle = '',
     String trailing = '',
     required VoidCallback onTap,
-  }) =>
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: InkWell(
-          onTap: onTap,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: Colors.white,
           borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                  color: selected ? MarketColors.ink : MarketColors.borderStrong, width: selected ? 1.6 : 1),
+          border: Border.all(
+            color: selected ? MarketColors.ink : MarketColors.borderStrong,
+            width: selected ? 1.6 : 1,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              size: 20,
+              color: MarketColors.ink,
             ),
-            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-                  size: 20, color: MarketColors.ink),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(title, style: sans(15, weight: FontWeight.w600)),
                   if (subtitle.isNotEmpty) ...[
                     const SizedBox(height: 2),
-                    Text(subtitle, style: sans(13, color: MarketColors.inkMuted).copyWith(height: 1.4)),
+                    Text(
+                      subtitle,
+                      style: sans(
+                        13,
+                        color: MarketColors.inkMuted,
+                      ).copyWith(height: 1.4),
+                    ),
                   ],
-                ]),
+                ],
               ),
-              if (trailing.isNotEmpty) Text(trailing, style: sans(14, weight: FontWeight.w600)),
-            ]),
-          ),
+            ),
+            if (trailing.isNotEmpty)
+              Text(trailing, style: sans(14, weight: FontWeight.w600)),
+          ],
         ),
-      );
+      ),
+    ),
+  );
 
   List<Widget> _addressStep(Checkout c) => [
-        const Eyebrow('Dikirim ke'),
-        for (final a in c.addresses)
-          _option(
-            selected: _addressId == a.id,
-            title: '${a.recipient} · ${a.labelDisplay}',
-            subtitle: '${a.address}, ${a.city}${a.phone.isEmpty ? '' : '\n${a.phone}'}',
-            onTap: () => setState(() {
-              _pricedCity = ''; // ongkir sekarang mengikuti alamat tersimpan ini
-              _couriers.clear();
-              _load(a.id);
-            }),
-          ),
-        _option(
-          selected: _addressId == null,
-          title: 'Alamat baru',
-          subtitle: 'Isi nama, nomor HP, alamat, dan kota',
-          onTap: () => setState(() {
-            if (_addressId != null) {
-              _addressId = null;
-              _pricedCity = '';
-              _couriers.clear();
-            }
-          }),
+    const Eyebrow('Dikirim ke'),
+    for (final a in c.addresses)
+      _option(
+        selected: _addressId == a.id,
+        title: '${a.recipient} · ${a.labelDisplay}',
+        subtitle:
+            '${a.address}, ${a.city}${a.phone.isEmpty ? '' : '\n${a.phone}'}',
+        onTap: () => setState(() {
+          _pricedCity = ''; // ongkir sekarang mengikuti alamat tersimpan ini
+          _couriers.clear();
+          _load(a.id);
+        }),
+      ),
+    _option(
+      selected: _addressId == null,
+      title: 'Alamat baru',
+      subtitle: 'Isi nama, nomor HP, alamat, dan kota',
+      onTap: () => setState(() {
+        if (_addressId != null) {
+          _addressId = null;
+          _pricedCity = '';
+          _couriers.clear();
+        }
+      }),
+    ),
+    if (_addressId == null)
+      Form(
+        key: _formKey,
+        child: Column(
+          children: [
+            _field(_recipient, 'Nama penerima'),
+            _field(_phone, 'Nomor HP', keyboard: TextInputType.phone),
+            _field(_address, 'Alamat lengkap'),
+            _field(_city, 'Kota'),
+          ],
         ),
-        if (_addressId == null)
-          Form(
-            key: _formKey,
-            child: Column(children: [
-              _field(_recipient, 'Nama penerima'),
-              _field(_phone, 'Nomor HP', keyboard: TextInputType.phone),
-              _field(_address, 'Alamat lengkap'),
-              _field(_city, 'Kota'),
-            ]),
-          ),
-      ];
+      ),
+  ];
 
   String get _addressSummary {
-    if (_addressId == null) return '${_recipient.text} · ${_phone.text}\n${_address.text}, ${_city.text}';
+    if (_addressId == null) {
+      return '${_recipient.text} · ${_phone.text}\n${_address.text}, ${_city.text}';
+    }
     return '';
   }
 
@@ -290,29 +347,41 @@ class _CheckoutPageState extends State<CheckoutPage> {
   }
 
   List<Widget> _shippingStep(Checkout c) => [
-        Eyebrow('Dikirim ke', onEdit: () => setState(() => _step = 0)),
-        _addressCard(c),
-        for (final g in c.groups) ...[
-          Eyebrow('Dari @${g.seller} · ${g.items.length} barang'),
-          for (final p in g.items)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Row(children: [
-                ClipRRect(borderRadius: BorderRadius.circular(10), child: ProductPhoto(p.photo, size: 48)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: sans(14))),
-                Text(p.priceLabel, style: sans(14, weight: FontWeight.w600)),
-              ]),
-            ),
-          for (final o in g.couriers)
-            _option(
-              selected: _couriers[g.sellerId] == o.value,
-              title: o.label,
-              trailing: rupiah(o.cost),
-              onTap: () => setState(() => _couriers[g.sellerId] = o.value),
-            ),
-        ],
-      ];
+    Eyebrow('Dikirim ke', onEdit: () => setState(() => _step = 0)),
+    _addressCard(c),
+    for (final g in c.groups) ...[
+      Eyebrow('Dari @${g.seller} · ${g.items.length} barang'),
+      for (final p in g.items)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: ProductPhoto(p.photo, size: 48),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  p.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: sans(14),
+                ),
+              ),
+              Text(p.priceLabel, style: sans(14, weight: FontWeight.w600)),
+            ],
+          ),
+        ),
+      for (final o in g.couriers)
+        _option(
+          selected: _couriers[g.sellerId] == o.value,
+          title: o.label,
+          trailing: rupiah(o.cost),
+          onTap: () => setState(() => _couriers[g.sellerId] = o.value),
+        ),
+    ],
+  ];
 
   List<Widget> _paymentStep(Checkout c, int shipping) {
     final itemCount = c.groups.fold(0, (n, g) => n + g.items.length);
@@ -321,11 +390,17 @@ class _CheckoutPageState extends State<CheckoutPage> {
       _addressCard(c),
       Eyebrow('Pengiriman', onEdit: () => setState(() => _step = 1)),
       for (final g in c.groups)
-        Text('@${g.seller} · ${g.couriers.firstWhere((o) => o.value == _couriers[g.sellerId]).label}',
-            style: sans(14).copyWith(height: 1.45)),
+        Text(
+          '@${g.seller} · ${g.couriers.firstWhere((o) => o.value == _couriers[g.sellerId]).label}',
+          style: sans(14).copyWith(height: 1.45),
+        ),
       const Eyebrow('Bayar dengan'),
       for (final p in c.payments)
-        _option(selected: _payment == p.value, title: p.label, onTap: () => setState(() => _payment = p.value)),
+        _option(
+          selected: _payment == p.value,
+          title: p.label,
+          onTap: () => setState(() => _payment = p.value),
+        ),
       const Eyebrow('Rincian biaya'),
       _costRow('Subtotal ($itemCount barang)', rupiah(c.subtotal)),
       _costRow('Ongkir', rupiah(shipping)),
@@ -338,19 +413,29 @@ class _CheckoutPageState extends State<CheckoutPage> {
     final style = sans(14, weight: bold ? FontWeight.w700 : FontWeight.w400);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(children: [Expanded(child: Text(label, style: style)), Text(value, style: style)]),
+      child: Row(
+        children: [
+          Expanded(child: Text(label, style: style)),
+          Text(value, style: style),
+        ],
+      ),
     );
   }
 
-  Widget _field(TextEditingController c, String label, {TextInputType? keyboard}) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: TextFormField(
-          controller: c,
-          keyboardType: keyboard,
-          decoration: InputDecoration(labelText: label),
-          validator: (v) => (v == null || v.trim().isEmpty) ? '$label wajib diisi' : null,
-        ),
-      );
+  Widget _field(
+    TextEditingController c,
+    String label, {
+    TextInputType? keyboard,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: TextFormField(
+      controller: c,
+      keyboardType: keyboard,
+      decoration: InputDecoration(labelText: label),
+      validator: (v) =>
+          (v == null || v.trim().isEmpty) ? '$label wajib diisi' : null,
+    ),
+  );
 }
 
 // Setelah bayar (Figma 04 · Berhasil)
@@ -384,18 +469,29 @@ class OrderSuccessPage extends StatelessWidget {
                     ? 'Pembayaran diterima. Barangmu dibagi jadi ${orderIds.length} pesanan, satu per penjual.'
                     : 'Pembayaran diterima. Terima kasih sudah memilih preloved!',
                 textAlign: TextAlign.center,
-                style: sans(15, color: MarketColors.inkMuted).copyWith(height: 1.5),
+                style: sans(
+                  15,
+                  color: MarketColors.inkMuted,
+                ).copyWith(height: 1.5),
               ),
               const SizedBox(height: 32),
               PillButton(
                 'Lihat pesanan',
                 onPressed: () => Navigator.pushReplacement(
                   context,
-                  marketRoute(orderIds.length == 1 ? OrderDetailPage(orderId: orderIds.first) : const OrdersPage()),
+                  marketRoute(
+                    orderIds.length == 1
+                        ? OrderDetailPage(orderId: orderIds.first)
+                        : const OrdersPage(),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
-              PillButton('Belanja lagi', style: PillStyle.outline, onPressed: () => popToCatalog(context)),
+              PillButton(
+                'Belanja lagi',
+                style: PillStyle.outline,
+                onPressed: () => popToCatalog(context),
+              ),
             ],
           ),
         ),

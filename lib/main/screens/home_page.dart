@@ -7,9 +7,12 @@ import '../../auth/auth_provider.dart';
 import '../../auth/models.dart';
 import '../../auth/screens/login_page.dart';
 import '../../auth/screens/register_page.dart';
+import '../../donation/screens/donation_page.dart';
+import '../../donation/screens/lembaga_dashboard_page.dart';
 import '../../impact/screens/impact_dashboard_page.dart';
 import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
+import '../../lemari/screens/lemari_page.dart';
 import '../../marketplace/screens/catalog_page.dart';
 import '../../marketplace/widgets.dart' show marketRoute;
 import '../../profile/screens/profile_page.dart';
@@ -46,11 +49,22 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
     final pages = isLembaga
         ? <Widget>[
-            LembagaHomePage(onNavigateToProfile: () => _selectTab(1)),
+            LembagaHomePage(
+              onNavigateToProfile: () => _selectTab(2),
+              onNavigateToDonation: () => _selectTab(1),
+            ),
+            LembagaDashboardPage(
+              key: ValueKey('lembaga-donation-${auth.authVersion}'),
+              embeddedInMainNav: true,
+            ),
             ProfilePage(key: ValueKey('lembaga-profile-${auth.authVersion}')),
           ]
         : <Widget>[
-            HomePage(onNavigateToImpact: () => _selectTab(1)),
+            HomePage(
+              onNavigateToImpact: () => _selectTab(1),
+              onNavigateToLemari: () => _selectTab(2),
+              onNavigateToDonation: () => _selectTab(3),
+            ),
             ImpactDashboardPage(
               key: ValueKey('impact-${auth.authVersion}'),
               onLoginRequested: () {
@@ -60,6 +74,19 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
                 );
               },
             ),
+            LemariPage(
+              key: ValueKey('lemari-${auth.authVersion}'),
+              onLoginRequested: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+            ),
+            DonationPage(
+              key: ValueKey('donation-${auth.authVersion}'),
+              embeddedInMainNav: true,
+            ),
           ];
 
     final destinations = isLembaga
@@ -68,6 +95,14 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               icon: Icon(Icons.home_outlined),
               selectedIcon: Icon(Icons.home, color: AppColors.maroon),
               label: 'Beranda',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.volunteer_activism_outlined),
+              selectedIcon: Icon(
+                Icons.volunteer_activism,
+                color: AppColors.maroon,
+              ),
+              label: 'Donasi',
             ),
             NavigationDestination(
               icon: Icon(Icons.business_outlined),
@@ -85,6 +120,19 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               icon: Icon(Icons.auto_awesome_outlined),
               selectedIcon: Icon(Icons.auto_awesome, color: AppColors.maroon),
               label: 'Dampak',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.checkroom_outlined),
+              selectedIcon: Icon(Icons.checkroom, color: AppColors.maroon),
+              label: 'Lemari',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.volunteer_activism_outlined),
+              selectedIcon: Icon(
+                Icons.volunteer_activism,
+                color: AppColors.maroon,
+              ),
+              label: 'Donasi',
             ),
           ];
 
@@ -110,8 +158,15 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
 class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToImpact;
+  final VoidCallback? onNavigateToLemari;
+  final VoidCallback? onNavigateToDonation;
 
-  const HomePage({super.key, this.onNavigateToImpact});
+  const HomePage({
+    super.key,
+    this.onNavigateToImpact,
+    this.onNavigateToLemari,
+    this.onNavigateToDonation,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -157,6 +212,19 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
+  void _openLemari() {
+    if (widget.onNavigateToLemari != null) {
+      widget.onNavigateToLemari!();
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LemariPage(onLoginRequested: _openLogin),
+        ),
+      );
+    }
+  }
+
   void _openLeaderboard() {
     Navigator.push(
       context,
@@ -164,6 +232,17 @@ class _HomePageState extends State<HomePage> {
         builder: (_) => LeaderboardPage(onLoginRequested: _openLogin),
       ),
     );
+  }
+
+  void _openDonation() {
+    if (widget.onNavigateToDonation != null) {
+      widget.onNavigateToDonation!();
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => const DonationPage()),
+      );
+    }
   }
 
   void _openLogin() {
@@ -193,17 +272,6 @@ class _HomePageState extends State<HomePage> {
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
         content: Text('Kamu sudah keluar dari akun.'),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
-  void _showComingSoon(String moduleName) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Modul $moduleName akan segera terhubung di navigasi utama.',
-        ),
         behavior: SnackBarBehavior.floating,
       ),
     );
@@ -285,11 +353,12 @@ class _HomePageState extends State<HomePage> {
         user: auth.isLoggedIn ? user : null,
         onOpenProfile: _openProfile,
         onOpenImpact: _openImpact,
+        onOpenLemari: _openLemari,
+        onOpenDonation: _openDonation,
         onOpenLeaderboard: _openLeaderboard,
         onOpenLogin: _openLogin,
         onOpenRegister: _openRegister,
         onLogout: _logout,
-        onComingSoon: _showComingSoon,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -361,8 +430,9 @@ class _HomePageState extends State<HomePage> {
           SectionTitle('Jelajahi modul'),
           _ModuleGrid(
             onOpenImpact: _openImpact,
+            onOpenLemari: _openLemari,
+            onOpenDonation: _openDonation,
             onOpenLeaderboard: _openLeaderboard,
-            onComingSoon: _showComingSoon,
           ),
           SectionTitle('Dampak bersama'),
           _CommunityImpactCard(
@@ -546,13 +616,15 @@ class _StatementCard extends StatelessWidget {
 
 class _ModuleGrid extends StatelessWidget {
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenLemari;
+  final VoidCallback onOpenDonation;
   final VoidCallback onOpenLeaderboard;
-  final ValueChanged<String> onComingSoon;
 
   const _ModuleGrid({
     required this.onOpenImpact,
+    required this.onOpenLemari,
+    required this.onOpenDonation,
     required this.onOpenLeaderboard,
-    required this.onComingSoon,
   });
 
   @override
@@ -588,15 +660,15 @@ class _ModuleGrid extends StatelessWidget {
         subtitle: 'Catat & rawat isi lemarimu dengan pengingat',
         icon: Icons.checkroom_outlined,
         highlighted: false,
-        onTap: () => onComingSoon('Lemari Digital'),
+        onTap: onOpenLemari,
       ),
       (
         number: '05',
         title: 'Donasi Tepat Sasaran',
         subtitle: 'Salurkan barang sesuai kebutuhan lembaga mitra',
         icon: Icons.favorite_border,
-        highlighted: false,
-        onTap: () => onComingSoon('Donasi'),
+        highlighted: true,
+        onTap: onOpenDonation,
       ),
     ];
 
@@ -826,21 +898,23 @@ class _AppDrawer extends StatelessWidget {
   final AuthUser? user;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenImpact;
+  final VoidCallback onOpenLemari;
+  final VoidCallback onOpenDonation;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenLogin;
   final VoidCallback onOpenRegister;
   final VoidCallback onLogout;
-  final ValueChanged<String> onComingSoon;
 
   const _AppDrawer({
     required this.user,
     required this.onOpenProfile,
     required this.onOpenImpact,
+    required this.onOpenLemari,
+    required this.onOpenDonation,
     required this.onOpenLeaderboard,
     required this.onOpenLogin,
     required this.onOpenRegister,
     required this.onLogout,
-    required this.onComingSoon,
   });
 
   @override
@@ -1016,23 +1090,24 @@ class _AppDrawer extends StatelessWidget {
             ListTile(
               leading: const Icon(
                 Icons.checkroom_outlined,
-                color: AppColors.inkMuted,
+                color: AppColors.ink,
               ),
               title: const Text('Lemari Digital'),
+              subtitle: const Text('Isi lemari & pengingat barang lama'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Lemari Digital');
+                onOpenLemari();
               },
             ),
             ListTile(
               leading: const Icon(
                 Icons.favorite_border,
-                color: AppColors.inkMuted,
+                color: AppColors.maroon,
               ),
               title: const Text('Donasi'),
               onTap: () {
                 Navigator.pop(context);
-                onComingSoon('Donasi');
+                onOpenDonation();
               },
             ),
             if (user != null) ...[

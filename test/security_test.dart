@@ -74,10 +74,7 @@ class _FakeSecurityApi extends ProfileApi {
     String password = '',
     String confirmText = '',
   }) async {
-    lastDeletePayload = {
-      'password': password,
-      'confirm_text': confirmText,
-    };
+    lastDeletePayload = {'password': password, 'confirm_text': confirmText};
     return 'Akun Anda telah dihapus.';
   }
 }
@@ -99,119 +96,159 @@ AuthUser _user({bool hasUsablePassword = true, String role = 'PERSONAL'}) =>
 
 void main() {
   group('ChangePasswordPage', () {
-    testWidgets('memvalidasi dan mengirim ubah kata sandi (akun dengan password)', (tester) async {
-      final request = CookieRequest();
-      final auth = _FakeSecurityAuthProvider(request, _user(hasUsablePassword: true));
-      final api = _FakeSecurityApi(request);
+    testWidgets(
+      'memvalidasi dan mengirim ubah kata sandi (akun dengan password)',
+      (tester) async {
+        final request = CookieRequest();
+        final auth = _FakeSecurityAuthProvider(
+          request,
+          _user(hasUsablePassword: true),
+        );
+        final api = _FakeSecurityApi(request);
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<CookieRequest>.value(value: request),
-            ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ],
-          child: MaterialApp(
-            home: ChangePasswordPage(hasUsablePassword: true, api: api),
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<CookieRequest>.value(value: request),
+              ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            ],
+            child: MaterialApp(
+              home: ChangePasswordPage(hasUsablePassword: true, api: api),
+            ),
           ),
-        ),
-      );
+        );
 
-      // Validasi gagal saat kosong / pendek / tidak cocok
-      await tester.enterText(find.byType(TextFormField).at(1), '1234');
-      await tester.enterText(find.byType(TextFormField).at(2), 'beda1234');
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan kata sandi'));
-      await tester.pumpAndSettle();
+        // Validasi gagal saat kosong / pendek / tidak cocok
+        await tester.enterText(find.byType(TextFormField).at(1), '1234');
+        await tester.enterText(find.byType(TextFormField).at(2), 'beda1234');
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Simpan kata sandi'),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Masukkan kata sandi saat ini.'), findsOneWidget);
-      expect(find.text('Kata sandi baru minimal 8 karakter.'), findsOneWidget);
-      expect(find.text('Konfirmasi kata sandi baru belum cocok.'), findsOneWidget);
+        expect(find.text('Masukkan kata sandi saat ini.'), findsOneWidget);
+        expect(
+          find.text('Kata sandi baru minimal 8 karakter.'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('Konfirmasi kata sandi baru belum cocok.'),
+          findsOneWidget,
+        );
 
-      // Kirim valid
-      await tester.enterText(find.byType(TextFormField).at(0), 'oldpass123');
-      await tester.enterText(find.byType(TextFormField).at(1), 'newpass1234');
-      await tester.enterText(find.byType(TextFormField).at(2), 'newpass1234');
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan kata sandi'));
-      await tester.pumpAndSettle();
+        // Kirim valid
+        await tester.enterText(find.byType(TextFormField).at(0), 'oldpass123');
+        await tester.enterText(find.byType(TextFormField).at(1), 'newpass1234');
+        await tester.enterText(find.byType(TextFormField).at(2), 'newpass1234');
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Simpan kata sandi'),
+        );
+        await tester.pumpAndSettle();
 
-      expect(api.lastPasswordPayload, {
-        'old_password': 'oldpass123',
-        'new_password1': 'newpass1234',
-        'new_password2': 'newpass1234',
-      });
-    });
+        expect(api.lastPasswordPayload, {
+          'old_password': 'oldpass123',
+          'new_password1': 'newpass1234',
+          'new_password2': 'newpass1234',
+        });
+      },
+    );
 
-    testWidgets('menyembunyikan kata sandi lama untuk akun tanpa password (Google)', (tester) async {
-      final request = CookieRequest();
-      final auth = _FakeSecurityAuthProvider(request, _user(hasUsablePassword: false));
-      final api = _FakeSecurityApi(request);
+    testWidgets(
+      'menyembunyikan kata sandi lama untuk akun tanpa password (Google)',
+      (tester) async {
+        final request = CookieRequest();
+        final auth = _FakeSecurityAuthProvider(
+          request,
+          _user(hasUsablePassword: false),
+        );
+        final api = _FakeSecurityApi(request);
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<CookieRequest>.value(value: request),
-            ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ],
-          child: MaterialApp(
-            home: ChangePasswordPage(hasUsablePassword: false, api: api),
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<CookieRequest>.value(value: request),
+              ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            ],
+            child: MaterialApp(
+              home: ChangePasswordPage(hasUsablePassword: false, api: api),
+            ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Atur Kata Sandi'), findsOneWidget);
-      expect(find.byType(TextFormField), findsNWidgets(2));
+        expect(find.text('Atur Kata Sandi'), findsOneWidget);
+        expect(find.byType(TextFormField), findsNWidgets(2));
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'baru12345');
-      await tester.enterText(find.byType(TextFormField).at(1), 'baru12345');
-      await tester.tap(find.widgetWithText(FilledButton, 'Simpan kata sandi'));
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).at(0), 'baru12345');
+        await tester.enterText(find.byType(TextFormField).at(1), 'baru12345');
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Simpan kata sandi'),
+        );
+        await tester.pumpAndSettle();
 
-      expect(api.lastPasswordPayload, {
-        'old_password': '',
-        'new_password1': 'baru12345',
-        'new_password2': 'baru12345',
-      });
-      expect(auth.user?.hasUsablePassword, isTrue);
-    });
+        expect(api.lastPasswordPayload, {
+          'old_password': '',
+          'new_password1': 'baru12345',
+          'new_password2': 'baru12345',
+        });
+        expect(auth.user?.hasUsablePassword, isTrue);
+      },
+    );
   });
 
   group('DeleteAccountPage', () {
-    testWidgets('menghapus akun dengan konfirmasi kata sandi dan membersihkan sesi', (tester) async {
-      final request = CookieRequest();
-      final auth = _FakeSecurityAuthProvider(request, _user(hasUsablePassword: true));
-      final api = _FakeSecurityApi(request);
+    testWidgets(
+      'menghapus akun dengan konfirmasi kata sandi dan membersihkan sesi',
+      (tester) async {
+        final request = CookieRequest();
+        final auth = _FakeSecurityAuthProvider(
+          request,
+          _user(hasUsablePassword: true),
+        );
+        final api = _FakeSecurityApi(request);
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            Provider<CookieRequest>.value(value: request),
-            ChangeNotifierProvider<AuthProvider>.value(value: auth),
-          ],
-          child: MaterialApp(
-            home: DeleteAccountPage(
-              hasUsablePassword: true,
-              isLembaga: false,
-              api: api,
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              Provider<CookieRequest>.value(value: request),
+              ChangeNotifierProvider<AuthProvider>.value(value: auth),
+            ],
+            child: MaterialApp(
+              home: DeleteAccountPage(
+                hasUsablePassword: true,
+                isLembaga: false,
+                api: api,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      await tester.enterText(find.byType(TextFormField).first, 'password123');
-      await tester.tap(find.widgetWithText(FilledButton, 'Hapus akun permanen'));
-      await tester.pumpAndSettle();
+        await tester.enterText(find.byType(TextFormField).first, 'password123');
+        await tester.tap(
+          find.widgetWithText(FilledButton, 'Hapus akun permanen'),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.text('Hapus akun permanen?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Ya, hapus permanen'));
-      await tester.pumpAndSettle();
+        expect(find.text('Hapus akun permanen?'), findsOneWidget);
+        await tester.tap(find.widgetWithText(TextButton, 'Ya, hapus permanen'));
+        await tester.pumpAndSettle();
 
-      expect(api.lastDeletePayload, {'password': 'password123', 'confirm_text': ''});
-      expect(auth.sessionCleared, isTrue);
-      expect(auth.isLoggedIn, isFalse);
-    });
+        expect(api.lastDeletePayload, {
+          'password': 'password123',
+          'confirm_text': '',
+        });
+        expect(auth.sessionCleared, isTrue);
+        expect(auth.isLoggedIn, isFalse);
+      },
+    );
 
-    testWidgets('memvalidasi teks HAPUS untuk akun tanpa kata sandi', (tester) async {
+    testWidgets('memvalidasi teks HAPUS untuk akun tanpa kata sandi', (
+      tester,
+    ) async {
       final request = CookieRequest();
-      final auth = _FakeSecurityAuthProvider(request, _user(hasUsablePassword: false));
+      final auth = _FakeSecurityAuthProvider(
+        request,
+        _user(hasUsablePassword: false),
+      );
       final api = _FakeSecurityApi(request);
 
       await tester.pumpWidget(
@@ -233,7 +270,10 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, 'SALAH');
       await tester.tap(find.widgetWithText(FilledButton, 'Hapus akun lembaga'));
       await tester.pumpAndSettle();
-      expect(find.text('Teks konfirmasi tidak cocok. Ketik HAPUS dengan benar.'), findsOneWidget);
+      expect(
+        find.text('Teks konfirmasi tidak cocok. Ketik HAPUS dengan benar.'),
+        findsOneWidget,
+      );
 
       await tester.enterText(find.byType(TextFormField).first, 'HAPUS');
       await tester.tap(find.widgetWithText(FilledButton, 'Hapus akun lembaga'));

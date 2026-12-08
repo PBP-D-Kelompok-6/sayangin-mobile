@@ -2,6 +2,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 
+import '../lemari/lemari_api.dart';
 import 'auth_api.dart';
 import 'models.dart';
 
@@ -63,6 +64,7 @@ class AuthProvider extends ChangeNotifier {
     notifyListeners();
     try {
       final result = await _api.login(identity: identity, password: password);
+      LemariApi.clearPhotoCache();
       _user = result.user;
       _lastNextStep = result.nextStep;
       _authVersion++;
@@ -90,6 +92,7 @@ class AuthProvider extends ChangeNotifier {
         username: username,
         role: role,
       );
+      LemariApi.clearPhotoCache();
       _user = result.user;
       _lastNextStep = result.nextStep;
       _authVersion++;
@@ -128,6 +131,7 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {
       // Abaikan bila SharedPreferences belum tersedia (mis. di unit test).
     }
+    LemariApi.clearPhotoCache();
     _user = null;
     _lastNextStep = null;
     _authVersion++;
@@ -140,6 +144,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       await _api.logout();
     } finally {
+      LemariApi.clearPhotoCache();
       _user = null;
       _lastNextStep = null;
       _authVersion++;

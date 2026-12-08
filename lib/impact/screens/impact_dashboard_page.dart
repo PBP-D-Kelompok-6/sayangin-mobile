@@ -13,10 +13,26 @@ import 'challenge_list_page.dart';
 import 'leaderboard_page.dart';
 
 const ColorFilter _grayscaleFilter = ColorFilter.matrix(<double>[
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0.2126, 0.7152, 0.0722, 0, 0,
-  0, 0, 0, 1, 0,
+  0.2126,
+  0.7152,
+  0.0722,
+  0,
+  0,
+  0.2126,
+  0.7152,
+  0.0722,
+  0,
+  0,
+  0.2126,
+  0.7152,
+  0.0722,
+  0,
+  0,
+  0,
+  0,
+  0,
+  1,
+  0,
 ]);
 
 class ImpactDashboardPage extends StatefulWidget {
@@ -83,7 +99,8 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
       return authUsername.trim();
     }
     final request = context.read<CookieRequest>();
-    final fromSession = _sessionUser(request)?['username'] ?? request.jsonData['username'];
+    final fromSession =
+        _sessionUser(request)?['username'] ?? request.jsonData['username'];
     if (fromSession is String && fromSession.trim().isNotEmpty) {
       return fromSession.trim();
     }
@@ -115,22 +132,21 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
                   Text(
                     'Khusus Akun Personal',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: ImpactColors.ink,
-                        ),
+                      fontWeight: FontWeight.w700,
+                      color: ImpactColors.ink,
+                    ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Dasbor Dampak hanya tersedia untuk akun Personal. Akun Lembaga Mitra berfokus pada pengelolaan kebutuhan dan penerimaan donasi.',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: ImpactColors.inkSoft,
-                          height: 1.45,
-                        ),
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: ImpactColors.inkSoft, height: 1.45),
                   ),
                   const SizedBox(height: 18),
                   OutlinedButton(
-                    onPressed: () => _open(LeaderboardPage(initialPeriod: _period)),
+                    onPressed: () =>
+                        _open(LeaderboardPage(initialPeriod: _period)),
                     style: impactOutlinePillStyle(),
                     child: const Text('Lihat papan peringkat'),
                   ),
@@ -175,9 +191,15 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
               children: [
-                ImpactEyebrow(username != null ? 'Dampak · @$username' : 'Dampak'),
+                ImpactEyebrow(
+                  username != null ? 'Dampak · @$username' : 'Dampak',
+                ),
                 const SizedBox(height: 4),
-                const ImpactHeading(leading: 'Dampak kecil, ', emphasis: 'nyata', trailing: '.'),
+                const ImpactHeading(
+                  leading: 'Dampak kecil, ',
+                  emphasis: 'nyata',
+                  trailing: '.',
+                ),
                 const SizedBox(height: 14),
                 PeriodToggle(
                   period: _period,
@@ -235,7 +257,9 @@ class _PointsCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ImpactEyebrow(data.period == 'semua' ? 'Total poin dampak' : 'Poin dampak'),
+          ImpactEyebrow(
+            data.period == 'semua' ? 'Total poin dampak' : 'Poin dampak',
+          ),
           const SizedBox(height: 8),
           Text('${data.points}', style: impactSerif(fontSize: 44)),
           if (data.myRank != null) ...[
@@ -307,14 +331,21 @@ class _LeaderboardPreviewCard extends StatelessWidget {
           Row(
             children: [
               const Expanded(
-                child: ImpactHeading(leading: 'Papan ', emphasis: 'peringkat', fontSize: 22),
+                child: ImpactHeading(
+                  leading: 'Papan ',
+                  emphasis: 'peringkat',
+                  fontSize: 22,
+                ),
               ),
               if (data.myRank != null)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
                   child: Text(
                     'Kamu #${data.myRank!.rank}',
-                    style: impactMono(fontSize: 12, color: ImpactColors.inkMuted),
+                    style: impactMono(
+                      fontSize: 12,
+                      color: ImpactColors.inkMuted,
+                    ),
                   ),
                 ),
               GestureDetector(
@@ -344,7 +375,8 @@ class _LeaderboardPreviewCard extends StatelessWidget {
               if (i > 0) const Divider(height: 1, color: ImpactColors.border),
               LeaderTile(
                 preview[i],
-                isMeOverride: myUsername != null && preview[i].username == myUsername,
+                isMeOverride:
+                    myUsername != null && preview[i].username == myUsername,
               ),
             ],
             if (data.myRank != null && data.myRank!.rank > preview.length) ...[
@@ -446,7 +478,11 @@ class _ChallengesCard extends StatelessWidget {
             spacing: 12,
             runSpacing: 8,
             children: [
-              const ImpactHeading(leading: 'Tantangan ', emphasis: 'kamu', fontSize: 22),
+              const ImpactHeading(
+                leading: 'Tantangan ',
+                emphasis: 'kamu',
+                fontSize: 22,
+              ),
               GestureDetector(
                 onTap: onSeeAll,
                 child: Text(
@@ -497,7 +533,10 @@ class _DashboardChallengeMiniCard extends StatelessWidget {
   final Challenge challenge;
   final VoidCallback onTap;
 
-  const _DashboardChallengeMiniCard({required this.challenge, required this.onTap});
+  const _DashboardChallengeMiniCard({
+    required this.challenge,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -515,12 +554,18 @@ class _DashboardChallengeMiniCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                StatusPill(statusLabel, active: challenge.isRunning && !finished),
+                StatusPill(
+                  statusLabel,
+                  active: challenge.isRunning && !finished,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     challenge.kindLabel,
-                    style: impactMono(fontSize: 11, color: ImpactColors.inkMuted),
+                    style: impactMono(
+                      fontSize: 11,
+                      color: ImpactColors.inkMuted,
+                    ),
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
@@ -529,7 +574,11 @@ class _DashboardChallengeMiniCard extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               challenge.title,
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: ImpactColors.ink),
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: ImpactColors.ink,
+              ),
             ),
             const SizedBox(height: 8),
             ImpactProgressBar(value: challenge.percent / 100),
@@ -560,7 +609,11 @@ class _BadgesCard extends StatelessWidget {
           Row(
             children: [
               const Expanded(
-                child: ImpactHeading(leading: 'Lencana ', emphasis: 'kamu', fontSize: 22),
+                child: ImpactHeading(
+                  leading: 'Lencana ',
+                  emphasis: 'kamu',
+                  fontSize: 22,
+                ),
               ),
               Text(
                 '${data.earnedCount} / ${data.badges.length} diraih',
@@ -576,9 +629,7 @@ class _BadgesCard extends StatelessWidget {
             mainAxisSpacing: 12,
             crossAxisSpacing: 12,
             childAspectRatio: 0.78,
-            children: [
-              for (final badge in data.badges) _BadgeTile(badge),
-            ],
+            children: [for (final badge in data.badges) _BadgeTile(badge)],
           ),
         ],
       ),
@@ -603,7 +654,10 @@ class _BadgeTile extends StatelessWidget {
           width: 60,
           height: 60,
           color: ImpactColors.grey100,
-          child: const Icon(Icons.emoji_events_outlined, color: ImpactColors.inkMuted),
+          child: const Icon(
+            Icons.emoji_events_outlined,
+            color: ImpactColors.inkMuted,
+          ),
         ),
       ),
     );
@@ -613,14 +667,20 @@ class _BadgeTile extends StatelessWidget {
       children: [
         Opacity(
           opacity: badge.earned ? 1 : 0.4,
-          child: badge.earned ? image : ColorFiltered(colorFilter: _grayscaleFilter, child: image),
+          child: badge.earned
+              ? image
+              : ColorFiltered(colorFilter: _grayscaleFilter, child: image),
         ),
         const SizedBox(height: 10),
         Text(
           badge.name,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: ImpactColors.ink),
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w700,
+            color: ImpactColors.ink,
+          ),
         ),
         const SizedBox(height: 2),
         Expanded(
@@ -628,7 +688,11 @@ class _BadgeTile extends StatelessWidget {
             badge.rule,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 12, color: ImpactColors.inkSoft, height: 1.25),
+            style: const TextStyle(
+              fontSize: 12,
+              color: ImpactColors.inkSoft,
+              height: 1.25,
+            ),
           ),
         ),
         const SizedBox(height: 6),
