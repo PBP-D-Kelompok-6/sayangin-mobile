@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:pbp_django_auth/pbp_django_auth.dart';
+import 'package:provider/provider.dart';
 
+import '../../lemari/lemari_api.dart';
+import '../../lemari/models.dart';
+import '../../lemari/screens/lemari_form_page.dart';
 import '../../shared/app_colors.dart';
+import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'kirim_donasi_page.dart';
 
-class PilihBarangLemariPage extends StatelessWidget {
+class PilihBarangLemariPage extends StatefulWidget {
   final Kebutuhan kebutuhan;
   final List<LemariBarangItem> lemariItems;
 
@@ -16,11 +22,69 @@ class PilihBarangLemariPage extends StatelessWidget {
   });
 
   @override
+  State<PilihBarangLemariPage> createState() => _PilihBarangLemariPageState();
+}
+
+class _PilihBarangLemariPageState extends State<PilihBarangLemariPage> {
+  late List<LemariBarangItem> _items = [...widget.lemariItems];
+  bool _openingAdd = false;
+
+  Future<void> _openTambahBarang() async {
+    if (_openingAdd) return;
+    setState(() => _openingAdd = true);
+    final request = context.read<CookieRequest>();
+    try {
+      final options = await LemariApi(request).summary();
+      if (!mounted) return;
+      final saved = await Navigator.push<WardrobeItem>(
+        context,
+        MaterialPageRoute(builder: (_) => LemariFormPage(options: options)),
+      );
+      if (!mounted) return;
+
+      // Muat ulang daftar barang lemari (termasuk bila user menekan "Simpan & tambah lagi").
+      try {
+        final refreshed = await DonationApi(request).fetchBarangLemariSaya();
+        if (!mounted) return;
+        setState(() => _items = refreshed);
+      } catch (_) {
+        if (saved != null && saved.status == null && mounted) {
+          final added = LemariBarangItem(
+            lemariId: '${saved.id}',
+            namaBarang: saved.name,
+            kategori: saved.category,
+            ukuran: saved.size,
+            kondisi: 'terawat',
+            fotoUrl: saved.photoUrl ?? '',
+          );
+          setState(() => _items = [added, ..._items]);
+        }
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            lemariErrorMessage(
+              error,
+              fallback: 'Gagal membuka form tambah barang. Coba lagi.',
+            ),
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _openingAdd = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final kebutuhan = widget.kebutuhan;
     final cocok = <LemariBarangItem>[];
     final belumCocok = <LemariBarangItem>[];
 
-    for (final item in lemariItems) {
+    for (final item in _items) {
       if (kebutuhan.cocokDengan(
         kategoriBarang: item.kategori,
         ukuranBarang: item.ukuran,
@@ -41,7 +105,11 @@ class PilihBarangLemariPage extends StatelessWidget {
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Pilih barang',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
         ),
         actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
@@ -81,11 +149,17 @@ class PilihBarangLemariPage extends StatelessWidget {
                 Text(
                   [
                     kebutuhan.kategoriLabel,
-                    if (kebutuhan.ukuranLabel.isNotEmpty) 'ukuran ${kebutuhan.ukuranLabel}',
+                    if (kebutuhan.ukuranLabel.isNotEmpty)
+                      'ukuran ${kebutuhan.ukuranLabel}',
                     'minimal ${kebutuhan.kondisiMinLabel.toLowerCase()}',
-                    if (kebutuhan.tenggat != null) 'tenggat ${formatFullDate(kebutuhan.tenggat!)}',
+                    if (kebutuhan.tenggat != null)
+                      'tenggat ${formatFullDate(kebutuhan.tenggat!)}',
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 12.5, color: AppColors.inkSoft, height: 1.4),
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.inkSoft,
+                    height: 1.4,
+                  ),
                 ),
               ],
             ),
@@ -117,20 +191,14 @@ class PilihBarangLemariPage extends StatelessWidget {
                       color: AppColors.ink,
                     ),
                   ),
-                  const SizedBox(height: 6),
                   const SizedBox(height: 16),
                   DonationPillButton(
                     label: 'Tambah barang',
                     icon: Icons.add,
                     expand: true,
                     height: 42,
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('Fitur tambah barang belum tersedia.'),
-                        ),
-                      );
-                    },
+                    isLoading: _openingAdd,
+                    onPressed: _openTambahBarang,
                   ),
                 ],
               ),
@@ -159,7 +227,10 @@ class PilihBarangLemariPage extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             '${item.kategoriLabel}${item.ukuran.isNotEmpty ? ' · ukuran ${item.ukuran}' : ''}',
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.inkMuted,
+                            ),
                           ),
                         ],
                       ),
@@ -212,7 +283,10 @@ class PilihBarangLemariPage extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       '${item.kategoriLabel}${item.ukuran.isNotEmpty ? ' · ukuran ${item.ukuran}' : ''} · kategori atau ukuran berbeda',
-                      style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.inkMuted,
+                      ),
                     ),
                   ],
                 ),

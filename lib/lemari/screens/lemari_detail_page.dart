@@ -57,6 +57,17 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
     if (result != null && mounted) setState(() => _item = result.item);
   }
 
+  Future<void> _donate() async {
+    await openDonasi(context, _item);
+    if (!mounted) return;
+    try {
+      final latest = await _api.item(_item.id);
+      if (mounted) setState(() => _item = latest);
+    } catch (_) {
+      // Abaikan bila offline; data detail tetap tampil.
+    }
+  }
+
   Future<void> _toggleReminder() async {
     setState(() => _busy = true);
     try {
@@ -228,7 +239,7 @@ class _LemariDetailPageState extends State<LemariDetailPage> {
                 text: 'Kirim ke lembaga yang sedang membutuhkannya.',
                 link: 'Pilih lembaga →',
                 highlighted: true,
-                onTap: () => openDonasi(context, item),
+                onTap: _busy ? null : _donate,
               ),
               _ActionCard(
                 icon: Icons.home_outlined,

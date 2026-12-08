@@ -49,7 +49,10 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
 
     final pages = isLembaga
         ? <Widget>[
-            LembagaHomePage(onNavigateToProfile: () => _selectTab(2)),
+            LembagaHomePage(
+              onNavigateToProfile: () => _selectTab(2),
+              onNavigateToDonation: () => _selectTab(1),
+            ),
             LembagaDashboardPage(
               key: ValueKey('lembaga-donation-${auth.authVersion}'),
               embeddedInMainNav: true,
@@ -274,17 +277,6 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
-  void _showComingSoon(String moduleName) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Modul $moduleName akan segera terhubung di navigasi utama.',
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
@@ -367,7 +359,6 @@ class _HomePageState extends State<HomePage> {
         onOpenLogin: _openLogin,
         onOpenRegister: _openRegister,
         onLogout: _logout,
-        onComingSoon: _showComingSoon,
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
@@ -442,7 +433,6 @@ class _HomePageState extends State<HomePage> {
             onOpenLemari: _openLemari,
             onOpenDonation: _openDonation,
             onOpenLeaderboard: _openLeaderboard,
-            onComingSoon: _showComingSoon,
           ),
           SectionTitle('Dampak bersama'),
           _CommunityImpactCard(
@@ -629,14 +619,12 @@ class _ModuleGrid extends StatelessWidget {
   final VoidCallback onOpenLemari;
   final VoidCallback onOpenDonation;
   final VoidCallback onOpenLeaderboard;
-  final ValueChanged<String> onComingSoon;
 
   const _ModuleGrid({
     required this.onOpenImpact,
     required this.onOpenLemari,
     required this.onOpenDonation,
     required this.onOpenLeaderboard,
-    required this.onComingSoon,
   });
 
   @override
@@ -916,7 +904,6 @@ class _AppDrawer extends StatelessWidget {
   final VoidCallback onOpenLogin;
   final VoidCallback onOpenRegister;
   final VoidCallback onLogout;
-  final ValueChanged<String> onComingSoon;
 
   const _AppDrawer({
     required this.user,
@@ -928,7 +915,6 @@ class _AppDrawer extends StatelessWidget {
     required this.onOpenLogin,
     required this.onOpenRegister,
     required this.onLogout,
-    required this.onComingSoon,
   });
 
   @override

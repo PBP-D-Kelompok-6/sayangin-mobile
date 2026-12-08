@@ -18,7 +18,7 @@ class KebutuhanAktifPage extends StatefulWidget {
   const KebutuhanAktifPage({
     super.key,
     this.lemariItems = const [],
-    this.showDrawer = true,
+    this.showDrawer = false,
   });
 
   @override
@@ -28,8 +28,8 @@ class KebutuhanAktifPage extends StatefulWidget {
 class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
   String _sortBy = 'tenggat'; // 'tenggat' | 'progres' | 'terbaru'
   late Future<List<Kebutuhan>> _future;
-  List<LemariBarangItem> _lemariItems = [];
-  late Future<List<LemariBarangItem>> _lemariFuture;
+  Future<List<LemariBarangItem>>? _lemariFuture;
+  bool _openingDonate = false;
 
   static const List<MapEntry<String, String>> _sortChips = [
     MapEntry('tenggat', 'Tenggat terdekat'),
@@ -42,29 +42,22 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
     super.initState();
     _load();
 
-    _lemariItems = widget.lemariItems;
-
-    if (_lemariItems.isNotEmpty) {
-      _lemariFuture = Future.value(_lemariItems);
-    } else if (context.read<AuthProvider>().isPersonal) {
-      _lemariFuture = DonationApi(
-        context.read<CookieRequest>(),
-      ).fetchBarangLemariSaya();
-
-      _muatBarangUntukTampilan();
-    } else {
-      _lemariFuture = Future.value([]);
+    if (widget.lemariItems.isEmpty && context.read<AuthProvider>().isPersonal) {
+      _prefetchLemari();
     }
   }
 
-  Future<void> _muatBarangUntukTampilan() async {
-    try {
-      final items = await _lemariFuture;
-      if (!mounted) return;
-      setState(() => _lemariItems = items);
-    } catch (_) {
-      // Kebutuhan donasi tetap bisa dilihat jika pemuatan lemari gagal.
-    }
+  void _prefetchLemari() {
+    final future = DonationApi(context.read<CookieRequest>())
+        .fetchBarangLemariSaya();
+    _lemariFuture = future;
+    future.catchError((_) {
+      // Jangan simpan Future gagal di cache agar percobaan berikutnya bisa retry.
+      if (identical(_lemariFuture, future)) {
+        _lemariFuture = null;
+      }
+      return <LemariBarangItem>[];
+    });
   }
 
   void _load() {
@@ -93,6 +86,7 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
   }
 
   Future<void> _onDonateTap(Kebutuhan item) async {
+    if (_openingDonate) return;
     final ok = await ensureLoggedInForDonation(
       context,
       reason: 'Masuk ke akun personal terlebih dahulu untuk menawarkan barang donasi.',
@@ -100,56 +94,88 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
     if (!ok || !mounted) return;
 
     final auth = context.read<AuthProvider>();
+    if (!auth.isPersonal) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Menawarkan barang donasi hanya tersedia untuk akun Personal. Akun Lembaga Mitra mengelola kebutuhan dan tawaran masuk.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    _openingDonate = true;
     final api = DonationApi(context.read<CookieRequest>());
     List<LemariBarangItem> items;
 
     try {
-      items = await _lemariFuture;
-
-      // Jika halaman dibuka saat masih tamu, muat lemari setelah login.
-      if (items.isEmpty && auth.isPersonal) {
-        items = await api.fetchBarangLemariSaya();
-
-        _lemariFuture = Future.value(items);
-        if (mounted) {
-          setState(() => _lemariItems = items);
-        }
+      if (widget.lemariItems.isNotEmpty) {
+        items = widget.lemariItems;
+      } else {
+        final future = _lemariFuture ?? api.fetchBarangLemariSaya();
+        _lemariFuture = future;
+        items = await future;
       }
     } on DonationApiException catch (e) {
+      _lemariFuture = null;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
+          SnackBar(
+            content: Text(e.message),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
       return;
-    } catch (e) {
+    } catch (_) {
+      _lemariFuture = null;
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Gagal memuat barang dari lemarimu. Coba lagi.')),
+          const SnackBar(
+            content: Text('Gagal memuat barang dari lemarimu. Coba lagi.'),
+            behavior: SnackBarBehavior.floating,
+          ),
         );
       }
       return;
+    } finally {
+      _openingDonate = false;
     }
 
     if (!mounted) return;
 
-    Navigator.push(
+    await Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PilihBarangLemariPage(
-          kebutuhan: item,
-          lemariItems: items,
-        ),
+        builder: (_) =>
+            PilihBarangLemariPage(kebutuhan: item, lemariItems: items),
       ),
     );
+    // Segarkan cache lemari pada klik berikutnya (barang mungkin sudah ditawarkan/ditambah).
+    _lemariFuture = null;
   }
 
   Future<void> _onOpenDonasiku() async {
     final ok = await ensureLoggedInForDonation(
       context,
-      reason: 'Masuk terlebih dahulu untuk melihat riwayat dan status donasimu.',
+      reason: 'Masuk dengan akun personal terlebih dahulu untuk melihat riwayat donasimu.',
     );
     if (!ok || !mounted) return;
+
+    final auth = context.read<AuthProvider>();
+    if (!auth.isPersonal) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Halaman Donasiku khusus untuk akun Personal. Lihat tawaran dan riwayat lembaga di menu Donasi Mitra.',
+          ),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     Navigator.push(
       context,
@@ -159,9 +185,10 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
 
   @override
   Widget build(BuildContext context) {
+    final showDrawer = widget.showDrawer && !Navigator.canPop(context);
     return Scaffold(
       backgroundColor: AppColors.paper,
-      drawer: widget.showDrawer ? const DonationDrawer() : null,
+      drawer: showDrawer ? const DonationDrawer() : null,
       appBar: AppBar(
         backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
@@ -185,17 +212,30 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.maroon));
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.maroon),
+            );
           }
           if (snapshot.hasError) {
-            return ErrorView(error: snapshot.error!, onRetry: _reload);
+            return ErrorView(
+              error: donationErrorMessage(
+                snapshot.error!,
+                fallback: 'Gagal memuat daftar kebutuhan aktif. Periksa koneksi internetmu lalu coba lagi.',
+              ),
+              onRetry: _reload,
+            );
           }
 
           final items = _sorted(snapshot.data ?? []);
 
           return RefreshIndicator(
             color: AppColors.maroon,
-            onRefresh: () async => _reload(),
+            onRefresh: () async {
+              _reload();
+              try {
+                await _future;
+              } catch (_) {}
+            },
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
               children: [
@@ -225,7 +265,9 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
                       backgroundColor: Colors.white,
                       selectedColor: AppColors.ink,
                       side: BorderSide(
-                        color: active ? AppColors.ink : AppColors.ink.withValues(alpha: 0.18),
+                        color: active
+                            ? AppColors.ink
+                            : AppColors.ink.withValues(alpha: 0.18),
                       ),
                       shape: const StadiumBorder(),
                       onSelected: (_) => setState(() => _sortBy = chip.key),
@@ -254,7 +296,10 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
 
                 // Kartu Status Donasiku
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 20,
+                  ),
                   decoration: BoxDecoration(
                     color: DonationPalette.cardPanel,
                     borderRadius: BorderRadius.circular(16),
@@ -273,7 +318,11 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
                       const SizedBox(height: 8),
                       const Text(
                         'Lihat status tawaranmu: menunggu, diterima, ditolak, atau barang sudah sampai.',
-                        style: TextStyle(fontSize: 14, color: AppColors.inkSoft, height: 1.45),
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: AppColors.inkSoft,
+                          height: 1.45,
+                        ),
                       ),
                       const SizedBox(height: 14),
                       DonationOutlinePillButton(

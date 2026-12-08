@@ -44,17 +44,18 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
 
   void _load() {
     final api = DonationApi(context.read<CookieRequest>());
-    _future = Future.wait([
-      api.fetchLembagaDashboard(),
-      api.fetchKebutuhanSaya(),
-      api.fetchPenawaran(),
-    ]).then(
-      (results) => _DashboardBundle(
-        stats: results[0] as LembagaDashboard,
-        kebutuhan: results[1] as List<Kebutuhan>,
-        penawaran: results[2] as List<Penawaran>,
-      ),
-    );
+    _future =
+        Future.wait([
+          api.fetchLembagaDashboard(),
+          api.fetchKebutuhanSaya(),
+          api.fetchPenawaran(),
+        ]).then(
+          (results) => _DashboardBundle(
+            stats: results[0] as LembagaDashboard,
+            kebutuhan: results[1] as List<Kebutuhan>,
+            penawaran: results[2] as List<Penawaran>,
+          ),
+        );
   }
 
   void _reload([String? message]) {
@@ -85,44 +86,59 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
 
   @override
   Widget build(BuildContext context) {
-    final lembagaName = context.watch<AuthProvider>().user?.displayName ?? 'Mitra Sayangin';
+    final lembagaName =
+        context.watch<AuthProvider>().user?.displayName ?? 'Mitra Sayangin';
 
     final appBarTitle = switch (_tabIndex) {
       1 => const Text(
-          'Kebutuhan',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+        'Kebutuhan',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
         ),
+      ),
       2 => const Text(
-          'Tawaran masuk',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+        'Tawaran masuk',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
         ),
+      ),
       3 => const Text(
-          'Riwayat',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+        'Riwayat',
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w700,
+          color: AppColors.ink,
         ),
+      ),
       _ => const Row(
-          children: [
-            Text(
-              'sayangin ',
-              style: TextStyle(
-                fontFamily: 'Georgia',
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-                color: AppColors.ink,
-              ),
+        children: [
+          Text(
+            'sayangin ',
+            style: TextStyle(
+              fontFamily: 'Georgia',
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
             ),
-            DonationBadge(
-              text: 'MITRA',
-              backgroundColor: DonationPalette.softRose,
-              textColor: AppColors.maroon,
-            ),
-          ],
-        ),
+          ),
+          DonationBadge(
+            text: 'MITRA',
+            backgroundColor: DonationPalette.softRose,
+            textColor: AppColors.maroon,
+          ),
+        ],
+      ),
     };
 
     return Scaffold(
       backgroundColor: AppColors.paper,
-      drawer: widget.embeddedInMainNav ? null : const DonationDrawer(),
+      drawer: widget.embeddedInMainNav || Navigator.canPop(context)
+          ? null
+          : const DonationDrawer(),
       appBar: AppBar(
         backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
@@ -135,7 +151,10 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
               onPressed: _openCreateForm,
               child: const Text(
                 '+ Baru',
-                style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.maroon),
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.maroon,
+                ),
               ),
             ),
           const DonationHeaderAvatar(),
@@ -177,12 +196,18 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
                   destinations: [
                     const NavigationDestination(
                       icon: Icon(Icons.dashboard_outlined),
-                      selectedIcon: Icon(Icons.dashboard, color: AppColors.maroon),
+                      selectedIcon: Icon(
+                        Icons.dashboard,
+                        color: AppColors.maroon,
+                      ),
                       label: 'Dashboard',
                     ),
                     const NavigationDestination(
                       icon: Icon(Icons.inventory_2_outlined),
-                      selectedIcon: Icon(Icons.inventory_2, color: AppColors.maroon),
+                      selectedIcon: Icon(
+                        Icons.inventory_2,
+                        color: AppColors.maroon,
+                      ),
                       label: 'Kebutuhan',
                     ),
                     NavigationDestination(
@@ -202,7 +227,10 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
                     ),
                     const NavigationDestination(
                       icon: Icon(Icons.history_outlined),
-                      selectedIcon: Icon(Icons.history, color: AppColors.maroon),
+                      selectedIcon: Icon(
+                        Icons.history,
+                        color: AppColors.maroon,
+                      ),
                       label: 'Riwayat',
                     ),
                   ],
@@ -256,20 +284,36 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: AppColors.maroon));
+          return const Center(
+            child: CircularProgressIndicator(color: AppColors.maroon),
+          );
         }
         if (snapshot.hasError) {
-          return ErrorView(error: snapshot.error!, onRetry: _reload);
+          return ErrorView(
+            error: donationErrorMessage(
+              snapshot.error!,
+              fallback: 'Gagal memuat dashboard lembaga. Periksa koneksi internetmu lalu coba lagi.',
+            ),
+            onRetry: _reload,
+          );
         }
 
         final bundle = snapshot.data!;
-        final aktifList = bundle.kebutuhan.where((k) => k.status == 'aktif').toList();
-        final tawaranMenunggu =
-            bundle.penawaran.where((p) => p.status == 'menunggu' || p.status == 'diterima').toList();
+        final aktifList = bundle.kebutuhan
+            .where((k) => k.status == 'aktif')
+            .toList();
+        final tawaranMenunggu = bundle.penawaran
+            .where((p) => p.status == 'menunggu' || p.status == 'diterima')
+            .toList();
 
         return RefreshIndicator(
           color: AppColors.maroon,
-          onRefresh: () async => _reload(),
+          onRefresh: () async {
+            _reload();
+            try {
+              await _future;
+            } catch (_) {}
+          },
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             children: [
@@ -330,7 +374,10 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
 
               // Panel Tawaran Masuk (#F2F0ED)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 20,
+                ),
                 decoration: BoxDecoration(
                   color: DonationPalette.offersPanel,
                   borderRadius: BorderRadius.circular(16),
@@ -364,10 +411,15 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
                     if (tawaranMenunggu.isEmpty)
                       const Text(
                         'Belum ada tawaran masuk.',
-                        style: TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: AppColors.inkMuted,
+                        ),
                       )
                     else ...[
-                      ...tawaranMenunggu.take(2).map(
+                      ...tawaranMenunggu
+                          .take(2)
+                          .map(
                             (p) => Padding(
                               padding: const EdgeInsets.only(bottom: 8),
                               child: Row(
@@ -402,7 +454,10 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
 
               // Panel Kebutuhan Aktif
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 20,
+                ),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(16),
@@ -438,11 +493,16 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
                         padding: EdgeInsets.only(top: 10),
                         child: Text(
                           'Belum ada kebutuhan aktif. Klik "+ Buat kebutuhan" untuk menayangkan.',
-                          style: TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: AppColors.inkMuted,
+                          ),
                         ),
                       )
                     else
-                      ...aktifList.take(3).map(
+                      ...aktifList
+                          .take(3)
+                          .map(
                             (k) => Padding(
                               padding: const EdgeInsets.only(top: 14),
                               child: Column(
@@ -475,7 +535,10 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
                                   const SizedBox(height: 6),
                                   Text(
                                     '${k.tenggat != null ? 'Tenggat ${formatShortDate(k.tenggat!)} · ' : ''}${k.statusLabel}',
-                                    style: const TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      color: AppColors.inkSoft,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -511,7 +574,11 @@ class _StatCard extends StatelessWidget {
   final String label;
   final _StatStyle style;
 
-  const _StatCard({required this.value, required this.label, required this.style});
+  const _StatCard({
+    required this.value,
+    required this.label,
+    required this.style,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -527,10 +594,7 @@ class _StatCard extends StatelessWidget {
           gradient: const RadialGradient(
             center: Alignment.topRight,
             radius: 1.2,
-            colors: [
-              Color(0xA67A1E2A),
-              AppColors.night,
-            ],
+            colors: [Color(0xA67A1E2A), AppColors.night],
           ),
         );
         numColor = const Color(0xFFF4EEEB);

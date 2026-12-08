@@ -29,6 +29,7 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
   String? _bannerMessage;
   bool _bannerError = false;
   late Future<List<Kebutuhan>> _future;
+  final Set<int> _deletingIds = {};
 
   @override
   void initState() {
@@ -67,6 +68,7 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
   }
 
   Future<void> _confirmDelete(Kebutuhan item) async {
+    if (_deletingIds.contains(item.id)) return;
     final ok = await showDonationConfirmDialog(
       context: context,
       title: 'Hapus kebutuhan "${item.namaBarang}"?',
@@ -77,6 +79,7 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
     );
     if (!ok || !mounted) return;
 
+    setState(() => _deletingIds.add(item.id));
     try {
       await DonationApi(context.read<CookieRequest>()).deleteKebutuhan(item.id);
       if (!mounted) return;
@@ -90,9 +93,18 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _bannerMessage = 'Gagal menghapus kebutuhan: $e';
+        _bannerMessage = donationErrorMessage(
+          e,
+          fallback: 'Gagal menghapus kebutuhan. Periksa koneksi internetmu lalu coba lagi.',
+        );
         _bannerError = true;
       });
+    } finally {
+      if (mounted) {
+        setState(() => _deletingIds.remove(item.id));
+      } else {
+        _deletingIds.remove(item.id);
+      }
     }
   }
 
@@ -100,7 +112,12 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
   Widget build(BuildContext context) {
     final content = RefreshIndicator(
       color: AppColors.maroon,
-      onRefresh: () async => _reload(),
+      onRefresh: () async {
+        _reload();
+        try {
+          await _future;
+        } catch (_) {}
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
@@ -115,7 +132,10 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
 
           const DonationEyebrow('MITRA · KEBUTUHAN'),
           const SizedBox(height: 4),
-          const DonationSerifTitle(normalText: 'Kelola ', italicAccent: 'kebutuhan'),
+          const DonationSerifTitle(
+            normalText: 'Kelola ',
+            italicAccent: 'kebutuhan',
+          ),
           const SizedBox(height: 14),
 
           Align(
@@ -136,11 +156,21 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
                   onChanged: (_) => setState(() {}),
                   decoration: InputDecoration(
                     hintText: 'Cari kebutuhan...',
-                    hintStyle: const TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
-                    prefixIcon: const Icon(Icons.search, size: 18, color: AppColors.inkMuted),
+                    hintStyle: const TextStyle(
+                      fontSize: 13.5,
+                      color: AppColors.inkMuted,
+                    ),
+                    prefixIcon: const Icon(
+                      Icons.search,
+                      size: 18,
+                      color: AppColors.inkMuted,
+                    ),
                     filled: true,
                     fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
+                    contentPadding: const EdgeInsets.symmetric(
+                      vertical: 10,
+                      horizontal: 12,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: AppColors.border),
@@ -160,7 +190,10 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
                   decoration: InputDecoration(
                     filled: true,
                     fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 10,
+                    ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(12),
                       borderSide: const BorderSide(color: AppColors.border),
@@ -171,10 +204,22 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
                     ),
                   ),
                   items: const [
-                    DropdownMenuItem(value: '', child: Text('Semua', style: TextStyle(fontSize: 13))),
-                    DropdownMenuItem(value: 'draft', child: Text('Draf', style: TextStyle(fontSize: 13))),
-                    DropdownMenuItem(value: 'aktif', child: Text('Aktif', style: TextStyle(fontSize: 13))),
-                    DropdownMenuItem(value: 'selesai', child: Text('Terpenuhi', style: TextStyle(fontSize: 13))),
+                    DropdownMenuItem(
+                      value: '',
+                      child: Text('Semua', style: TextStyle(fontSize: 13)),
+                    ),
+                    DropdownMenuItem(
+                      value: 'draft',
+                      child: Text('Draf', style: TextStyle(fontSize: 13)),
+                    ),
+                    DropdownMenuItem(
+                      value: 'aktif',
+                      child: Text('Aktif', style: TextStyle(fontSize: 13)),
+                    ),
+                    DropdownMenuItem(
+                      value: 'selesai',
+                      child: Text('Terpenuhi', style: TextStyle(fontSize: 13)),
+                    ),
                   ],
                   onChanged: (v) => setState(() => _statusFilter = v ?? ''),
                 ),
@@ -189,27 +234,53 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
               if (snapshot.connectionState == ConnectionState.waiting) {
                 return const Padding(
                   padding: EdgeInsets.symmetric(vertical: 48),
-                  child: Center(child: CircularProgressIndicator(color: AppColors.maroon)),
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.maroon),
+                  ),
                 );
               }
               if (snapshot.hasError) {
-                return ErrorView(error: snapshot.error!, onRetry: _reload);
+                return ErrorView(
+                  error: donationErrorMessage(
+                    snapshot.error!,
+                    fallback: 'Gagal memuat daftar kebutuhan. Periksa koneksi internetmu lalu coba lagi.',
+                  ),
+                  onRetry: _reload,
+                );
               }
 
+              final all = snapshot.data ?? [];
               final q = _searchCtrl.text.trim().toLowerCase();
-              final list = (snapshot.data ?? []).where((k) {
-                if (_statusFilter.isNotEmpty && k.status != _statusFilter) return false;
-                if (q.isNotEmpty && !k.namaBarang.toLowerCase().contains(q)) return false;
+              final list = all.where((k) {
+                if (_statusFilter.isNotEmpty && k.status != _statusFilter) {
+                  return false;
+                }
+                if (q.isNotEmpty && !k.namaBarang.toLowerCase().contains(q)) {
+                  return false;
+                }
                 return true;
               }).toList();
 
-              if (list.isEmpty) {
+              if (all.isEmpty) {
                 return DonationEmptyView(
                   icon: Icons.inventory_2_outlined,
                   title: 'Belum ada kebutuhan',
                   subtitle: 'Buat kebutuhan barang pertamamu agar donatur dapat berdonasi.',
                   actionLabel: '+ Buat kebutuhan',
                   onAction: () => _openForm(),
+                );
+              }
+
+              if (list.isEmpty) {
+                return DonationEmptyView(
+                  icon: Icons.search_off_outlined,
+                  title: 'Tidak ada kebutuhan yang cocok',
+                  subtitle: 'Ubah kata kunci pencarian atau filter status untuk melihat kebutuhan lainnya.',
+                  actionLabel: 'Reset filter',
+                  onAction: () {
+                    _searchCtrl.clear();
+                    setState(() => _statusFilter = '');
+                  },
                 );
               }
 
@@ -233,14 +304,21 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Kebutuhan',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
         ),
         actions: [
           TextButton(
             onPressed: () => _openForm(),
             child: const Text(
               '+ Baru',
-              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.maroon),
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: AppColors.maroon,
+              ),
             ),
           ),
           const DonationHeaderAvatar(),
@@ -278,7 +356,9 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
               ),
               DonationBadge(
                 text: item.statusLabel,
-                backgroundColor: isDraft ? AppColors.grey100 : DonationPalette.softRose,
+                backgroundColor: isDraft
+                    ? AppColors.grey100
+                    : DonationPalette.softRose,
                 textColor: isDraft ? AppColors.inkSoft : AppColors.maroon,
               ),
             ],
@@ -297,14 +377,20 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
               DonationOutlinePillButton(
                 label: 'Ubah',
                 height: 34,
-                onPressed: () => _openForm(item),
+                onPressed: _deletingIds.contains(item.id)
+                    ? null
+                    : () => _openForm(item),
               ),
               const SizedBox(width: 8),
               DonationOutlinePillButton(
-                label: 'Hapus',
+                label: _deletingIds.contains(item.id)
+                    ? 'Menghapus...'
+                    : 'Hapus',
                 height: 34,
                 textColor: DonationPalette.dangerRed,
-                onPressed: () => _confirmDelete(item),
+                onPressed: _deletingIds.contains(item.id)
+                    ? null
+                    : () => _confirmDelete(item),
               ),
             ],
           ),

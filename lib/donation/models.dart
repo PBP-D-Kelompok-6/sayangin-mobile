@@ -1,3 +1,53 @@
+int _asInt(dynamic value, [int fallback = 0]) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value) ?? fallback;
+  return fallback;
+}
+
+int? _asNullableInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  if (value is String) return int.tryParse(value);
+  return null;
+}
+
+String _asString(dynamic value, [String fallback = '']) {
+  if (value == null) return fallback;
+  return value.toString();
+}
+
+bool _asBool(dynamic value, [bool fallback = false]) {
+  if (value is bool) return value;
+  if (value is String) return value.toLowerCase() == 'true';
+  if (value is num) return value != 0;
+  return fallback;
+}
+
+List<String> _asStringList(dynamic value) {
+  if (value is! List) return const [];
+  return [
+    for (final entry in value)
+      if (entry != null && entry.toString().isNotEmpty) entry.toString(),
+  ];
+}
+
+DateTime _asDateTime(dynamic value) {
+  if (value is String && value.isNotEmpty) {
+    final parsed = DateTime.tryParse(value);
+    if (parsed != null) return parsed;
+  }
+  return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+}
+
+DateTime? _asNullableDateTime(dynamic value) {
+  if (value == null) return null;
+  final text = value.toString();
+  if (text.isEmpty) return null;
+  return DateTime.tryParse(text);
+}
+
 const Map<String, String> kategoriChoices = {
   'atasan': 'Atasan',
   'luaran': 'Luaran',
@@ -25,7 +75,11 @@ const Map<String, String> kondisiMinChoices = {
 const List<String> ukuranBaju = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'All size'];
 const List<String> ukuranAnak = ['6 th', '8 th', '10 th', '12 th'];
 final List<String> ukuranSepatu = [for (var n = 36; n <= 45; n++) '$n'];
-final List<String> ukuranChoices = [...ukuranBaju, ...ukuranAnak, ...ukuranSepatu];
+final List<String> ukuranChoices = [
+  ...ukuranBaju,
+  ...ukuranAnak,
+  ...ukuranSepatu,
+];
 
 const Map<String, String> metodeChoices = {
   'antar': 'Antar sendiri',
@@ -109,7 +163,9 @@ class Kebutuhan {
     String? ukuranBarang,
     String? kondisiBarang,
   }) {
-    if (kategoriBarang != null && kategoriBarang.isNotEmpty && kategoriBarang != kategori) {
+    if (kategoriBarang != null &&
+        kategoriBarang.isNotEmpty &&
+        kategoriBarang != kategori) {
       return false;
     }
     if (kondisiBarang != null && kondisiBarang.isNotEmpty) {
@@ -128,28 +184,26 @@ class Kebutuhan {
   }
 
   factory Kebutuhan.fromJson(Map<String, dynamic> json) => Kebutuhan(
-        id: json['id'],
-        namaLembaga: json['nama_lembaga'] ?? '',
-        namaBarang: json['nama_barang'] ?? '',
-        kategori: json['kategori'] ?? 'lainnya',
-        jumlah: json['jumlah'] ?? 1,
-        terpenuhi: json['terpenuhi'] ?? 0,
-        sisa: json['sisa'] ?? 0,
-        persen: json['persen'] ?? 0,
-        ukuran: json['ukuran'] ?? '',
-        ukuranList: List<String>.from(json['ukuran_list'] ?? const []),
-        kondisiMin: json['kondisi_min'] ?? 'terawat',
-        tenggat: json['tenggat'] != null && json['tenggat'].toString().isNotEmpty
-            ? DateTime.parse(json['tenggat'])
-            : null,
-        fotoUrl: json['foto_url'] ?? '',
-        cerita: json['cerita'] ?? '',
-        status: json['status'] ?? 'aktif',
-        kedaluwarsa: json['kedaluwarsa'] ?? false,
-        jumlahTawaranMenunggu: json['jumlah_tawaran_menunggu'] ?? 0,
-        dibuat: DateTime.parse(json['dibuat']),
-        diubah: DateTime.parse(json['diubah']),
-      );
+    id: _asInt(json['id']),
+    namaLembaga: _asString(json['nama_lembaga']),
+    namaBarang: _asString(json['nama_barang']),
+    kategori: _asString(json['kategori'], 'lainnya'),
+    jumlah: _asInt(json['jumlah'], 1),
+    terpenuhi: _asInt(json['terpenuhi']),
+    sisa: _asInt(json['sisa']),
+    persen: _asInt(json['persen']),
+    ukuran: _asString(json['ukuran']),
+    ukuranList: _asStringList(json['ukuran_list']),
+    kondisiMin: _asString(json['kondisi_min'], 'terawat'),
+    tenggat: _asNullableDateTime(json['tenggat']),
+    fotoUrl: _asString(json['foto_url']),
+    cerita: _asString(json['cerita']),
+    status: _asString(json['status'], 'aktif'),
+    kedaluwarsa: _asBool(json['kedaluwarsa']),
+    jumlahTawaranMenunggu: _asInt(json['jumlah_tawaran_menunggu']),
+    dibuat: _asDateTime(json['dibuat']),
+    diubah: _asDateTime(json['diubah']),
+  );
 }
 
 class Penawaran {
@@ -219,30 +273,28 @@ class Penawaran {
   }
 
   factory Penawaran.fromJson(Map<String, dynamic> json) => Penawaran(
-        id: json['id'],
-        kebutuhanId: json['kebutuhan'],
-        kebutuhanNama: json['kebutuhan_nama'] ?? '',
-        lembagaId: json['lembaga'],
-        namaLembaga: json['nama_lembaga'] ?? '',
-        donaturId: json['donatur'],
-        donaturUsername: json['donatur_username'] ?? '',
-        lemariId: json['lemari_id'] ?? '',
-        namaBarang: json['nama_barang'] ?? '',
-        ukuran: json['ukuran'] ?? '',
-        kondisi: json['kondisi'] ?? 'terawat',
-        jumlah: json['jumlah'] ?? 1,
-        fotoUrl: json['foto_url'] ?? '',
-        metode: json['metode'] ?? 'antar',
-        tanggalRencana: json['tanggal_rencana'] != null && json['tanggal_rencana'].toString().isNotEmpty
-            ? DateTime.parse(json['tanggal_rencana'])
-            : null,
-        jam: json['jam'] ?? 'pagi',
-        pesan: json['pesan'] ?? '',
-        status: json['status'] ?? 'menunggu',
-        dibuat: DateTime.parse(json['dibuat']),
-        diputuskanPada: json['diputuskan_pada'] != null ? DateTime.parse(json['diputuskan_pada']) : null,
-        diterimaPada: json['diterima_pada'] != null ? DateTime.parse(json['diterima_pada']) : null,
-      );
+    id: _asInt(json['id']),
+    kebutuhanId: _asNullableInt(json['kebutuhan']),
+    kebutuhanNama: _asString(json['kebutuhan_nama']),
+    lembagaId: _asInt(json['lembaga']),
+    namaLembaga: _asString(json['nama_lembaga']),
+    donaturId: _asInt(json['donatur']),
+    donaturUsername: _asString(json['donatur_username']),
+    lemariId: _asString(json['lemari_id']),
+    namaBarang: _asString(json['nama_barang']),
+    ukuran: _asString(json['ukuran']),
+    kondisi: _asString(json['kondisi'], 'terawat'),
+    jumlah: _asInt(json['jumlah'], 1),
+    fotoUrl: _asString(json['foto_url']),
+    metode: _asString(json['metode'], 'antar'),
+    tanggalRencana: _asNullableDateTime(json['tanggal_rencana']),
+    jam: _asString(json['jam'], 'pagi'),
+    pesan: _asString(json['pesan']),
+    status: _asString(json['status'], 'menunggu'),
+    dibuat: _asDateTime(json['dibuat']),
+    diputuskanPada: _asNullableDateTime(json['diputuskan_pada']),
+    diterimaPada: _asNullableDateTime(json['diterima_pada']),
+  );
 }
 
 class LembagaDashboard {
@@ -256,10 +308,11 @@ class LembagaDashboard {
     required this.diterimaBulanIni,
   });
 
-  factory LembagaDashboard.fromJson(Map<String, dynamic> json) => LembagaDashboard(
-        jumlahMenunggu: json['jumlah_menunggu'] ?? 0,
-        kebutuhanAktif: json['kebutuhan_aktif'] ?? 0,
-        diterimaBulanIni: json['diterima_bulan_ini'] ?? 0,
+  factory LembagaDashboard.fromJson(Map<String, dynamic> json) =>
+      LembagaDashboard(
+        jumlahMenunggu: _asInt(json['jumlah_menunggu']),
+        kebutuhanAktif: _asInt(json['kebutuhan_aktif']),
+        diterimaBulanIni: _asInt(json['diterima_bulan_ini']),
       );
 }
 
@@ -284,12 +337,14 @@ class LemariBarangItem {
     return LemariBarangItem(
       lemariId: (json['id'] ?? json['lemari_id'] ?? '').toString(),
       // WardrobeItemSerializer di web memakai name/category/size.
-      namaBarang: (json['name'] ?? json['nama_barang'] ?? json['nama'] ?? '').toString(),
+      namaBarang: (json['name'] ?? json['nama_barang'] ?? json['nama'] ?? '')
+          .toString(),
       kategori: (json['category'] ?? json['kategori'] ?? '').toString(),
       ukuran: (json['size'] ?? json['ukuran'] ?? '').toString(),
       // Model lemari belum menyimpan kondisi; halaman web donasi memakai "terawat".
       kondisi: (json['condition'] ?? json['kondisi'] ?? 'terawat').toString(),
-      fotoUrl: (json['photo_url'] ?? json['foto_url'] ?? json['foto'] ?? '').toString(),
+      fotoUrl: (json['photo_url'] ?? json['foto_url'] ?? json['foto'] ?? '')
+          .toString(),
     );
   }
 

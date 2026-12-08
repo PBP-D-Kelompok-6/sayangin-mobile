@@ -38,76 +38,98 @@ class _RiwayatDonasiPageState extends State<RiwayatDonasiPage> {
       future: _future,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator(color: AppColors.maroon));
+          return const Center(
+            child: CircularProgressIndicator(color: AppColors.maroon),
+          );
         }
         if (snapshot.hasError) {
-          return ErrorView(error: snapshot.error!, onRetry: _reload);
+          return ErrorView(
+            error: donationErrorMessage(
+              snapshot.error!,
+              fallback: 'Gagal memuat riwayat donasi. Periksa koneksi internetmu lalu coba lagi.',
+            ),
+            onRetry: _reload,
+          );
         }
 
         final riwayat = (snapshot.data ?? [])
             .where((p) => p.status == 'selesai' || p.status == 'ditolak')
             .toList();
 
-        if (riwayat.isEmpty) {
-          return const DonationEmptyView(
-            icon: Icons.history_outlined,
-            title: 'Belum ada riwayat donasi',
-            subtitle: 'Donasi yang sudah selesai diterima akan tercatat di sini.',
-          );
-        }
-
         return RefreshIndicator(
           color: AppColors.maroon,
-          onRefresh: () async => _reload(),
+          onRefresh: () async {
+            _reload();
+            try {
+              await _future;
+            } catch (_) {}
+          },
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             children: [
-              const DonationEyebrow('MITRA · DONASI'),
-              const SizedBox(height: 4),
-              const DonationSerifTitle(normalText: 'Riwayat ', italicAccent: 'donasi'),
-              const SizedBox(height: 12),
-              ...riwayat.map((item) {
-                final diterima = item.status == 'selesai';
-                return Container(
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: const BoxDecoration(
-                    border: Border(top: BorderSide(color: AppColors.border)),
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              '${item.jumlah} ${item.namaBarang}',
-                              style: const TextStyle(
-                                fontSize: 14.5,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink,
+              if (riwayat.isEmpty)
+                const DonationEmptyView(
+                  icon: Icons.history_outlined,
+                  title: 'Belum ada riwayat donasi',
+                  subtitle: 'Donasi yang sudah selesai diterima akan tercatat di sini.',
+                )
+              else ...[
+                const DonationEyebrow('MITRA · DONASI'),
+                const SizedBox(height: 4),
+                const DonationSerifTitle(
+                  normalText: 'Riwayat ',
+                  italicAccent: 'donasi',
+                ),
+                const SizedBox(height: 12),
+                ...riwayat.map((item) {
+                  final diterima = item.status == 'selesai';
+                  return Container(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    decoration: const BoxDecoration(
+                      border: Border(top: BorderSide(color: AppColors.border)),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${item.jumlah} ${item.namaBarang}',
+                                style: const TextStyle(
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              '@${item.donaturUsername} · ${item.kondisiLabel.toLowerCase()}',
-                              style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
-                            ),
-                          ],
+                              const SizedBox(height: 2),
+                              Text(
+                                '@${item.donaturUsername} · ${item.kondisiLabel.toLowerCase()}',
+                                style: const TextStyle(
+                                  fontSize: 12.5,
+                                  color: AppColors.inkMuted,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 8),
-                      DonationBadge(
-                        text: item.statusLabel,
-                        backgroundColor:
-                            diterima ? DonationPalette.successBg : DonationPalette.dangerBg,
-                        textColor:
-                            diterima ? DonationPalette.successGreen : DonationPalette.dangerRed,
-                      ),
-                    ],
-                  ),
-                );
-              }),
+                        const SizedBox(width: 8),
+                        DonationBadge(
+                          text: item.statusLabel,
+                          backgroundColor: diterima
+                              ? DonationPalette.successBg
+                              : DonationPalette.dangerBg,
+                          textColor: diterima
+                              ? DonationPalette.successGreen
+                              : DonationPalette.dangerRed,
+                        ),
+                      ],
+                    ),
+                  );
+                }),
+              ],
             ],
           ),
         );
@@ -125,7 +147,11 @@ class _RiwayatDonasiPageState extends State<RiwayatDonasiPage> {
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Riwayat',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
         ),
         actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(

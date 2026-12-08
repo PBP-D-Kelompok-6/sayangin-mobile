@@ -9,6 +9,22 @@ import 'models.dart';
 
 export '../shared/api_config.dart' show baseUrl;
 
+/// Ubah error API/jaringan menjadi pesan ramah bahasa Indonesia tanpa membocorkan exception mentah.
+String donationErrorMessage(
+  Object error, {
+  String fallback =
+      'Terjadi kesalahan. Periksa koneksi internetmu lalu coba lagi.',
+}) {
+  if (error is DonationApiException) {
+    final msg = error.message.trim();
+    if (msg.isNotEmpty) return msg;
+  }
+  if (error is String && error.trim().isNotEmpty) {
+    return error.trim();
+  }
+  return fallback;
+}
+
 class DonationApiException implements Exception {
   final String message;
   final Map<String, dynamic> fieldErrors;
@@ -29,38 +45,65 @@ class DonationApi {
   // =========================================================================
 
   /// `GET /donasi/api/v1/kebutuhan/?q=&kategori=`
-  Future<List<Kebutuhan>> fetchKebutuhanAktif({String q = '', String kategori = ''}) async {
-    final query = Uri(queryParameters: {
-      if (q.trim().isNotEmpty) 'q': q.trim(),
-      if (kategori.trim().isNotEmpty) 'kategori': kategori.trim(),
-    }).query;
-    final url = '$baseUrl/donasi/api/v1/kebutuhan/${query.isEmpty ? '' : '?$query'}';
-    final json = await _send('GET', url);
-    return [for (final row in (json as List)) Kebutuhan.fromJson(row)];
+  Future<List<Kebutuhan>> fetchKebutuhanAktif({
+    String q = '',
+    String kategori = '',
+  }) async {
+    final query = Uri(
+      queryParameters: {
+        if (q.trim().isNotEmpty) 'q': q.trim(),
+        if (kategori.trim().isNotEmpty) 'kategori': kategori.trim(),
+      },
+    ).query;
+    final url =
+        '$baseUrl/donasi/api/v1/kebutuhan/${query.isEmpty ? '' : '?$query'}';
+    final rows = _expectList(
+      await _send('GET', url),
+      'Format daftar kebutuhan dari server tidak sesuai.',
+    );
+    return [
+      for (final row in rows)
+        if (row is Map) Kebutuhan.fromJson(Map<String, dynamic>.from(row)),
+    ];
   }
 
   /// `GET /donasi/api/v1/kebutuhan/<id>/`
   Future<Kebutuhan> fetchKebutuhanDetail(int id) async {
-    final json = await _send('GET', '$baseUrl/donasi/api/v1/kebutuhan/$id/');
-    return Kebutuhan.fromJson(json);
+    final map = _expectMap(
+      await _send('GET', '$baseUrl/donasi/api/v1/kebutuhan/$id/'),
+      'Format detail kebutuhan dari server tidak sesuai.',
+    );
+    return Kebutuhan.fromJson(map);
   }
 
   /// `GET /donasi/api/v1/kebutuhan/saya/` (Khusus Lembaga Mitra)
   Future<List<Kebutuhan>> fetchKebutuhanSaya() async {
-    final json = await _send('GET', '$baseUrl/donasi/api/v1/kebutuhan/saya/');
-    return [for (final row in (json as List)) Kebutuhan.fromJson(row)];
+    final rows = _expectList(
+      await _send('GET', '$baseUrl/donasi/api/v1/kebutuhan/saya/'),
+      'Format daftar kebutuhan lembaga dari server tidak sesuai.',
+    );
+    return [
+      for (final row in rows)
+        if (row is Map) Kebutuhan.fromJson(Map<String, dynamic>.from(row)),
+    ];
   }
 
   /// `POST /donasi/api/v1/kebutuhan/` (Khusus Lembaga Mitra)
   Future<Kebutuhan> createKebutuhan(Map<String, dynamic> data) async {
-    final json = await _send('POST', '$baseUrl/donasi/api/v1/kebutuhan/', data);
-    return Kebutuhan.fromJson(json);
+    final map = _expectMap(
+      await _send('POST', '$baseUrl/donasi/api/v1/kebutuhan/', data),
+      'Respons pembuatan kebutuhan dari server tidak sesuai.',
+    );
+    return Kebutuhan.fromJson(map);
   }
 
   /// `PATCH /donasi/api/v1/kebutuhan/<id>/` (Khusus Lembaga pemilik)
   Future<Kebutuhan> updateKebutuhan(int id, Map<String, dynamic> data) async {
-    final json = await _send('PATCH', '$baseUrl/donasi/api/v1/kebutuhan/$id/', data);
-    return Kebutuhan.fromJson(json);
+    final map = _expectMap(
+      await _send('PATCH', '$baseUrl/donasi/api/v1/kebutuhan/$id/', data),
+      'Respons pembaruan kebutuhan dari server tidak sesuai.',
+    );
+    return Kebutuhan.fromJson(map);
   }
 
   /// `DELETE /donasi/api/v1/kebutuhan/<id>/` (Khusus Lembaga pemilik)
@@ -75,20 +118,32 @@ class DonationApi {
   /// `GET /donasi/api/v1/penawaran/`
   /// Donatur -> daftar donasi miliknya; Lembaga -> tawaran masuk.
   Future<List<Penawaran>> fetchPenawaran() async {
-    final json = await _send('GET', '$baseUrl/donasi/api/v1/penawaran/');
-    return [for (final row in (json as List)) Penawaran.fromJson(row)];
+    final rows = _expectList(
+      await _send('GET', '$baseUrl/donasi/api/v1/penawaran/'),
+      'Format daftar penawaran dari server tidak sesuai.',
+    );
+    return [
+      for (final row in rows)
+        if (row is Map) Penawaran.fromJson(Map<String, dynamic>.from(row)),
+    ];
   }
 
   /// `GET /donasi/api/v1/penawaran/<id>/`
   Future<Penawaran> fetchPenawaranDetail(int id) async {
-    final json = await _send('GET', '$baseUrl/donasi/api/v1/penawaran/$id/');
-    return Penawaran.fromJson(json);
+    final map = _expectMap(
+      await _send('GET', '$baseUrl/donasi/api/v1/penawaran/$id/'),
+      'Format detail penawaran dari server tidak sesuai.',
+    );
+    return Penawaran.fromJson(map);
   }
 
   /// `POST /donasi/api/v1/penawaran/` (Khusus Donatur)
   Future<Penawaran> createPenawaran(Map<String, dynamic> data) async {
-    final json = await _send('POST', '$baseUrl/donasi/api/v1/penawaran/', data);
-    return Penawaran.fromJson(json);
+    final map = _expectMap(
+      await _send('POST', '$baseUrl/donasi/api/v1/penawaran/', data),
+      'Respons pengiriman tawaran dari server tidak sesuai.',
+    );
+    return Penawaran.fromJson(map);
   }
 
   /// `POST /donasi/api/v1/penawaran/<id>/batal/` (Khusus Donatur pemilik)
@@ -98,20 +153,29 @@ class DonationApi {
 
   /// `POST /donasi/api/v1/penawaran/<id>/terima/` (Khusus Lembaga)
   Future<Penawaran> terimaPenawaran(int id) async {
-    final json = await _send('POST', '$baseUrl/donasi/api/v1/penawaran/$id/terima/');
-    return Penawaran.fromJson(json);
+    final map = _expectMap(
+      await _send('POST', '$baseUrl/donasi/api/v1/penawaran/$id/terima/'),
+      'Respons penerimaan tawaran dari server tidak sesuai.',
+    );
+    return Penawaran.fromJson(map);
   }
 
   /// `POST /donasi/api/v1/penawaran/<id>/tolak/` (Khusus Lembaga)
   Future<Penawaran> tolakPenawaran(int id) async {
-    final json = await _send('POST', '$baseUrl/donasi/api/v1/penawaran/$id/tolak/');
-    return Penawaran.fromJson(json);
+    final map = _expectMap(
+      await _send('POST', '$baseUrl/donasi/api/v1/penawaran/$id/tolak/'),
+      'Respons penolakan tawaran dari server tidak sesuai.',
+    );
+    return Penawaran.fromJson(map);
   }
 
   /// `POST /donasi/api/v1/penawaran/<id>/selesai/` (Khusus Lembaga)
   Future<Penawaran> selesaikanPenawaran(int id) async {
-    final json = await _send('POST', '$baseUrl/donasi/api/v1/penawaran/$id/selesai/');
-    return Penawaran.fromJson(json);
+    final map = _expectMap(
+      await _send('POST', '$baseUrl/donasi/api/v1/penawaran/$id/selesai/'),
+      'Respons konfirmasi penerimaan dari server tidak sesuai.',
+    );
+    return Penawaran.fromJson(map);
   }
 
   // =========================================================================
@@ -120,8 +184,11 @@ class DonationApi {
 
   /// `GET /donasi/api/v1/lembaga/dashboard/` (Khusus Lembaga Mitra)
   Future<LembagaDashboard> fetchLembagaDashboard() async {
-    final json = await _send('GET', '$baseUrl/donasi/api/v1/lembaga/dashboard/');
-    return LembagaDashboard.fromJson(json);
+    final map = _expectMap(
+      await _send('GET', '$baseUrl/donasi/api/v1/lembaga/dashboard/'),
+      'Format ringkasan dashboard lembaga tidak sesuai.',
+    );
+    return LembagaDashboard.fromJson(map);
   }
 
   // =========================================================================
@@ -130,20 +197,25 @@ class DonationApi {
 
   /// `GET /lemari/api/barang/?sort=usage`
   Future<List<LemariBarangItem>> fetchBarangLemariSaya() async {
-    final response = await request.get(
-      '$baseUrl/lemari/api/barang/?sort=usage',
-    );
+    final dynamic response;
+    try {
+      response = await request.get('$baseUrl/lemari/api/barang/?sort=usage');
+    } on FormatException {
+      throw DonationApiException(
+        'Server tidak mengembalikan data JSON yang valid. Coba lagi nanti.',
+      );
+    }
     _throwIfError(response);
 
     // Mendukung respons berupa list langsung atau dibungkus dalam objek.
     final rows = response is List
         ? response
         : response is Map
-            ? response['results'] ??
-                response['barang'] ??
-                response['items'] ??
-                response['data']
-            : null;
+        ? response['results'] ??
+              response['barang'] ??
+              response['items'] ??
+              response['data']
+        : null;
 
     if (rows is! List) {
       throw DonationApiException(
@@ -163,9 +235,31 @@ class DonationApi {
   // HELPER HTTP DENGAN COOKIE SESSION
   // =========================================================================
 
-  Future<dynamic> _send(String method, String url, [Map<String, dynamic>? data]) async {
+  List<dynamic> _expectList(dynamic value, String errorMessage) {
+    if (value is List) return value;
+    throw DonationApiException(errorMessage);
+  }
+
+  Map<String, dynamic> _expectMap(dynamic value, String errorMessage) {
+    if (value is Map<String, dynamic>) return value;
+    if (value is Map) return Map<String, dynamic>.from(value);
+    throw DonationApiException(errorMessage);
+  }
+
+  Future<dynamic> _send(
+    String method,
+    String url, [
+    Map<String, dynamic>? data,
+  ]) async {
     if (method == 'GET') {
-      final json = await request.get(url);
+      final dynamic json;
+      try {
+        json = await request.get(url);
+      } on FormatException {
+        throw DonationApiException(
+          'Server tidak mengembalikan data JSON yang valid. Coba lagi nanti.',
+        );
+      }
       _throwIfError(json);
       return json;
     }
@@ -176,7 +270,14 @@ class DonationApi {
           for (final entry in data.entries)
             if (entry.value != null) entry.key: entry.value.toString(),
       };
-      final json = await request.post(url, payload);
+      final dynamic json;
+      try {
+        json = await request.post(url, payload);
+      } on FormatException {
+        throw DonationApiException(
+          'Server tidak mengembalikan data JSON yang valid. Coba lagi nanti.',
+        );
+      }
       _throwIfError(json);
       return json;
     }
@@ -204,8 +305,7 @@ class DonationApi {
       headers['X-CSRFToken'] = csrfToken;
     }
 
-    final req = http.Request(method, Uri.parse(url))
-      ..headers.addAll(headers);
+    final req = http.Request(method, Uri.parse(url))..headers.addAll(headers);
 
     if (data != null) {
       req.body = jsonEncode(data);
@@ -223,12 +323,22 @@ class DonationApi {
     } finally {
       client.close();
     }
-    final json = response.body.isEmpty
-        ? null
-        : jsonDecode(utf8.decode(response.bodyBytes));
+    dynamic json;
+    if (response.bodyBytes.isNotEmpty) {
+      try {
+        json = jsonDecode(utf8.decode(response.bodyBytes));
+      } on FormatException {
+        json = null;
+      }
+    }
 
     if (response.statusCode >= 400) {
       _throwIfError(json, response.statusCode);
+    }
+    if (response.bodyBytes.isNotEmpty && json == null) {
+      throw DonationApiException(
+        'Server tidak mengembalikan data JSON yang valid. Coba lagi nanti.',
+      );
     }
     return json;
   }
@@ -239,14 +349,18 @@ class DonationApi {
     if (json is Map<String, dynamic>) {
       if (json.containsKey('detail') && json['detail'] != null) {
         if (isHttpError || !json.containsKey('id')) {
-          throw DonationApiException(json['detail'].toString());
+          throw DonationApiException(
+            _translateDetail(json['detail'].toString()),
+          );
         }
       }
 
       if (json['status'] == false || json['success'] == false) {
         final message = json['message'] ?? json['error'] ?? json['detail'];
         throw DonationApiException(
-          message?.toString() ?? 'Permintaan gagal diproses.',
+          message != null
+              ? _translateDetail(message.toString())
+              : 'Permintaan gagal diproses.',
           json,
         );
       }
@@ -254,7 +368,10 @@ class DonationApi {
       if (json.containsKey('error') &&
           json['error'] != null &&
           (isHttpError || !json.containsKey('id'))) {
-        throw DonationApiException(json['error'].toString(), json);
+        throw DonationApiException(
+          _translateDetail(json['error'].toString()),
+          json,
+        );
       }
 
       if (isHttpError) {
@@ -279,8 +396,40 @@ class DonationApi {
     }
 
     if (isHttpError) {
+      if (statusCode == 401 || statusCode == 403) {
+        throw DonationApiException(
+          'Sesi login kamu belum aktif atau tidak memiliki izin untuk aksi ini.',
+        );
+      }
+      if (statusCode == 404) {
+        throw DonationApiException('Data donasi yang dicari tidak ditemukan.');
+      }
       throw DonationApiException('Terjadi kesalahan ($statusCode).');
     }
+  }
+
+  static String _translateDetail(String detail) {
+    final lower = detail.toLowerCase();
+    if (lower.contains('authentication credentials were not provided') ||
+        lower.contains('not authenticated') ||
+        lower.contains('invalid token')) {
+      return 'Sesi login kamu belum aktif atau sudah berakhir. Silakan masuk kembali.';
+    }
+    if (lower.contains('you do not have permission')) {
+      return 'Kamu tidak memiliki izin untuk melakukan aksi ini.';
+    }
+    if (lower.contains('csrf')) {
+      return 'Sesi keamanan habis. Silakan muat ulang atau masuk kembali.';
+    }
+    if (lower.contains('not found') ||
+        lower.contains('no kebutuhan matches') ||
+        lower.contains('no penawaran matches')) {
+      return 'Data donasi tidak ditemukan.';
+    }
+    if (lower.contains('method') && lower.contains('not allowed')) {
+      return 'Aksi ini tidak didukung oleh server.';
+    }
+    return detail;
   }
 
   String? _extractCsrfToken(Map<String, String> headers) {

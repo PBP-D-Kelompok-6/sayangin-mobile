@@ -13,11 +13,7 @@ class KirimDonasiPage extends StatefulWidget {
   final Kebutuhan kebutuhan;
   final LemariBarangItem? lemariItem;
 
-  const KirimDonasiPage({
-    super.key,
-    required this.kebutuhan,
-    this.lemariItem,
-  });
+  const KirimDonasiPage({super.key, required this.kebutuhan, this.lemariItem});
 
   @override
   State<KirimDonasiPage> createState() => _KirimDonasiPageState();
@@ -45,10 +41,17 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
       text: widget.lemariItem?.namaBarang ?? widget.kebutuhan.namaBarang,
     );
     _ukuranCtrl = TextEditingController(
-      text: widget.lemariItem?.ukuran ??
-          (widget.kebutuhan.ukuranList.isNotEmpty ? widget.kebutuhan.ukuranList.first : ''),
+      text:
+          widget.lemariItem?.ukuran ??
+          (widget.kebutuhan.ukuranList.isNotEmpty
+              ? widget.kebutuhan.ukuranList.first
+              : ''),
     );
-    _kondisi = widget.lemariItem?.kondisi ?? widget.kebutuhan.kondisiMin;
+    final candidateKondisi =
+        widget.lemariItem?.kondisi ?? widget.kebutuhan.kondisiMin;
+    _kondisi = kondisiChoices.containsKey(candidateKondisi)
+        ? candidateKondisi
+        : 'terawat';
   }
 
   @override
@@ -62,8 +65,11 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
-    final lastDate = widget.kebutuhan.tenggat ?? today.add(const Duration(days: 365));
-    final initial = _tanggalRencana.isAfter(lastDate) ? lastDate : _tanggalRencana;
+    final lastDate =
+        widget.kebutuhan.tenggat ?? today.add(const Duration(days: 365));
+    final initial = _tanggalRencana.isAfter(lastDate)
+        ? lastDate
+        : _tanggalRencana;
 
     final picked = await showDatePicker(
       context: context,
@@ -71,6 +77,7 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
       firstDate: today,
       lastDate: lastDate.isBefore(today) ? today : lastDate,
     );
+    if (!mounted) return;
     if (picked != null) {
       setState(() => _tanggalRencana = picked);
     }
@@ -79,7 +86,10 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     if (!_konfirmasiLayak) {
-      setState(() => _errorMsg = 'Centang konfirmasi kelayakan barang terlebih dahulu.');
+      setState(
+        () =>
+            _errorMsg = 'Centang konfirmasi kelayakan barang terlebih dahulu.',
+      );
       return;
     }
 
@@ -114,9 +124,16 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
         ),
       );
     } on DonationApiException catch (e) {
+      if (!mounted) return;
       setState(() => _errorMsg = e.message);
     } catch (e) {
-      setState(() => _errorMsg = 'Gagal mengirim tawaran: $e');
+      if (!mounted) return;
+      setState(
+        () => _errorMsg = donationErrorMessage(
+          e,
+          fallback: 'Gagal mengirim tawaran. Periksa koneksi internetmu lalu coba lagi.',
+        ),
+      );
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
@@ -135,7 +152,11 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Kirim donasi',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
         ),
         actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
@@ -145,183 +166,247 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        // Bukan ListView: semua field tetap mounted agar validasi tidak hilang saat di-scroll.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
-          children: [
-            if (_errorMsg != null) ...[
-              DonationBanner(
-                message: _errorMsg!,
-                isError: true,
-                onDismiss: () => setState(() => _errorMsg = null),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (_errorMsg != null) ...[
+                DonationBanner(
+                  message: _errorMsg!,
+                  isError: true,
+                  onDismiss: () => setState(() => _errorMsg = null),
+                ),
+                const SizedBox(height: 14),
+              ],
+
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: DonationPalette.cardPanel,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${_namaBarangCtrl.text.isEmpty ? 'Barang donasi' : _namaBarangCtrl.text} → ${widget.kebutuhan.namaLembaga}',
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Butuh ${widget.kebutuhan.namaBarang} · ${widget.kebutuhan.terpenuhi}/${widget.kebutuhan.jumlah}',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.inkSoft,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              const Text(
+                'Nama barang',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _namaBarangCtrl,
+                readOnly: widget.lemariItem != null,
+                decoration: _inputDecoration('Contoh: Sweter krem'),
+                validator: (v) => (v == null || v.trim().isEmpty)
+                    ? 'Nama barang wajib diisi.'
+                    : null,
+                onChanged: (_) => setState(() {}),
               ),
               const SizedBox(height: 14),
-            ],
 
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: DonationPalette.cardPanel,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
+              Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '${_namaBarangCtrl.text.isEmpty ? 'Barang donasi' : _namaBarangCtrl.text} → ${widget.kebutuhan.namaLembaga}',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Ukuran',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _ukuranCtrl,
+                          readOnly: widget.lemariItem != null,
+                          decoration: _inputDecoration('M / L / 8 th'),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Butuh ${widget.kebutuhan.namaBarang} · ${widget.kebutuhan.terpenuhi}/${widget.kebutuhan.jumlah}',
-                    style: const TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
+                  const SizedBox(width: 12),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Jumlah',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Container(
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.border),
+                        ),
+                        child: Row(
+                          children: [
+                            IconButton(
+                              icon: const Icon(Icons.remove, size: 18),
+                              onPressed: !_submitting && _jumlah > 1
+                                  ? () => setState(() => _jumlah--)
+                                  : null,
+                            ),
+                            Text(
+                              '$_jumlah',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.add, size: 18),
+                              onPressed: !_submitting && _jumlah < maxJumlah
+                                  ? () => setState(() => _jumlah++)
+                                  : null,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
-            ),
-            const SizedBox(height: 18),
+              const SizedBox(height: 18),
 
-            const Text('Nama barang', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _namaBarangCtrl,
-              readOnly: widget.lemariItem != null,
-              decoration: _inputDecoration('Contoh: Sweter krem'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama barang wajib diisi.' : null,
-              onChanged: (_) => setState(() {}),
-            ),
-            const SizedBox(height: 14),
+              const Text(
+                'Cara pengiriman',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 8),
+              _buildRadioCard(
+                value: 'antar',
+                title: 'Antar sendiri',
+                subtitle: 'Antar langsung ke ${widget.kebutuhan.namaLembaga}',
+              ),
+              const SizedBox(height: 8),
+              _buildRadioCard(
+                value: 'kurir',
+                title: 'Pakai kurir',
+                subtitle: 'Ongkir dibayar donatur',
+              ),
+              const SizedBox(height: 18),
 
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              const Text(
+                'Rencana tanggal',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              InkWell(
+                onTap: _submitting ? null : _pickDate,
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Row(
                     children: [
-                      const Text('Ukuran', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _ukuranCtrl,
-                        readOnly: widget.lemariItem != null,
-                        decoration: _inputDecoration('M / L / 8 th'),
+                      Expanded(
+                        child: Text(
+                          formatFullDate(_tanggalRencana),
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      const Icon(
+                        Icons.calendar_today_outlined,
+                        size: 18,
+                        color: AppColors.inkMuted,
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text('Jumlah', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                    const SizedBox(height: 6),
-                    Container(
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.border),
-                      ),
-                      child: Row(
-                        children: [
-                          IconButton(
-                            icon: const Icon(Icons.remove, size: 18),
-                            onPressed: _jumlah > 1 ? () => setState(() => _jumlah--) : null,
-                          ),
-                          Text('$_jumlah', style: const TextStyle(fontWeight: FontWeight.w700)),
-                          IconButton(
-                            icon: const Icon(Icons.add, size: 18),
-                            onPressed: _jumlah < maxJumlah ? () => setState(() => _jumlah++) : null,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
+              ),
+              const SizedBox(height: 16),
 
-            const Text('Cara pengiriman', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 8),
-            _buildRadioCard(
-              value: 'antar',
-              title: 'Antar sendiri',
-              subtitle: 'Antar langsung ke ${widget.kebutuhan.namaLembaga}',
-            ),
-            const SizedBox(height: 8),
-            _buildRadioCard(
-              value: 'kurir',
-              title: 'Pakai kurir',
-              subtitle: 'Ongkir dibayar donatur',
-            ),
-            const SizedBox(height: 18),
+              const Text(
+                'Perkiraan jam',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                initialValue: jamChoices.containsKey(_jam) ? _jam : 'pagi',
+                decoration: _inputDecoration(null),
+                items: jamChoices.entries
+                    .map(
+                      (e) =>
+                          DropdownMenuItem(value: e.key, child: Text(e.value)),
+                    )
+                    .toList(),
+                onChanged: _submitting
+                    ? null
+                    : (v) {
+                        if (v != null) setState(() => _jam = v);
+                      },
+              ),
+              const SizedBox(height: 16),
 
-            const Text('Rencana tanggal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            InkWell(
-              onTap: _pickDate,
-              borderRadius: BorderRadius.circular(12),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        formatFullDate(_tanggalRencana),
-                        style: const TextStyle(fontSize: 14, color: AppColors.ink),
-                      ),
-                    ),
-                    const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.inkMuted),
-                  ],
+              const Text(
+                'Pesan untuk lembaga (opsional)',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _pesanCtrl,
+                maxLines: 3,
+                decoration: _inputDecoration(
+                  'Contoh: kancing kedua sedikit longgar, sudah dicuci.',
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
+              const SizedBox(height: 14),
 
-            const Text('Perkiraan jam', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            DropdownButtonFormField<String>(
-              initialValue: _jam,
-              decoration: _inputDecoration(null),
-              items: jamChoices.entries
-                  .map((e) => DropdownMenuItem(value: e.key, child: Text(e.value)))
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => _jam = v);
-              },
-            ),
-            const SizedBox(height: 16),
-
-            const Text('Pesan untuk lembaga (opsional)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _pesanCtrl,
-              maxLines: 3,
-              decoration: _inputDecoration('Contoh: kancing kedua sedikit longgar, sudah dicuci.'),
-            ),
-            const SizedBox(height: 14),
-
-            CheckboxListTile(
-              value: _konfirmasiLayak,
-              onChanged: (v) => setState(() => _konfirmasiLayak = v ?? false),
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              activeColor: AppColors.maroon,
-              title: const Text(
-                'Barang dalam kondisi layak pakai, bersih, dan sesuai dengan kebutuhan lembaga.',
-                style: TextStyle(fontSize: 13, color: AppColors.ink),
+              CheckboxListTile(
+                value: _konfirmasiLayak,
+                onChanged: _submitting
+                    ? null
+                    : (v) => setState(() => _konfirmasiLayak = v ?? false),
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                activeColor: AppColors.maroon,
+                title: const Text(
+                  'Barang dalam kondisi layak pakai, bersih, dan sesuai dengan kebutuhan lembaga.',
+                  style: TextStyle(fontSize: 13, color: AppColors.ink),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: SafeArea(
@@ -346,12 +431,14 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
   }) {
     final active = _metode == value;
     return InkWell(
-      onTap: () => setState(() => _metode = value),
+      onTap: _submitting ? null : () => setState(() => _metode = value),
       borderRadius: BorderRadius.circular(12),
       child: Container(
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: active ? DonationPalette.softRose.withValues(alpha: 0.4) : Colors.white,
+          color: active
+              ? DonationPalette.softRose.withValues(alpha: 0.4)
+              : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: active ? AppColors.maroon : AppColors.border,
@@ -361,7 +448,9 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
         child: Row(
           children: [
             Icon(
-              active ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              active
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
               color: active ? AppColors.maroon : AppColors.inkMuted,
               size: 20,
             ),
@@ -370,8 +459,20 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted)),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 12.5,
+                      color: AppColors.inkMuted,
+                    ),
+                  ),
                 ],
               ),
             ),

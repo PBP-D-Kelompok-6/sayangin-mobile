@@ -102,6 +102,10 @@ void main() {
           findsOneWidget,
         );
         expect(
+          find.descendant(of: navBar, matching: find.text('Donasi')),
+          findsOneWidget,
+        );
+        expect(
           find.descendant(of: navBar, matching: find.text('Profil')),
           findsOneWidget,
         );
@@ -135,6 +139,10 @@ void main() {
         );
         expect(
           find.descendant(of: navBar, matching: find.text('Lemari')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Donasi')),
           findsOneWidget,
         );
         expect(find.byType(HomePage), findsOneWidget);

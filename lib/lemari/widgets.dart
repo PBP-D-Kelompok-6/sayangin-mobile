@@ -4,6 +4,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../donation/models.dart';
+import '../donation/screens/kebutuhan_cocok_page.dart';
 import 'lemari_api.dart';
 import 'models.dart';
 import 'style.dart';
@@ -48,16 +50,22 @@ String shortLastUsed(String value) =>
     }[value] ??
     value;
 
-// Tombol "Donasi"/"Donasikan" -> halaman Donasi milik modul Donasi (Zaki).
+// Tombol "Donasi"/"Donasikan" -> halaman kebutuhan cocok milik modul Donasi (Zaki).
 // Di web: /donasi/?lemari_id=..&nama=..&kategori=..&ukuran=..&kondisi=terawat&foto=..
-// Halaman Flutter-nya belum ada di branch ini, jadi untuk sementara hanya memberi tahu pengguna.
-void openDonasi(BuildContext context, WardrobeItem item) {
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        'Donasi untuk ${item.name} akan tersambung ke halaman Donasi setelah modul Donasi digabung.',
-      ),
-      behavior: SnackBarBehavior.floating,
+Future<void> openDonasi(BuildContext context, WardrobeItem item) async {
+  final barang = LemariBarangItem(
+    lemariId: '${item.id}',
+    namaBarang: item.name,
+    kategori: item.category,
+    ukuran: item.size,
+    kondisi: 'terawat',
+    fotoUrl: item.photoUrl ?? '',
+  );
+  await Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) =>
+          KebutuhanCocokPage(lemariItems: [barang], selectedItem: barang),
     ),
   );
 }
