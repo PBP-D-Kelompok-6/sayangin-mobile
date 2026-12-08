@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
@@ -117,6 +118,8 @@ Map<String, dynamic> _sampleDashboardJson({String period = 'bulan'}) => {
 };
 
 void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
   testWidgets(
     'Tamu yang membuka Dampak langsung melihat papan peringkat dan ajakan masuk',
     (tester) async {

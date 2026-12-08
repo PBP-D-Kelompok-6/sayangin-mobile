@@ -87,92 +87,98 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: buildImpactAppBar(context, title: 'Tantangan pribadi'),
-      body: FutureBuilder<List<Challenge>>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final rows = snapshot.data!;
-          final showFilters = rows.isNotEmpty || _hasFilter;
+    return Theme(
+      data: impactTheme(context),
+      child: Scaffold(
+        appBar: buildImpactAppBar(context, title: 'Tantangan pribadi'),
+        body: FutureBuilder<List<Challenge>>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final rows = snapshot.data!;
+            final showFilters = rows.isNotEmpty || _hasFilter;
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              _reload();
-              await _future;
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                const ImpactBreadcrumb(
-                  parent: 'Dampak',
-                  current: 'Tantangan pribadi',
-                ),
-                const SizedBox(height: 14),
-                const ImpactEyebrow('Buat targetmu sendiri'),
-                const SizedBox(height: 4),
-                const ImpactHeading(leading: 'Tantangan ', emphasis: 'pribadi'),
-                const SizedBox(height: 16),
-                SilverPillButton(
-                  label: '+ Tambah tantangan',
-                  onPressed: () => _openForm(),
-                  expand: true,
-                  height: 48,
-                ),
-                if (showFilters) ...[
-                  const SizedBox(height: 16),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _FilterPillDropdown(
-                          value: _kind,
-                          items: {'': 'Semua jenis', ...challengeKinds},
-                          onChanged: (value) {
-                            _kind = value;
-                            _reload();
-                          },
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: _FilterPillDropdown(
-                          value: _status,
-                          items: _statusOptions,
-                          onChanged: (value) {
-                            _status = value;
-                            _reload();
-                          },
-                        ),
-                      ),
-                    ],
+            return RefreshIndicator(
+              onRefresh: () async {
+                _reload();
+                await _future;
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  const ImpactBreadcrumb(
+                    parent: 'Dampak',
+                    current: 'Tantangan pribadi',
                   ),
-                ],
-                const SizedBox(height: 16),
-                if (rows.isEmpty)
-                  _EmptyChallengesCard(
-                    hasFilter: _hasFilter,
-                    kindLabel: challengeKinds[_kind],
-                    status: _status,
-                    onClearFilter: _clearFilter,
-                    onCreate: () => _openForm(),
-                  )
-                else
-                  for (final challenge in rows)
-                    ChallengeCard(
-                      challenge: challenge,
-                      onTap: () => _openForm(challenge),
-                      onEdit: () => _openForm(challenge),
-                      onDelete: _deleting ? null : () => _delete(challenge),
+                  const SizedBox(height: 14),
+                  const ImpactEyebrow('Buat targetmu sendiri'),
+                  const SizedBox(height: 4),
+                  const ImpactHeading(
+                    leading: 'Tantangan ',
+                    emphasis: 'pribadi',
+                  ),
+                  const SizedBox(height: 16),
+                  SilverPillButton(
+                    label: '+ Tambah tantangan',
+                    onPressed: () => _openForm(),
+                    expand: true,
+                    height: 48,
+                  ),
+                  if (showFilters) ...[
+                    const SizedBox(height: 16),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _FilterPillDropdown(
+                            value: _kind,
+                            items: {'': 'Semua jenis', ...challengeKinds},
+                            onChanged: (value) {
+                              _kind = value;
+                              _reload();
+                            },
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _FilterPillDropdown(
+                            value: _status,
+                            items: _statusOptions,
+                            onChanged: (value) {
+                              _status = value;
+                              _reload();
+                            },
+                          ),
+                        ),
+                      ],
                     ),
-              ],
-            ),
-          );
-        },
+                  ],
+                  const SizedBox(height: 16),
+                  if (rows.isEmpty)
+                    _EmptyChallengesCard(
+                      hasFilter: _hasFilter,
+                      kindLabel: challengeKinds[_kind],
+                      status: _status,
+                      onClearFilter: _clearFilter,
+                      onCreate: () => _openForm(),
+                    )
+                  else
+                    for (final challenge in rows)
+                      ChallengeCard(
+                        challenge: challenge,
+                        onTap: () => _openForm(challenge),
+                        onEdit: () => _openForm(challenge),
+                        onDelete: _deleting ? null : () => _delete(challenge),
+                      ),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

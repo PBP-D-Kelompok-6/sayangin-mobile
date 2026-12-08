@@ -1,6 +1,7 @@
 // Komponen dan token visual bersama Modul Dampak.
 // Warna, bentuk tombol pil, dan gaya editorial mengikuti tokens.css & Figma (05 · Dampak Sosial).
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../auth/auth_provider.dart';
@@ -75,9 +76,7 @@ TextStyle impactSerif({
   Color color = ImpactColors.ink,
   double height = 1.12,
 }) {
-  return TextStyle(
-    fontFamily: 'serif',
-    fontFamilyFallback: const ['Georgia', 'Times New Roman'],
+  return GoogleFonts.instrumentSerif(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
@@ -92,12 +91,25 @@ TextStyle impactMono({
   Color color = ImpactColors.inkMuted,
   double letterSpacing = 0.2,
 }) {
-  return TextStyle(
-    fontFamily: 'monospace',
+  return GoogleFonts.ibmPlexMono(
     fontSize: fontSize,
     fontWeight: fontWeight,
     color: color,
     letterSpacing: letterSpacing,
+  );
+}
+
+/// Tema khusus halaman Modul Dampak: memakai Inter Tight untuk body/UI
+/// sesuai tokens.css di web & desain Figma, tanpa mengubah modul lain.
+ThemeData impactTheme(BuildContext context) {
+  final base = Theme.of(context);
+  return base.copyWith(
+    scaffoldBackgroundColor: ImpactColors.paper,
+    textTheme: base.textTheme.apply(
+      fontFamily: GoogleFonts.interTight().fontFamily,
+      bodyColor: ImpactColors.ink,
+      displayColor: ImpactColors.ink,
+    ),
   );
 }
 
@@ -115,8 +127,7 @@ class ImpactEyebrow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: TextStyle(
-        fontFamily: 'monospace',
+      style: GoogleFonts.ibmPlexMono(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         letterSpacing: 1.4,
@@ -155,7 +166,8 @@ class ImpactHeading extends StatelessWidget {
           if (emphasis.isNotEmpty)
             TextSpan(
               text: emphasis,
-              style: TextStyle(
+              style: impactSerif(
+                fontSize: fontSize,
                 fontStyle: FontStyle.italic,
                 color: emphasisColor,
               ),
