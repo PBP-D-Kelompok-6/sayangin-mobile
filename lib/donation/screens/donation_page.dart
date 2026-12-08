@@ -1,68 +1,44 @@
 import 'package:flutter/material.dart';
-import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:sayangin_mobile/impact/widgets.dart';
 
-import '../../shared/api_config.dart';
+import '../../auth/auth_provider.dart';
+import '../../shared/app_colors.dart';
 import '../models.dart';
 import 'kebutuhan_aktif_page.dart';
 import 'lembaga_dashboard_page.dart';
 
 /// Entry point Modul Donasi.
-/// Mendeteksi peran akun (/api/auth/me/):
-/// - Lembaga Mitra -> LembagaDashboardPage
+/// Otomatis menyesuaikan tampilan berdasarkan status autentikasi di AuthProvider:
+/// - Lembaga Mitra -> LembagaDashboardPage (Dashboard, Kebutuhan, Tawaran, Riwayat)
 /// - Donatur / Tamu -> KebutuhanAktifPage
-class DonationPage extends StatefulWidget {
+class DonationPage extends StatelessWidget {
   final List<LemariBarangItem> lemariItems;
+  final bool embeddedInMainNav;
 
-  const DonationPage({super.key, this.lemariItems = const []});
-
-  @override
-  State<DonationPage> createState() => _DonationPageState();
-}
-
-class _DonationPageState extends State<DonationPage> {
-  late Future<bool> _isLembagaFuture;
-
-  @override
-  void initState() {
-    super.initState();
-    _isLembagaFuture = _checkIsLembaga();
-  }
-
-  Future<bool> _checkIsLembaga() async {
-    final request = context.read<CookieRequest>();
-    if (!request.loggedIn) return false;
-    try {
-      final me = await request.get('$baseUrl/api/auth/me/');
-      if (me is Map) {
-        final role = (me['role'] ?? me['profile']?['role'] ?? '').toString().toUpperCase();
-        if (role == 'LEMBAGA' || me['institution_profile'] != null || me['is_lembaga'] == true) {
-          return true;
-        }
-      }
-    } catch (_) {
-      // Jika gagal mengecek sesi, fallback ke tampilan publik donatur
-    }
-    return false;
-  }
+  const DonationPage({
+    super.key,
+    this.lemariItems = const [],
+    this.embeddedInMainNav = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: _isLembagaFuture,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Scaffold(
-            backgroundColor: ImpactColors.paper,
-            body: Center(child: CircularProgressIndicator(color: ImpactColors.maroon)),
-          );
-        }
-        if (snapshot.data == true) {
-          return const LembagaDashboardPage();
-        }
-        return KebutuhanAktifPage(lemariItems: widget.lemariItems);
-      },
+    final auth = context.watch<AuthProvider>();
+
+    if (!auth.initialized && auth.loading) {
+      return const Scaffold(
+        backgroundColor: AppColors.paper,
+        body: Center(child: CircularProgressIndicator(color: AppColors.maroon)),
+      );
+    }
+
+    if (auth.isLembaga) {
+      return LembagaDashboardPage(embeddedInMainNav: embeddedInMainNav);
+    }
+
+    return KebutuhanAktifPage(
+      lemariItems: lemariItems,
+      showDrawer: !embeddedInMainNav,
     );
   }
 }

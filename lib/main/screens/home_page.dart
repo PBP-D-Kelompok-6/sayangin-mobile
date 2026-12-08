@@ -7,10 +7,11 @@ import '../../auth/auth_provider.dart';
 import '../../auth/models.dart';
 import '../../auth/screens/login_page.dart';
 import '../../auth/screens/register_page.dart';
+import '../../donation/screens/donation_page.dart';
+import '../../donation/screens/lembaga_dashboard_page.dart';
 import '../../impact/screens/impact_dashboard_page.dart';
 import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
-import '../../donation/screens/donation_page.dart';
 import '../../shared/app_colors.dart';
 
 class MainNavigationPage extends StatefulWidget {
@@ -29,16 +30,26 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
     setState(() => _currentIndex = index);
   }
 
-    @override
+  @override
   Widget build(BuildContext context) {
-    final authVersion = context.select<AuthProvider, int>((auth) => auth.authVersion);
+    final auth = context.watch<AuthProvider>();
+
+    if (auth.isLembaga) {
+      return const LembagaDashboardPage();
+    }
+
+    // Scaffold dan NavigationBar umum untuk akun personal/tamu.
+    final authVersion = auth.authVersion;
     final pages = <Widget>[
       HomePage(
         onNavigateToImpact: () => _selectTab(1),
         onNavigateToDonation: () => _selectTab(2),
       ),
       ImpactDashboardPage(key: ValueKey(authVersion)),
-      DonationPage(key: ValueKey('donation-$authVersion')),
+      DonationPage(
+        key: ValueKey('donation-$authVersion'),
+        embeddedInMainNav: true,
+      ),
     ];
 
     return Scaffold(

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:sayangin_mobile/impact/widgets.dart';
 
+import '../../shared/app_colors.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -48,11 +48,7 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
       text: widget.lemariItem?.ukuran ??
           (widget.kebutuhan.ukuranList.isNotEmpty ? widget.kebutuhan.ukuranList.first : ''),
     );
-    if (widget.lemariItem != null) {
-      _kondisi = widget.lemariItem!.kondisi;
-    } else {
-      _kondisi = widget.kebutuhan.kondisiMin;
-    }
+    _kondisi = widget.lemariItem?.kondisi ?? widget.kebutuhan.kondisiMin;
   }
 
   @override
@@ -131,22 +127,20 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
     final maxJumlah = widget.kebutuhan.sisa > 0 ? widget.kebutuhan.sisa : 99;
 
     return Scaffold(
-      backgroundColor: ImpactColors.paper,
+      backgroundColor: AppColors.paper,
       appBar: AppBar(
-        backgroundColor: ImpactColors.paper,
+        backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        leading: IconButton(
-          icon: const Icon(Icons.close, color: ImpactColors.ink),
-          onPressed: () => Navigator.pop(context),
-        ),
+        iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Kirim donasi',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ImpactColors.ink),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
         ),
+        actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: ImpactColors.border),
+          child: Container(height: 1, color: AppColors.border),
         ),
       ),
       body: Form(
@@ -163,7 +157,6 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
               const SizedBox(height: 14),
             ],
 
-            // Ringkasan Barang & Lembaga Tujuan
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -178,20 +171,19 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: ImpactColors.ink,
+                      color: AppColors.ink,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     'Butuh ${widget.kebutuhan.namaBarang} · ${widget.kebutuhan.terpenuhi}/${widget.kebutuhan.jumlah}',
-                    style: const TextStyle(fontSize: 12.5, color: ImpactColors.inkSoft),
+                    style: const TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 18),
 
-            // Nama Barang (editable jika tidak dari lemari)
             const Text('Nama barang', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             TextFormField(
@@ -203,7 +195,6 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
             ),
             const SizedBox(height: 14),
 
-            // Ukuran & Jumlah
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -232,7 +223,7 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: ImpactColors.border),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
@@ -254,7 +245,6 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
             ),
             const SizedBox(height: 18),
 
-            // Cara Pengiriman
             const Text('Cara pengiriman', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             _buildRadioCard(
@@ -270,7 +260,6 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
             ),
             const SizedBox(height: 18),
 
-            // Rencana Tanggal
             const Text('Rencana tanggal', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             InkWell(
@@ -281,24 +270,23 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ImpactColors.border),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
                     Expanded(
                       child: Text(
                         formatFullDate(_tanggalRencana),
-                        style: const TextStyle(fontSize: 14, color: ImpactColors.ink),
+                        style: const TextStyle(fontSize: 14, color: AppColors.ink),
                       ),
                     ),
-                    const Icon(Icons.calendar_today_outlined, size: 18, color: ImpactColors.inkMuted),
+                    const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.inkMuted),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 16),
 
-            // Perkiraan Jam
             const Text('Perkiraan jam', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             DropdownButtonFormField<String>(
@@ -313,7 +301,6 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
             ),
             const SizedBox(height: 16),
 
-            // Pesan untuk Lembaga
             const Text('Pesan untuk lembaga (opsional)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),
             TextFormField(
@@ -323,16 +310,15 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
             ),
             const SizedBox(height: 14),
 
-            // Konfirmasi Kelayakan
             CheckboxListTile(
               value: _konfirmasiLayak,
               onChanged: (v) => setState(() => _konfirmasiLayak = v ?? false),
               contentPadding: EdgeInsets.zero,
               controlAffinity: ListTileControlAffinity.leading,
-              activeColor: ImpactColors.maroon,
+              activeColor: AppColors.maroon,
               title: const Text(
-                'Saya memastikan barang dalam kondisi layak pakai, bersih, dan sesuai kebutuhan lembaga.',
-                style: TextStyle(fontSize: 13, color: ImpactColors.ink),
+                'Barang dalam kondisi layak pakai, bersih, dan sesuai dengan kebutuhan lembaga.',
+                style: TextStyle(fontSize: 13, color: AppColors.ink),
               ),
             ),
           ],
@@ -368,7 +354,7 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
           color: active ? DonationPalette.softRose.withValues(alpha: 0.4) : Colors.white,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: active ? ImpactColors.maroon : ImpactColors.border,
+            color: active ? AppColors.maroon : AppColors.border,
             width: active ? 1.4 : 1,
           ),
         ),
@@ -376,7 +362,7 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
           children: [
             Icon(
               active ? Icons.radio_button_checked : Icons.radio_button_unchecked,
-              color: active ? ImpactColors.maroon : ImpactColors.inkMuted,
+              color: active ? AppColors.maroon : AppColors.inkMuted,
               size: 20,
             ),
             const SizedBox(width: 12),
@@ -385,7 +371,7 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600)),
-                  Text(subtitle, style: const TextStyle(fontSize: 12.5, color: ImpactColors.inkMuted)),
+                  Text(subtitle, style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted)),
                 ],
               ),
             ),
@@ -398,21 +384,21 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
   InputDecoration _inputDecoration(String? hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13.5, color: ImpactColors.inkMuted),
+      hintStyle: const TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: ImpactColors.border),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: ImpactColors.border),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: ImpactColors.maroon),
+        borderSide: const BorderSide(color: AppColors.maroon),
       ),
     );
   }

@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:sayangin_mobile/impact/widgets.dart';
 
+import '../../impact/widgets.dart' show ErrorView;
+import '../../shared/app_colors.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
-import 'lembaga_dashboard_page.dart';
 
 class TawaranMasukPage extends StatefulWidget {
-  const TawaranMasukPage({super.key});
+  final bool embedded;
+  final VoidCallback? onDataChanged;
+
+  const TawaranMasukPage({
+    super.key,
+    this.embedded = false,
+    this.onDataChanged,
+  });
 
   @override
   State<TawaranMasukPage> createState() => _TawaranMasukPageState();
@@ -38,6 +45,7 @@ class _TawaranMasukPageState extends State<TawaranMasukPage> {
       }
       _load();
     });
+    widget.onDataChanged?.call();
   }
 
   Future<void> _terima(Penawaran item) async {
@@ -103,75 +111,72 @@ class _TawaranMasukPageState extends State<TawaranMasukPage> {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<Penawaran>>(
+    final body = FutureBuilder<List<Penawaran>>(
       future: _future,
       builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator(color: AppColors.maroon));
+        }
+        if (snapshot.hasError) {
+          return ErrorView(error: snapshot.error!, onRetry: _reload);
+        }
+
         final all = snapshot.data ?? [];
         final aktif = all.where((p) => p.status == 'menunggu' || p.status == 'diterima').toList();
-        final pendingCount = all.where((p) => p.status == 'menunggu').length;
 
-        return Scaffold(
-          backgroundColor: ImpactColors.paper,
-          appBar: AppBar(
-            backgroundColor: ImpactColors.paper,
-            surfaceTintColor: Colors.transparent,
-            centerTitle: false,
-            iconTheme: const IconThemeData(color: ImpactColors.ink),
-            title: const Text(
-              'Tawaran masuk',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ImpactColors.ink),
-            ),
-            bottom: PreferredSize(
-              preferredSize: const Size.fromHeight(1),
-              child: Container(height: 1, color: ImpactColors.border),
-            ),
-          ),
-          body: Builder(
-            builder: (context) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator(color: ImpactColors.maroon));
-              }
-              if (snapshot.hasError) {
-                return ErrorView(error: snapshot.error!, onRetry: _reload);
-              }
-              if (aktif.isEmpty) {
-                return const DonationEmptyView(
-                  icon: Icons.inbox_outlined,
-                  title: 'Belum ada tawaran masuk',
-                  subtitle: 'Tawaran barang dari donatur akan muncul di sini untuk kamu tinjau.',
-                );
-              }
+        if (aktif.isEmpty) {
+          return const DonationEmptyView(
+            icon: Icons.inbox_outlined,
+            title: 'Belum ada tawaran masuk',
+            subtitle: 'Tawaran barang dari donatur akan muncul di sini untuk kamu tinjau.',
+          );
+        }
 
-              return RefreshIndicator(
-                color: ImpactColors.maroon,
-                onRefresh: () async => _reload(),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-                  children: [
-                    if (_bannerMessage != null) ...[
-                      DonationBanner(
-                        message: _bannerMessage!,
-                        isError: _bannerError,
-                        onDismiss: () => setState(() => _bannerMessage = null),
-                      ),
-                      const SizedBox(height: 14),
-                    ],
-                    const DonationEyebrow('MITRA · DONASI'),
-                    const SizedBox(height: 4),
-                    const DonationSerifTitle(normalText: 'Tawaran ', italicAccent: 'masuk'),
-                    const SizedBox(height: 12),
-                    ...aktif.map((item) => _buildOfferCard(item)),
-                  ],
+        return RefreshIndicator(
+          color: AppColors.maroon,
+          onRefresh: () async => _reload(),
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+            children: [
+              if (_bannerMessage != null) ...[
+                DonationBanner(
+                  message: _bannerMessage!,
+                  isError: _bannerError,
+                  onDismiss: () => setState(() => _bannerMessage = null),
                 ),
-              );
-            },
-          ),
-          bottomNavigationBar: LembagaBottomNav(
-            currentIndex: 2,
-            pendingOffersCount: pendingCount,
+                const SizedBox(height: 14),
+              ],
+              const DonationEyebrow('MITRA · DONASI'),
+              const SizedBox(height: 4),
+              const DonationSerifTitle(normalText: 'Tawaran ', italicAccent: 'masuk'),
+              const SizedBox(height: 12),
+              ...aktif.map((item) => _buildOfferCard(item)),
+            ],
           ),
         );
       },
+    );
+
+    if (widget.embedded) return body;
+
+    return Scaffold(
+      backgroundColor: AppColors.paper,
+      appBar: AppBar(
+        backgroundColor: AppColors.paper,
+        surfaceTintColor: Colors.transparent,
+        centerTitle: false,
+        iconTheme: const IconThemeData(color: AppColors.ink),
+        title: const Text(
+          'Tawaran masuk',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+        ),
+        actions: const [DonationHeaderAvatar()],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(height: 1, color: AppColors.border),
+        ),
+      ),
+      body: body,
     );
   }
 
@@ -181,7 +186,7 @@ class _TawaranMasukPageState extends State<TawaranMasukPage> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 16),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: ImpactColors.border)),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -191,13 +196,13 @@ class _TawaranMasukPageState extends State<TawaranMasukPage> {
             style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w700,
-              color: ImpactColors.ink,
+              color: AppColors.ink,
             ),
           ),
           const SizedBox(height: 3),
           Text(
             'dari @${item.donaturUsername} · ${item.kondisiLabel.toLowerCase()} · ${item.metodeLabel}',
-            style: const TextStyle(fontSize: 12.5, color: ImpactColors.inkMuted),
+            style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
           ),
           if (item.pesan.isNotEmpty) ...[
             const SizedBox(height: 6),
@@ -206,7 +211,7 @@ class _TawaranMasukPageState extends State<TawaranMasukPage> {
               style: const TextStyle(
                 fontSize: 13,
                 fontStyle: FontStyle.italic,
-                color: ImpactColors.inkSoft,
+                color: AppColors.inkSoft,
               ),
             ),
           ],
@@ -237,7 +242,7 @@ class _TawaranMasukPageState extends State<TawaranMasukPage> {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontWeight: FontWeight.w600,
-                      color: ImpactColors.maroon,
+                      color: AppColors.maroon,
                     ),
                   ),
                 ),

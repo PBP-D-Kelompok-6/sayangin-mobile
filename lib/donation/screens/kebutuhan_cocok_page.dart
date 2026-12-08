@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:sayangin_mobile/impact/widgets.dart';
 
+import '../../impact/widgets.dart' show ErrorView;
+import '../../shared/app_colors.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -48,26 +49,27 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ImpactColors.paper,
+      backgroundColor: AppColors.paper,
       appBar: AppBar(
-        backgroundColor: ImpactColors.paper,
+        backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        iconTheme: const IconThemeData(color: ImpactColors.ink),
+        iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Cocok dengan lemarimu',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ImpactColors.ink),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
         ),
+        actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: ImpactColors.border),
+          child: Container(height: 1, color: AppColors.border),
         ),
       ),
       body: FutureBuilder<List<Kebutuhan>>(
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: ImpactColors.maroon));
+            return const Center(child: CircularProgressIndicator(color: AppColors.maroon));
           }
           if (snapshot.hasError) {
             return ErrorView(error: snapshot.error!, onRetry: _reload);
@@ -79,7 +81,7 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
               icon: Icons.checkroom_outlined,
               title: 'Belum ada kebutuhan yang cocok',
               subtitle: 'Saat ini belum ada kebutuhan aktif yang sesuai dengan ukuran dan kategori barang di lemarimu.',
-              actionLabel: 'Kembali ke Kebutuhan Aktif',
+              actionLabel: 'Kembali ke Donasikan',
               onAction: () => Navigator.pop(context),
             );
           }
@@ -93,7 +95,7 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
                 normalText: 'Siap kamu ',
                 italicAccent: 'donasikan',
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               ...matched.map(
                 (item) => KebutuhanCard(
                   item: item,

@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:sayangin_mobile/impact/widgets.dart';
 
+import '../../shared/app_colors.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -122,31 +122,32 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
     final minJumlah = _isEdit ? (widget.kebutuhan!.terpenuhi > 0 ? widget.kebutuhan!.terpenuhi : 1) : 1;
 
     return Scaffold(
-      backgroundColor: ImpactColors.paper,
+      backgroundColor: AppColors.paper,
       appBar: AppBar(
-        backgroundColor: ImpactColors.paper,
+        backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         leading: IconButton(
-          icon: const Icon(Icons.close, color: ImpactColors.ink),
-          onPressed: () => Navigator.pop(context),
+          tooltip: 'Kembali',
+          icon: const Icon(Icons.arrow_back, color: AppColors.ink),
+          onPressed: () => Navigator.maybePop(context),
         ),
         title: Text(
           _isEdit ? 'Ubah kebutuhan' : 'Kebutuhan baru',
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ImpactColors.ink),
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.ink),
         ),
         actions: [
           TextButton(
             onPressed: () => setState(() => _showPreview = !_showPreview),
             child: Text(
               _showPreview ? 'Tutup pratinjau' : 'Pratinjau',
-              style: const TextStyle(fontWeight: FontWeight.w600, color: ImpactColors.maroon),
+              style: const TextStyle(fontWeight: FontWeight.w600, color: AppColors.maroon),
             ),
           ),
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: ImpactColors.border),
+          child: Container(height: 1, color: AppColors.border),
         ),
       ),
       body: Form(
@@ -183,7 +184,7 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
                     Text(
                       '${kategoriChoices[_kategori]} · ${kondisiMinChoices[_kondisiMin]}'
                       '${_ukuranTerpilih.isNotEmpty ? ' · ${_ukuranTerpilih.join(', ')}' : ''}',
-                      style: const TextStyle(fontSize: 12.5, color: ImpactColors.inkSoft),
+                      style: const TextStyle(fontSize: 12.5, color: AppColors.inkSoft),
                     ),
                     if (_ceritaCtrl.text.trim().isNotEmpty) ...[
                       const SizedBox(height: 6),
@@ -252,7 +253,7 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: ImpactColors.border),
+                        border: Border.all(color: AppColors.border),
                       ),
                       child: Row(
                         children: [
@@ -288,11 +289,11 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
                   showCheckmark: false,
                   labelStyle: TextStyle(
                     fontSize: 12.5,
-                    color: selected ? Colors.white : ImpactColors.ink,
+                    color: selected ? Colors.white : AppColors.ink,
                   ),
                   backgroundColor: Colors.white,
-                  selectedColor: ImpactColors.ink,
-                  side: BorderSide(color: ImpactColors.ink.withValues(alpha: 0.18)),
+                  selectedColor: AppColors.ink,
+                  side: BorderSide(color: AppColors.ink.withValues(alpha: 0.18)),
                   shape: const StadiumBorder(),
                   onSelected: (val) {
                     setState(() {
@@ -324,10 +325,10 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
                       labelStyle: TextStyle(
                         fontSize: 13,
                         fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                        color: active ? Colors.white : ImpactColors.ink,
+                        color: active ? Colors.white : AppColors.ink,
                       ),
                       backgroundColor: Colors.white,
-                      selectedColor: ImpactColors.maroon,
+                      selectedColor: AppColors.maroon,
                       shape: const StadiumBorder(),
                       onSelected: (_) => setState(() => _kondisiMin = e.key),
                     ),
@@ -348,7 +349,7 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: ImpactColors.border),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Row(
                   children: [
@@ -357,17 +358,17 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
                         _tenggat != null ? formatFullDate(_tenggat!) : 'Pilih tanggal tenggat',
                         style: TextStyle(
                           fontSize: 14,
-                          color: _tenggat != null ? ImpactColors.ink : ImpactColors.inkMuted,
+                          color: _tenggat != null ? AppColors.ink : AppColors.inkMuted,
                         ),
                       ),
                     ),
                     if (_tenggat != null)
                       GestureDetector(
                         onTap: () => setState(() => _tenggat = null),
-                        child: const Icon(Icons.clear, size: 18, color: ImpactColors.inkMuted),
+                        child: const Icon(Icons.clear, size: 18, color: AppColors.inkMuted),
                       )
                     else
-                      const Icon(Icons.calendar_today_outlined, size: 18, color: ImpactColors.inkMuted),
+                      const Icon(Icons.calendar_today_outlined, size: 18, color: AppColors.inkMuted),
                   ],
                 ),
               ),
@@ -427,21 +428,21 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
   InputDecoration _inputDecoration(String? hint) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 13.5, color: ImpactColors.inkMuted),
+      hintStyle: const TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: ImpactColors.border),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: ImpactColors.border),
+        borderSide: const BorderSide(color: AppColors.border),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: ImpactColors.maroon),
+        borderSide: const BorderSide(color: AppColors.maroon),
       ),
     );
   }

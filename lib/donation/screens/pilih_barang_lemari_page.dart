@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:sayangin_mobile/impact/widgets.dart';
 
+import '../../shared/app_colors.dart';
 import '../models.dart';
 import '../widgets.dart';
 import 'kirim_donasi_page.dart';
@@ -33,19 +33,20 @@ class PilihBarangLemariPage extends StatelessWidget {
     }
 
     return Scaffold(
-      backgroundColor: ImpactColors.paper,
+      backgroundColor: AppColors.paper,
       appBar: AppBar(
-        backgroundColor: ImpactColors.paper,
+        backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        iconTheme: const IconThemeData(color: ImpactColors.ink),
+        iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
-          'Pilih barang dari lemari',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ImpactColors.ink),
+          'Pilih barang',
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
         ),
+        actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: ImpactColors.border),
+          child: Container(height: 1, color: AppColors.border),
         ),
       ),
       body: ListView(
@@ -59,7 +60,6 @@ class PilihBarangLemariPage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
 
-          // Banner Ringkasan Kebutuhan
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -74,7 +74,7 @@ class PilihBarangLemariPage extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: ImpactColors.ink,
+                    color: AppColors.ink,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -85,25 +85,28 @@ class PilihBarangLemariPage extends StatelessWidget {
                     'minimal ${kebutuhan.kondisiMinLabel.toLowerCase()}',
                     if (kebutuhan.tenggat != null) 'tenggat ${formatFullDate(kebutuhan.tenggat!)}',
                   ].join(' · '),
-                  style: const TextStyle(fontSize: 12.5, color: ImpactColors.inkSoft, height: 1.4),
+                  style: const TextStyle(fontSize: 12.5, color: AppColors.inkSoft, height: 1.4),
                 ),
               ],
             ),
           ),
           const SizedBox(height: 18),
 
-          // State Cocok vs State Kosong / Belum Cocok
-          if (cocok.isEmpty) ...[
+          if (cocok.isEmpty)
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: ImpactColors.border),
+                border: Border.all(color: AppColors.border),
               ),
               child: Column(
                 children: [
-                  const Icon(Icons.checkroom_outlined, size: 40, color: ImpactColors.inkMuted),
+                  const Icon(
+                    Icons.checkroom_outlined,
+                    size: 40,
+                    color: AppColors.inkMuted,
+                  ),
                   const SizedBox(height: 10),
                   const Text(
                     'Belum ada barang di lemari yang cocok',
@@ -111,54 +114,36 @@ class PilihBarangLemariPage extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
-                      color: ImpactColors.ink,
+                      color: AppColors.ink,
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Kamu tetap bisa menawarkan barang lain secara langsung dengan mengisi detail barang di halaman berikutnya.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 13, color: ImpactColors.inkMuted, height: 1.4),
-                  ),
                   const SizedBox(height: 16),
                   DonationPillButton(
-                    label: 'Tawarkan barang langsung',
+                    label: 'Tambah barang',
                     icon: Icons.add,
                     expand: true,
+                    height: 42,
                     onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => KirimDonasiPage(kebutuhan: kebutuhan),
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Fitur tambah barang belum tersedia.'),
                         ),
                       );
                     },
                   ),
                 ],
               ),
-            ),
-          ] else ...[
+            )
+          else
             ...cocok.map(
               (item) => Container(
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: ImpactColors.border)),
+                  border: Border(bottom: BorderSide(color: AppColors.border)),
                 ),
                 child: Row(
                   children: [
-                    if (item.fotoUrl.isNotEmpty) ...[
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(10),
-                        child: Image.network(
-                          item.fotoUrl,
-                          width: 52,
-                          height: 52,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => _placeholderThumb(),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                    ],
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -168,13 +153,13 @@ class PilihBarangLemariPage extends StatelessWidget {
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w600,
-                              color: ImpactColors.ink,
+                              color: AppColors.ink,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             '${item.kategoriLabel}${item.ukuran.isNotEmpty ? ' · ukuran ${item.ukuran}' : ''}',
-                            style: const TextStyle(fontSize: 12.5, color: ImpactColors.inkMuted),
+                            style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
                           ),
                         ],
                       ),
@@ -198,9 +183,7 @@ class PilihBarangLemariPage extends StatelessWidget {
                 ),
               ),
             ),
-          ],
 
-          // Bagian Belum Cocok
           if (belumCocok.isNotEmpty) ...[
             const SizedBox(height: 24),
             const DonationSerifTitle(
@@ -213,7 +196,7 @@ class PilihBarangLemariPage extends StatelessWidget {
               (item) => Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: const BoxDecoration(
-                  border: Border(bottom: BorderSide(color: ImpactColors.border)),
+                  border: Border(bottom: BorderSide(color: AppColors.border)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -223,13 +206,13 @@ class PilihBarangLemariPage extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
-                        color: ImpactColors.inkMuted,
+                        color: AppColors.inkMuted,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       '${item.kategoriLabel}${item.ukuran.isNotEmpty ? ' · ukuran ${item.ukuran}' : ''} · kategori atau ukuran berbeda',
-                      style: const TextStyle(fontSize: 12, color: ImpactColors.inkMuted),
+                      style: const TextStyle(fontSize: 12, color: AppColors.inkMuted),
                     ),
                   ],
                 ),
@@ -238,18 +221,6 @@ class PilihBarangLemariPage extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-
-  Widget _placeholderThumb() {
-    return Container(
-      width: 52,
-      height: 52,
-      decoration: BoxDecoration(
-        color: ImpactColors.grey100,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Icon(Icons.checkroom_outlined, color: ImpactColors.inkMuted),
     );
   }
 }

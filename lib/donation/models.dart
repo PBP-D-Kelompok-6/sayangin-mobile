@@ -17,7 +17,6 @@ const Map<String, String> kondisiChoices = {
   'cacat': 'Ada cacat',
 };
 
-
 const Map<String, String> kondisiMinChoices = {
   'seperti_baru': 'Seperti baru',
   'terawat': 'Bekas, terawat',
@@ -105,7 +104,6 @@ class Kebutuhan {
     }
   }
 
-  
   bool cocokDengan({
     String? kategoriBarang,
     String? ukuranBarang,
@@ -265,7 +263,6 @@ class LembagaDashboard {
       );
 }
 
-
 class LemariBarangItem {
   final String lemariId;
   final String namaBarang;
@@ -282,6 +279,19 @@ class LemariBarangItem {
     this.kondisi = 'terawat',
     this.fotoUrl = '',
   });
+
+  factory LemariBarangItem.fromJson(Map<String, dynamic> json) {
+    return LemariBarangItem(
+      lemariId: (json['id'] ?? json['lemari_id'] ?? '').toString(),
+      // WardrobeItemSerializer di web memakai name/category/size.
+      namaBarang: (json['name'] ?? json['nama_barang'] ?? json['nama'] ?? '').toString(),
+      kategori: (json['category'] ?? json['kategori'] ?? '').toString(),
+      ukuran: (json['size'] ?? json['ukuran'] ?? '').toString(),
+      // Model lemari belum menyimpan kondisi; halaman web donasi memakai "terawat".
+      kondisi: (json['condition'] ?? json['kondisi'] ?? 'terawat').toString(),
+      fotoUrl: (json['photo_url'] ?? json['foto_url'] ?? json['foto'] ?? '').toString(),
+    );
+  }
 
   String get kategoriLabel => kategoriChoices[kategori] ?? kategori;
   String get kondisiLabel => kondisiChoices[kondisi] ?? kondisi;

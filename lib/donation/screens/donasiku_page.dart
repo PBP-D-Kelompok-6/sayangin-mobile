@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
-import 'package:sayangin_mobile/impact/screens/impact_dashboard_page.dart';
-import 'package:sayangin_mobile/impact/widgets.dart';
 
+import '../../impact/screens/impact_dashboard_page.dart';
+import '../../impact/widgets.dart' show ErrorView;
+import '../../shared/app_colors.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -82,23 +83,24 @@ class _DonasikuPageState extends State<DonasikuPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ImpactColors.paper,
+      backgroundColor: AppColors.paper,
       appBar: AppBar(
-        backgroundColor: ImpactColors.paper,
+        backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
-        iconTheme: const IconThemeData(color: ImpactColors.ink),
+        iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Donasiku',
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: ImpactColors.ink),
+          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
         ),
+        actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: ImpactColors.border),
+          child: Container(height: 1, color: AppColors.border),
         ),
       ),
       body: RefreshIndicator(
-        color: ImpactColors.maroon,
+        color: AppColors.maroon,
         onRefresh: () async => _reload(),
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
@@ -117,7 +119,6 @@ class _DonasikuPageState extends State<DonasikuPage> {
             const DonationSerifTitle(normalText: 'Donasi ', italicAccent: 'kamu'),
             const SizedBox(height: 14),
 
-            // Filter Status Horizontal
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
@@ -132,12 +133,12 @@ class _DonasikuPageState extends State<DonasikuPage> {
                       labelStyle: TextStyle(
                         fontSize: 13,
                         fontWeight: active ? FontWeight.w600 : FontWeight.w400,
-                        color: active ? Colors.white : ImpactColors.ink,
+                        color: active ? Colors.white : AppColors.ink,
                       ),
                       backgroundColor: Colors.white,
-                      selectedColor: ImpactColors.ink,
+                      selectedColor: AppColors.ink,
                       side: BorderSide(
-                        color: active ? ImpactColors.ink : ImpactColors.ink.withValues(alpha: 0.18),
+                        color: active ? AppColors.ink : AppColors.ink.withValues(alpha: 0.18),
                       ),
                       shape: const StadiumBorder(),
                       onSelected: (_) => setState(() => _selectedStatus = chip.key),
@@ -148,7 +149,6 @@ class _DonasikuPageState extends State<DonasikuPage> {
             ),
             const SizedBox(height: 14),
 
-            // Kartu tautan ke Dashboard Dampak
             InkWell(
               onTap: () {
                 Navigator.push(
@@ -165,38 +165,37 @@ class _DonasikuPageState extends State<DonasikuPage> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.auto_awesome_outlined, size: 20, color: ImpactColors.maroon),
+                    Icon(Icons.auto_awesome_outlined, size: 20, color: AppColors.maroon),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text.rich(
                         TextSpan(
-                          style: TextStyle(fontSize: 13, color: ImpactColors.inkSoft, height: 1.35),
+                          style: TextStyle(fontSize: 13, color: AppColors.inkSoft, height: 1.35),
                           children: [
                             TextSpan(text: 'Lihat total donasi dan poin kontribusimu di '),
                             TextSpan(
                               text: 'Dashboard Dampak',
-                              style: TextStyle(fontWeight: FontWeight.w700, color: ImpactColors.ink),
+                              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
                             ),
                             TextSpan(text: '.'),
                           ],
                         ),
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 18, color: ImpactColors.inkMuted),
+                    Icon(Icons.chevron_right, size: 18, color: AppColors.inkMuted),
                   ],
                 ),
               ),
             ),
             const SizedBox(height: 12),
 
-            // Daftar Tawaran Donasi
             FutureBuilder<List<Penawaran>>(
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 48),
-                    child: Center(child: CircularProgressIndicator(color: ImpactColors.maroon)),
+                    child: Center(child: CircularProgressIndicator(color: AppColors.maroon)),
                   );
                 }
                 if (snapshot.hasError) {
@@ -229,7 +228,7 @@ class _DonasikuPageState extends State<DonasikuPage> {
                     child: Center(
                       child: Text(
                         'Tidak ada donasi dengan status ini.',
-                        style: TextStyle(fontSize: 13.5, color: ImpactColors.inkMuted),
+                        style: TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
                       ),
                     ),
                   );
@@ -251,22 +250,19 @@ class _DonasikuPageState extends State<DonasikuPage> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14),
       decoration: const BoxDecoration(
-        border: Border(top: BorderSide(color: ImpactColors.border)),
+        border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: item.fotoUrl.isNotEmpty
-                ? Image.network(
-                    item.fotoUrl,
-                    width: 48,
-                    height: 48,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => _placeholderThumb(),
-                  )
-                : _placeholderThumb(),
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.grey100,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.inventory_2_outlined, size: 22, color: AppColors.inkMuted),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -285,13 +281,13 @@ class _DonasikuPageState extends State<DonasikuPage> {
                             style: const TextStyle(
                               fontSize: 14.5,
                               fontWeight: FontWeight.w700,
-                              color: ImpactColors.ink,
+                              color: AppColors.ink,
                             ),
                           ),
                           const SizedBox(height: 2),
                           Text(
                             'ke ${item.namaLembaga} · ${formatFullDate(item.dibuat)}',
-                            style: const TextStyle(fontSize: 12.5, color: ImpactColors.inkMuted),
+                            style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
                           ),
                         ],
                       ),
@@ -311,7 +307,7 @@ class _DonasikuPageState extends State<DonasikuPage> {
                     style: const TextStyle(
                       fontSize: 12.5,
                       fontStyle: FontStyle.italic,
-                      color: ImpactColors.inkSoft,
+                      color: AppColors.inkSoft,
                     ),
                   ),
                 ],
@@ -338,28 +334,16 @@ class _DonasikuPageState extends State<DonasikuPage> {
     );
   }
 
-  Widget _placeholderThumb() {
-    return Container(
-      width: 48,
-      height: 48,
-      decoration: BoxDecoration(
-        color: ImpactColors.grey100,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: const Icon(Icons.inventory_2_outlined, size: 22, color: ImpactColors.inkMuted),
-    );
-  }
-
   (Color, Color) _statusColors(String status) {
     switch (status) {
       case 'selesai':
         return (DonationPalette.successBg, DonationPalette.successGreen);
       case 'diterima':
-        return (DonationPalette.softRose, ImpactColors.maroon);
+        return (DonationPalette.softRose, AppColors.maroon);
       case 'ditolak':
         return (DonationPalette.dangerBg, DonationPalette.dangerRed);
-      default: // menunggu
-        return (ImpactColors.grey100, ImpactColors.inkSoft);
+      default:
+        return (AppColors.grey100, AppColors.inkSoft);
     }
   }
 }
