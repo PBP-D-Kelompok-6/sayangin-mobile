@@ -14,7 +14,7 @@ import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
 import '../../lemari/screens/lemari_page.dart';
 import '../../marketplace/screens/catalog_page.dart';
-import '../../marketplace/widgets.dart' show marketRoute;
+import '../../marketplace/widgets.dart' show marketRoute, marketTheme;
 import '../../profile/screens/profile_page.dart';
 import '../../shared/app_colors.dart';
 import 'lembaga_home_page.dart';
@@ -64,6 +64,7 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               onNavigateToImpact: () => _selectTab(1),
               onNavigateToLemari: () => _selectTab(2),
               onNavigateToDonation: () => _selectTab(3),
+              onNavigateToMarketplace: () => _selectTab(4),
             ),
             ImpactDashboardPage(
               key: ValueKey('impact-${auth.authVersion}'),
@@ -87,6 +88,8 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               key: ValueKey('donation-${auth.authVersion}'),
               embeddedInMainNav: true,
             ),
+            // Katalog Marketplace sebagai tab; tema dipasang di sini karena tidak lewat marketRoute.
+            Builder(builder: (context) => Theme(data: marketTheme(context), child: const CatalogPage())),
           ];
 
     final destinations = isLembaga
@@ -134,6 +137,11 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               ),
               label: 'Donasi',
             ),
+            NavigationDestination(
+              icon: Icon(Icons.storefront_outlined),
+              selectedIcon: Icon(Icons.storefront, color: AppColors.maroon),
+              label: 'Belanja',
+            ),
           ];
 
     final safeIndex = _currentIndex.clamp(0, pages.length - 1);
@@ -160,12 +168,14 @@ class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToImpact;
   final VoidCallback? onNavigateToLemari;
   final VoidCallback? onNavigateToDonation;
+  final VoidCallback? onNavigateToMarketplace;
 
   const HomePage({
     super.key,
     this.onNavigateToImpact,
     this.onNavigateToLemari,
     this.onNavigateToDonation,
+    this.onNavigateToMarketplace,
   });
 
   @override
@@ -242,6 +252,14 @@ class _HomePageState extends State<HomePage> {
         context,
         MaterialPageRoute(builder: (_) => const DonationPage()),
       );
+    }
+  }
+
+  void _openMarketplace() {
+    if (widget.onNavigateToMarketplace != null) {
+      widget.onNavigateToMarketplace!();
+    } else {
+      Navigator.push(context, marketRoute(const CatalogPage()));
     }
   }
 
@@ -355,6 +373,7 @@ class _HomePageState extends State<HomePage> {
         onOpenImpact: _openImpact,
         onOpenLemari: _openLemari,
         onOpenDonation: _openDonation,
+        onOpenMarketplace: _openMarketplace,
         onOpenLeaderboard: _openLeaderboard,
         onOpenLogin: _openLogin,
         onOpenRegister: _openRegister,
@@ -432,6 +451,7 @@ class _HomePageState extends State<HomePage> {
             onOpenImpact: _openImpact,
             onOpenLemari: _openLemari,
             onOpenDonation: _openDonation,
+            onOpenMarketplace: _openMarketplace,
             onOpenLeaderboard: _openLeaderboard,
           ),
           SectionTitle('Dampak bersama'),
@@ -618,12 +638,14 @@ class _ModuleGrid extends StatelessWidget {
   final VoidCallback onOpenImpact;
   final VoidCallback onOpenLemari;
   final VoidCallback onOpenDonation;
+  final VoidCallback onOpenMarketplace;
   final VoidCallback onOpenLeaderboard;
 
   const _ModuleGrid({
     required this.onOpenImpact,
     required this.onOpenLemari,
     required this.onOpenDonation,
+    required this.onOpenMarketplace,
     required this.onOpenLeaderboard,
   });
 
@@ -652,7 +674,7 @@ class _ModuleGrid extends StatelessWidget {
         subtitle: 'Belanja & jual barang preloved layak pakai',
         icon: Icons.shopping_bag_outlined,
         highlighted: false,
-        onTap: () => Navigator.push(context, marketRoute(const CatalogPage())),
+        onTap: onOpenMarketplace,
       ),
       (
         number: '04',
@@ -900,6 +922,7 @@ class _AppDrawer extends StatelessWidget {
   final VoidCallback onOpenImpact;
   final VoidCallback onOpenLemari;
   final VoidCallback onOpenDonation;
+  final VoidCallback onOpenMarketplace;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenLogin;
   final VoidCallback onOpenRegister;
@@ -911,6 +934,7 @@ class _AppDrawer extends StatelessWidget {
     required this.onOpenImpact,
     required this.onOpenLemari,
     required this.onOpenDonation,
+    required this.onOpenMarketplace,
     required this.onOpenLeaderboard,
     required this.onOpenLogin,
     required this.onOpenRegister,
@@ -1084,7 +1108,7 @@ class _AppDrawer extends StatelessWidget {
               title: const Text('Marketplace'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(context, marketRoute(const CatalogPage()));
+                onOpenMarketplace();
               },
             ),
             ListTile(
