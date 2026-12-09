@@ -6,6 +6,7 @@ import '../../lemari/lemari_api.dart';
 import '../../lemari/models.dart';
 import '../../lemari/screens/lemari_form_page.dart';
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -98,24 +99,11 @@ class _PilihBarangLemariPageState extends State<PilihBarangLemariPage> {
 
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        iconTheme: const IconThemeData(color: AppColors.ink),
-        title: const Text(
-          'Pilih barang',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-          ),
-        ),
+      appBar: buildEditorialAppBar(
+        title: 'Pilih',
+        accent: 'barang',
+        titleSize: 28,
         actions: const [DonationHeaderAvatar()],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
-        ),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),

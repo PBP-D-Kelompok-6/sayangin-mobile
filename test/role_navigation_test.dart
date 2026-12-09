@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 import 'package:sayangin_mobile/auth/auth_provider.dart';
@@ -68,6 +69,8 @@ Widget _wrapWithRole(AuthUser? user, Widget child) {
 }
 
 void main() {
+  setUpAll(() => GoogleFonts.config.allowRuntimeFetching = false);
+
   group('Role-based navigation & home', () {
     testWidgets(
       'LembagaHomePage menampilkan portal Mitra tanpa menu Dampak/Marketplace/Lemari',
@@ -143,6 +146,10 @@ void main() {
         );
         expect(
           find.descendant(of: navBar, matching: find.text('Donasi')),
+          findsOneWidget,
+        );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Marketplace')),
           findsOneWidget,
         );
         expect(find.byType(HomePage), findsOneWidget);

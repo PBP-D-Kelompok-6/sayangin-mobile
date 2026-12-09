@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 
 import '../../auth/models.dart';
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../models.dart';
 import '../profile_api.dart';
 
@@ -301,9 +302,10 @@ class _AddressFormPageState extends State<AddressFormPage> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: Text(_isEdit ? 'Ubah Alamat' : 'Tambah Alamat'),
+      appBar: buildEditorialAppBar(
+        title: _isEdit ? 'Ubah' : 'Tambah',
+        accent: 'alamat',
+        titleSize: 28,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

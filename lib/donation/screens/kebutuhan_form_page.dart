@@ -4,6 +4,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -149,23 +150,15 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
 
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
+      appBar: buildEditorialAppBar(
         leading: IconButton(
           tooltip: 'Kembali',
           icon: const Icon(Icons.arrow_back, color: AppColors.ink),
           onPressed: () => Navigator.maybePop(context),
         ),
-        title: Text(
-          _isEdit ? 'Ubah kebutuhan' : 'Kebutuhan baru',
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-          ),
-        ),
+        title: _isEdit ? 'Ubah' : 'Kebutuhan',
+        accent: _isEdit ? 'kebutuhan' : 'baru',
+        titleSize: 28,
         actions: [
           TextButton(
             onPressed: _submitting
@@ -179,11 +172,8 @@ class _KebutuhanFormPageState extends State<KebutuhanFormPage> {
               ),
             ),
           ),
+          const DonationHeaderAvatar(),
         ],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
-        ),
       ),
       body: Form(
         key: _formKey,

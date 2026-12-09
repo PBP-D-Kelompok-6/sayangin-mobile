@@ -8,6 +8,7 @@ import '../../auth/auth_provider.dart';
 import '../../auth/screens/login_page.dart';
 import '../../impact/widgets.dart' show ErrorView;
 import '../../shared/api_config.dart';
+import '../../shared/editorial_header.dart';
 import '../lemari_api.dart';
 import '../models.dart';
 import '../style.dart';
@@ -154,6 +155,7 @@ class _LemariPageState extends State<LemariPage> {
             toolbarHeight: 64,
             titleSpacing: 16,
             title: const SerifTitle('Lemari', 'kamu', size: 30),
+            actions: const [EditorialHeaderAccountButton()],
           ),
           body: Center(
             child: Padding(
@@ -200,6 +202,7 @@ class _LemariPageState extends State<LemariPage> {
             toolbarHeight: 64,
             titleSpacing: 16,
             title: const SerifTitle('Lemari', 'kamu', size: 30),
+            actions: const [EditorialHeaderAccountButton()],
           ),
           body: Center(
             child: Padding(
@@ -266,6 +269,7 @@ class _LemariPageState extends State<LemariPage> {
               ],
             ),
             const SizedBox(width: 4),
+            const EditorialHeaderAccountButton(),
           ],
         ),
         body: FutureBuilder<(LemariSummary, List<WardrobeItem>)>(

@@ -1,11 +1,10 @@
 // Komponen dan token visual bersama Modul Dampak.
 // Warna, bentuk tombol pil, dan gaya editorial mengikuti tokens.css & Figma (05 · Dampak Sosial).
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 
-import '../auth/auth_provider.dart';
-import '../profile/screens/profile_page.dart';
 import '../shared/app_colors.dart';
+import '../shared/editorial_header.dart';
 import 'impact_api.dart';
 import 'models.dart';
 
@@ -75,9 +74,7 @@ TextStyle impactSerif({
   Color color = ImpactColors.ink,
   double height = 1.12,
 }) {
-  return TextStyle(
-    fontFamily: 'serif',
-    fontFamilyFallback: const ['Georgia', 'Times New Roman'],
+  return GoogleFonts.instrumentSerif(
     fontSize: fontSize,
     fontWeight: fontWeight,
     fontStyle: fontStyle,
@@ -92,12 +89,25 @@ TextStyle impactMono({
   Color color = ImpactColors.inkMuted,
   double letterSpacing = 0.2,
 }) {
-  return TextStyle(
-    fontFamily: 'monospace',
+  return GoogleFonts.ibmPlexMono(
     fontSize: fontSize,
     fontWeight: fontWeight,
     color: color,
     letterSpacing: letterSpacing,
+  );
+}
+
+/// Tema khusus halaman Modul Dampak: memakai Inter Tight untuk body/UI
+/// sesuai tokens.css di web & desain Figma, tanpa mengubah modul lain.
+ThemeData impactTheme(BuildContext context) {
+  final base = Theme.of(context);
+  return base.copyWith(
+    scaffoldBackgroundColor: ImpactColors.paper,
+    textTheme: base.textTheme.apply(
+      fontFamily: GoogleFonts.interTight().fontFamily,
+      bodyColor: ImpactColors.ink,
+      displayColor: ImpactColors.ink,
+    ),
   );
 }
 
@@ -115,8 +125,7 @@ class ImpactEyebrow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       text.toUpperCase(),
-      style: TextStyle(
-        fontFamily: 'monospace',
+      style: GoogleFonts.ibmPlexMono(
         fontSize: 11,
         fontWeight: FontWeight.w600,
         letterSpacing: 1.4,
@@ -155,7 +164,8 @@ class ImpactHeading extends StatelessWidget {
           if (emphasis.isNotEmpty)
             TextSpan(
               text: emphasis,
-              style: TextStyle(
+              style: impactSerif(
+                fontSize: fontSize,
                 fontStyle: FontStyle.italic,
                 color: emphasisColor,
               ),
@@ -214,89 +224,26 @@ class ImpactAvatar extends StatelessWidget {
   final double size;
   final String? initials;
 
-  const ImpactAvatar({super.key, this.size = 34, this.initials});
+  const ImpactAvatar({super.key, this.size = 32, this.initials});
 
   @override
   Widget build(BuildContext context) {
-    final text = initials?.trim() ?? '';
-    return Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        color: text.isNotEmpty ? ImpactColors.maroon : null,
-        gradient: text.isNotEmpty
-            ? null
-            : const SweepGradient(
-                colors: [
-                  Color(0xFF3A221C),
-                  Color(0xFFD8C6BF),
-                  Color(0xFF7A1E2A),
-                  Color(0xFFF4ECE8),
-                  Color(0xFF4E2E26),
-                  Color(0xFFB7A39B),
-                  Color(0xFF3A221C),
-                ],
-              ),
-      ),
-      child: text.isNotEmpty
-          ? Text(
-              text,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: ImpactColors.white,
-              ),
-            )
-          : null,
-    );
+    return EditorialAccountAvatar(initials: initials);
   }
 }
 
 PreferredSizeWidget buildImpactAppBar(
   BuildContext context, {
   required String title,
+  String accent = '',
+  double titleSize = 30,
   bool showAvatar = true,
 }) {
-  AuthProvider? auth;
-  try {
-    auth = Provider.of<AuthProvider>(context, listen: false);
-  } on ProviderNotFoundException {
-    auth = null;
-  }
-  final user = auth?.isLoggedIn == true ? auth?.user : null;
-
-  return AppBar(
-    backgroundColor: ImpactColors.paper,
-    surfaceTintColor: Colors.transparent,
-    elevation: 0,
-    scrolledUnderElevation: 0,
-    titleSpacing: 16,
-    shape: const Border(bottom: BorderSide(color: ImpactColors.border)),
-    title: Text(title, style: impactSerif(fontSize: 26)),
-    actions: [
-      if (showAvatar)
-        Padding(
-          padding: const EdgeInsets.only(right: 12),
-          child: user != null
-              ? IconButton(
-                  tooltip: 'Lihat Profil',
-                  padding: EdgeInsets.zero,
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const ProfilePage()),
-                    );
-                  },
-                  icon: ImpactAvatar(initials: user.initials),
-                )
-              : const Padding(
-                  padding: EdgeInsets.only(right: 4),
-                  child: ImpactAvatar(),
-                ),
-        ),
-    ],
+  return buildEditorialAppBar(
+    title: title,
+    accent: accent,
+    titleSize: titleSize,
+    actions: [if (showAvatar) const EditorialHeaderAccountButton()],
   );
 }
 

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
@@ -7,6 +8,7 @@ import '../auth/screens/login_page.dart';
 import '../impact/screens/impact_dashboard_page.dart';
 import '../profile/screens/profile_page.dart';
 import '../shared/app_colors.dart';
+import '../shared/editorial_header.dart';
 import 'models.dart';
 import 'screens/donation_page.dart';
 
@@ -54,134 +56,13 @@ Future<bool> ensureLoggedInForDonation(
   return context.mounted && context.read<AuthProvider>().isLoggedIn;
 }
 
-/// Tombol Masuk (tamu) atau avatar akun dengan menu profil & keluar di kanan atas header.
+/// Tombol lingkaran akun seragam di kanan atas header Modul Donasi.
 class DonationHeaderAvatar extends StatelessWidget {
   const DonationHeaderAvatar({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final auth = context.watch<AuthProvider>();
-    final user = auth.isLoggedIn ? auth.user : null;
-
-    if (user == null) {
-      return Padding(
-        padding: const EdgeInsets.only(right: 8),
-        child: TextButton(
-          onPressed: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const LoginPage()),
-          ),
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.maroon,
-            textStyle: const TextStyle(
-              fontSize: 13.5,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          child: const Text('Masuk'),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: PopupMenuButton<String>(
-        tooltip: 'Akun',
-        color: Colors.white,
-        surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        onSelected: (value) async {
-          if (value == 'profile') {
-            Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfilePage()),
-            );
-          } else if (value == 'logout') {
-            await context.read<AuthProvider>().logout();
-            if (context.mounted) {
-              Navigator.of(context).popUntil((route) => route.isFirst);
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Kamu sudah keluar dari akun.'),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            }
-          }
-        },
-        itemBuilder: (_) => [
-          PopupMenuItem<String>(
-            enabled: false,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  user.displayName,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.ink,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  user.roleLabel,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    color: AppColors.inkMuted,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const PopupMenuDivider(),
-          const PopupMenuItem<String>(
-            value: 'profile',
-            child: Row(
-              children: [
-                Icon(Icons.person_outline, size: 18, color: AppColors.ink),
-                SizedBox(width: 8),
-                Text(
-                  'Lihat Profil',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.ink,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const PopupMenuItem<String>(
-            value: 'logout',
-            child: Row(
-              children: [
-                Icon(Icons.logout, size: 18, color: DonationPalette.dangerRed),
-                SizedBox(width: 8),
-                Text(
-                  'Keluar',
-                  style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w500,
-                    color: DonationPalette.dangerRed,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-        child: CircleAvatar(
-          radius: 16,
-          backgroundColor: AppColors.maroon,
-          foregroundColor: Colors.white,
-          child: Text(
-            user.initials,
-            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
-          ),
-        ),
-      ),
-    );
+    return const EditorialHeaderAccountButton();
   }
 }
 
@@ -221,20 +102,20 @@ class DonationSerifTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final baseStyle = GoogleFonts.instrumentSerif(
+      fontSize: fontSize,
+      height: 1.12,
+      color: AppColors.ink,
+    );
     return Text.rich(
       TextSpan(
-        style: TextStyle(
-          fontFamily: 'Georgia',
-          fontSize: fontSize,
-          height: 1.15,
-          color: AppColors.ink,
-        ),
+        style: baseStyle,
         children: [
           TextSpan(text: normalText),
           if (italicAccent != null && italicAccent!.isNotEmpty)
             TextSpan(
               text: italicAccent,
-              style: const TextStyle(
+              style: baseStyle.copyWith(
                 fontStyle: FontStyle.italic,
                 color: AppColors.maroon,
               ),

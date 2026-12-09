@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/auth_provider.dart';
 import '../../impact/widgets.dart' show ErrorView;
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -60,7 +62,7 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
         );
   }
 
-    void _reload([String? message]) {
+  void _reload([String? message]) {
     setState(() {
       if (message != null) _bannerMessage = message;
       _load();
@@ -89,10 +91,15 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
   void _switchTab(int index) {
     setState(() {
       _tabIndex = index;
-      _load();
-      if (index == 1) _kebutuhanRefreshVersion++;
-      if (index == 2) _tawaranRefreshVersion++;
-      if (index == 3) _riwayatRefreshVersion++;
+      if (index == 0) {
+        _load();
+      } else if (index == 1) {
+        _kebutuhanRefreshVersion++;
+      } else if (index == 2) {
+        _tawaranRefreshVersion++;
+      } else if (index == 3) {
+        _riwayatRefreshVersion++;
+      }
     });
   }
 
@@ -111,42 +118,21 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
         context.watch<AuthProvider>().user?.displayName ?? 'Mitra Sayangin';
 
     final appBarTitle = switch (_tabIndex) {
-      1 => const Text(
-        'Kebutuhan',
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-        ),
-      ),
-      2 => const Text(
-        'Tawaran masuk',
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-        ),
-      ),
-      3 => const Text(
-        'Riwayat',
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: AppColors.ink,
-        ),
-      ),
-      _ => const Row(
+      1 => const EditorialHeaderTitle('Kebutuhan', accent: 'lembaga', size: 28),
+      2 => const EditorialHeaderTitle('Tawaran', accent: 'masuk', size: 28),
+      3 => const EditorialHeaderTitle('Riwayat', accent: 'donasi', size: 28),
+      _ => Row(
+        mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             'sayangin ',
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
+            style: GoogleFonts.instrumentSerif(
+              fontSize: 28,
+              height: 1.1,
               color: AppColors.ink,
             ),
           ),
-          DonationBadge(
+          const DonationBadge(
             text: 'MITRA',
             backgroundColor: DonationPalette.softRose,
             textColor: AppColors.maroon,
@@ -160,12 +146,8 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
       drawer: widget.embeddedInMainNav || Navigator.canPop(context)
           ? null
           : const DonationDrawer(),
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        iconTheme: const IconThemeData(color: AppColors.ink),
-        title: appBarTitle,
+      appBar: buildEditorialAppBar(
+        titleWidget: appBarTitle,
         actions: [
           if (_tabIndex == 1)
             TextButton(
@@ -652,9 +634,8 @@ class _StatCard extends StatelessWidget {
         children: [
           Text(
             value,
-            style: TextStyle(
-              fontFamily: 'Georgia',
-              fontSize: 34,
+            style: GoogleFonts.instrumentSerif(
+              fontSize: 38,
               height: 1,
               color: numColor,
             ),

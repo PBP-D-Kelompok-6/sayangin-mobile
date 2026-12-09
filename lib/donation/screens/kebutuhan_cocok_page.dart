@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../impact/widgets.dart' show ErrorView;
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -64,24 +65,11 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
     final selected = widget.selectedItem;
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        iconTheme: const IconThemeData(color: AppColors.ink),
-        title: const Text(
-          'Cocok dengan lemarimu',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-          ),
-        ),
+      appBar: buildEditorialAppBar(
+        title: 'Cocok dengan',
+        accent: 'lemarimu',
+        titleSize: 26,
         actions: const [DonationHeaderAvatar()],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
-        ),
       ),
       body: FutureBuilder<List<Kebutuhan>>(
         future: _future,
