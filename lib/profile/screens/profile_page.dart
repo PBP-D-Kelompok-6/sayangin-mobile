@@ -8,6 +8,7 @@ import '../../auth/screens/login_page.dart';
 import '../../auth/screens/register_page.dart';
 import '../../impact/widgets.dart' show ErrorView, SectionTitle;
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../models.dart';
 import '../profile_api.dart';
 import 'address_form_page.dart';
@@ -195,9 +196,9 @@ class _ProfilePageState extends State<ProfilePage> {
     _ensureLoaded(auth);
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: const Text('Profil'),
+      appBar: buildEditorialAppBar(
+        title: 'Profil',
+        accent: auth.isLembaga ? 'lembaga' : 'kamu',
         actions: [
           if (auth.isLoggedIn)
             IconButton(
@@ -205,6 +206,7 @@ class _ProfilePageState extends State<ProfilePage> {
               onPressed: _reload,
               icon: const Icon(Icons.refresh),
             ),
+          const EditorialHeaderAccountButton(navigateToProfile: false),
         ],
       ),
       body: !auth.isLoggedIn || auth.user == null

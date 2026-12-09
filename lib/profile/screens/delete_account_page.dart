@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../auth/auth_provider.dart';
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../profile_api.dart';
 
 class DeleteAccountPage extends StatefulWidget {
@@ -110,9 +111,10 @@ class _DeleteAccountPageState extends State<DeleteAccountPage> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: Text(widget.isLembaga ? 'Hapus Akun Lembaga' : 'Hapus Akun'),
+      appBar: buildEditorialAppBar(
+        title: 'Hapus',
+        accent: widget.isLembaga ? 'akun lembaga' : 'akun',
+        titleSize: 28,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

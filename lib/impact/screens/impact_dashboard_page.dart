@@ -119,6 +119,7 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
           appBar: buildImpactAppBar(
             context,
             title: 'Dampak',
+            accent: 'kamu',
             showAvatar: false,
           ),
           body: Center(
@@ -172,7 +173,7 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
     return Theme(
       data: impactTheme(context),
       child: Scaffold(
-        appBar: buildImpactAppBar(context, title: 'Dampak'),
+        appBar: buildImpactAppBar(context, title: 'Dampak', accent: 'kamu'),
         body: FutureBuilder<Dashboard>(
           future: _future,
           builder: (context, snapshot) {

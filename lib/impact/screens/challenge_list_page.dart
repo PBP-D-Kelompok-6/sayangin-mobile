@@ -92,7 +92,12 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
     return Theme(
       data: impactTheme(context),
       child: Scaffold(
-        appBar: buildImpactAppBar(context, title: 'Tantangan pribadi'),
+        appBar: buildImpactAppBar(
+          context,
+          title: 'Tantangan',
+          accent: 'pribadi',
+          titleSize: 28,
+        ),
         body: FutureBuilder<List<Challenge>>(
           future: _future,
           builder: (context, snapshot) {

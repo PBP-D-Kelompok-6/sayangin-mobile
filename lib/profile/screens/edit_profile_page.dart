@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../auth/auth_provider.dart';
 import '../../auth/models.dart';
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../profile_api.dart';
 
 class EditProfilePage extends StatefulWidget {
@@ -132,9 +133,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: const Text('Ubah Data Diri'),
+      appBar: buildEditorialAppBar(
+        title: 'Ubah',
+        accent: 'data diri',
+        titleSize: 28,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

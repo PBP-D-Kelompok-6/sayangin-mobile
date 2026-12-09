@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
+import '../../shared/editorial_header.dart';
 import '../marketplace_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -456,13 +457,16 @@ class _CatalogPageState extends State<CatalogPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
+        toolbarHeight: 64,
+        titleSpacing: 16,
+        shape: const Border(bottom: BorderSide(color: MarketColors.border)),
         // Mengecil (bukan terpotong "Marketpla…") di layar HP sempit
         title: FittedBox(
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: widget.seller.isEmpty
-              ? const MarketTitle('Market', 'place', space: false)
-              : MarketTitle('Barang', '@${widget.seller}', size: 24),
+              ? const MarketTitle('Market', 'place', size: 30, space: false)
+              : MarketTitle('Barang', '@${widget.seller}', size: 26),
         ),
         actions: [
           // Seperti header Figma: pil "Jualanku" untuk penjual
@@ -470,32 +474,46 @@ class _CatalogPageState extends State<CatalogPage> {
             onPressed: () => _open(const JualankuPage()),
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 32),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
             child: Text('Jualanku', style: sans(12, weight: FontWeight.w600)),
           ),
+          const SizedBox(width: 4),
           IconButton(
             tooltip: 'Pesanan saya',
-            icon: const Icon(Icons.receipt_long_outlined),
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            icon: const Icon(Icons.receipt_long_outlined, size: 21),
             onPressed: () => _open(const OrdersPage()),
           ),
+          const SizedBox(width: 2),
           IconButton(
             tooltip: 'Keranjang',
+            padding: EdgeInsets.zero,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            style: IconButton.styleFrom(
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
             onPressed: () => _open(const CartPage()),
             icon: Badge(
               isLabelVisible: _cartCount > 0,
               backgroundColor: MarketColors.maroon,
               label: Text('$_cartCount'),
-              child: const Icon(Icons.shopping_bag_outlined),
+              child: const Icon(Icons.shopping_bag_outlined, size: 21),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 4),
+          const EditorialHeaderAccountButton(),
         ],
       ),
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             child: ValueListenableBuilder<TextEditingValue>(
               valueListenable: _search,
               builder: (_, value, _) => TextField(
