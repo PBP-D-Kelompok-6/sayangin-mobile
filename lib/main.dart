@@ -18,10 +18,12 @@ class MyApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         Provider<CookieRequest>(
-          create: (_) => CookieRequest(), // satu sesi login untuk seluruh aplikasi
+          create: (_) =>
+              CookieRequest(), // satu sesi login untuk seluruh aplikasi
         ),
         ChangeNotifierProvider<AuthProvider>(
-          create: (context) => AuthProvider(context.read<CookieRequest>())..initialize(),
+          create: (context) =>
+              AuthProvider(context.read<CookieRequest>())..initialize(),
         ),
       ],
       child: MaterialApp(

@@ -86,44 +86,50 @@ void main() {
   });
 
   group('Auth screens', () {
-    testWidgets('LoginPage memvalidasi field kosong dan bisa berpindah ke RegisterPage', (tester) async {
-      await tester.pumpWidget(_wrapWithAuth(const LoginPage()));
+    testWidgets(
+      'LoginPage memvalidasi field kosong dan bisa berpindah ke RegisterPage',
+      (tester) async {
+        await tester.pumpWidget(_wrapWithAuth(const LoginPage()));
 
-      expect(find.text('Masuk ke akun'), findsOneWidget);
+        expect(find.text('Masuk ke akun'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(FilledButton, 'Masuk'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Email atau username wajib diisi.'), findsOneWidget);
-      expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
+        expect(find.text('Email atau username wajib diisi.'), findsOneWidget);
+        expect(find.text('Kata sandi wajib diisi.'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(TextButton, 'Daftar'));
-      await tester.pumpAndSettle();
+        await tester.tap(find.widgetWithText(TextButton, 'Daftar'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Buat akun'), findsOneWidget);
-    });
+        expect(find.text('Buat akun'), findsOneWidget);
+      },
+    );
 
-    testWidgets('RegisterPage memvalidasi email, password, konfirmasi, dan pilihan peran', (tester) async {
-      await tester.pumpWidget(_wrapWithAuth(const RegisterPage()));
+    testWidgets(
+      'RegisterPage memvalidasi email, password, konfirmasi, dan pilihan peran',
+      (tester) async {
+        await tester.pumpWidget(_wrapWithAuth(const RegisterPage()));
 
-      expect(find.text('Buat akun'), findsOneWidget);
-      expect(find.text('Pribadi'), findsOneWidget);
-      expect(find.text('Lembaga mitra'), findsOneWidget);
+        expect(find.text('Buat akun'), findsOneWidget);
+        expect(find.text('Pribadi'), findsOneWidget);
+        expect(find.text('Lembaga mitra'), findsOneWidget);
 
-      await tester.tap(find.text('Lembaga mitra'));
-      await tester.pump();
+        await tester.tap(find.text('Lembaga mitra'));
+        await tester.pump();
 
-      await tester.enterText(find.byType(TextFormField).at(0), 'bukan-email');
-      await tester.enterText(find.byType(TextFormField).at(2), 'short');
-      await tester.enterText(find.byType(TextFormField).at(3), 'beda1234');
+        await tester.enterText(find.byType(TextFormField).at(0), 'bukan-email');
+        await tester.enterText(find.byType(TextFormField).at(2), 'short');
+        await tester.enterText(find.byType(TextFormField).at(3), 'beda1234');
 
-      await tester.ensureVisible(find.widgetWithText(FilledButton, 'Daftar'));
-      await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
-      await tester.pumpAndSettle();
+        await tester.ensureVisible(find.widgetWithText(FilledButton, 'Daftar'));
+        await tester.tap(find.widgetWithText(FilledButton, 'Daftar'));
+        await tester.pumpAndSettle();
 
-      expect(find.text('Masukkan alamat email yang valid.'), findsOneWidget);
-      expect(find.text('Kata sandi minimal 8 karakter.'), findsOneWidget);
-      expect(find.text('Kata sandi tidak cocok.'), findsOneWidget);
-    });
+        expect(find.text('Masukkan alamat email yang valid.'), findsOneWidget);
+        expect(find.text('Kata sandi minimal 8 karakter.'), findsOneWidget);
+        expect(find.text('Kata sandi tidak cocok.'), findsOneWidget);
+      },
+    );
   });
 }

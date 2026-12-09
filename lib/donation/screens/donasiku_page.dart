@@ -24,6 +24,7 @@ class _DonasikuPageState extends State<DonasikuPage> {
   String? _bannerMessage;
   bool _bannerError = false;
   late Future<List<Penawaran>> _future;
+  final Set<int> _cancellingIds = {};
 
   static const List<MapEntry<String, String>> _statusFilters = [
     MapEntry('', 'Semua'),
@@ -47,18 +48,22 @@ class _DonasikuPageState extends State<DonasikuPage> {
   void _reload() => setState(_load);
 
   Future<void> _confirmBatalkan(Penawaran item) async {
+    if (_cancellingIds.contains(item.id)) return;
     final confirmed = await showDonationConfirmDialog(
       context: context,
       title: 'Batalkan tawaran donasi ini?',
-      message: 'Tawaran "${item.jumlah} ${item.namaBarang}" ke ${item.namaLembaga} akan dibatalkan.',
+      message:
+          'Tawaran "${item.jumlah} ${item.namaBarang}" ke ${item.namaLembaga} akan dibatalkan.',
       cancelLabel: 'Batal',
       confirmLabel: 'OK',
       isDestructive: true,
     );
     if (!confirmed || !mounted) return;
 
+    setState(() => _cancellingIds.add(item.id));
     try {
-      await DonationApi(context.read<CookieRequest>()).batalkanPenawaran(item.id);
+      await DonationApi(context.read<CookieRequest>())
+          .batalkanPenawaran(item.id);
       if (!mounted) return;
       setState(() {
         _bannerMessage = 'Tawaran donasi berhasil dibatalkan.';
@@ -74,9 +79,18 @@ class _DonasikuPageState extends State<DonasikuPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _bannerMessage = 'Gagal membatalkan tawaran: $e';
+        _bannerMessage = donationErrorMessage(
+          e,
+          fallback: 'Gagal membatalkan tawaran. Periksa koneksi internetmu lalu coba lagi.',
+        );
         _bannerError = true;
       });
+    } finally {
+      if (mounted) {
+        setState(() => _cancellingIds.remove(item.id));
+      } else {
+        _cancellingIds.remove(item.id);
+      }
     }
   }
 
@@ -91,7 +105,11 @@ class _DonasikuPageState extends State<DonasikuPage> {
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Donasiku',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
         ),
         actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
@@ -101,7 +119,12 @@ class _DonasikuPageState extends State<DonasikuPage> {
       ),
       body: RefreshIndicator(
         color: AppColors.maroon,
-        onRefresh: () async => _reload(),
+        onRefresh: () async {
+          _reload();
+          try {
+            await _future;
+          } catch (_) {}
+        },
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
@@ -116,7 +139,10 @@ class _DonasikuPageState extends State<DonasikuPage> {
 
             const DonationEyebrow('RIWAYAT DONASI'),
             const SizedBox(height: 4),
-            const DonationSerifTitle(normalText: 'Donasi ', italicAccent: 'kamu'),
+            const DonationSerifTitle(
+              normalText: 'Donasi ',
+              italicAccent: 'kamu',
+            ),
             const SizedBox(height: 14),
 
             SingleChildScrollView(
@@ -138,10 +164,13 @@ class _DonasikuPageState extends State<DonasikuPage> {
                       backgroundColor: Colors.white,
                       selectedColor: AppColors.ink,
                       side: BorderSide(
-                        color: active ? AppColors.ink : AppColors.ink.withValues(alpha: 0.18),
+                        color: active
+                            ? AppColors.ink
+                            : AppColors.ink.withValues(alpha: 0.18),
                       ),
                       shape: const StadiumBorder(),
-                      onSelected: (_) => setState(() => _selectedStatus = chip.key),
+                      onSelected: (_) =>
+                          setState(() => _selectedStatus = chip.key),
                     ),
                   );
                 }).toList(),
@@ -153,7 +182,9 @@ class _DonasikuPageState extends State<DonasikuPage> {
               onTap: () {
                 Navigator.push(
                   context,
-                  MaterialPageRoute(builder: (_) => const ImpactDashboardPage()),
+                  MaterialPageRoute(
+                    builder: (_) => const ImpactDashboardPage(),
+                  ),
                 );
               },
               borderRadius: BorderRadius.circular(14),
@@ -165,24 +196,41 @@ class _DonasikuPageState extends State<DonasikuPage> {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.auto_awesome_outlined, size: 20, color: AppColors.maroon),
+                    Icon(
+                      Icons.auto_awesome_outlined,
+                      size: 20,
+                      color: AppColors.maroon,
+                    ),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text.rich(
                         TextSpan(
-                          style: TextStyle(fontSize: 13, color: AppColors.inkSoft, height: 1.35),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: AppColors.inkSoft,
+                            height: 1.35,
+                          ),
                           children: [
-                            TextSpan(text: 'Lihat total donasi dan poin kontribusimu di '),
+                            TextSpan(
+                              text: 'Lihat total donasi dan poin kontribusimu di ',
+                            ),
                             TextSpan(
                               text: 'Dashboard Dampak',
-                              style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                              ),
                             ),
                             TextSpan(text: '.'),
                           ],
                         ),
                       ),
                     ),
-                    Icon(Icons.chevron_right, size: 18, color: AppColors.inkMuted),
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: AppColors.inkMuted,
+                    ),
                   ],
                 ),
               ),
@@ -195,11 +243,19 @@ class _DonasikuPageState extends State<DonasikuPage> {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Padding(
                     padding: EdgeInsets.symmetric(vertical: 48),
-                    child: Center(child: CircularProgressIndicator(color: AppColors.maroon)),
+                    child: Center(
+                      child: CircularProgressIndicator(color: AppColors.maroon),
+                    ),
                   );
                 }
                 if (snapshot.hasError) {
-                  return ErrorView(error: snapshot.error!, onRetry: _reload);
+                  return ErrorView(
+                    error: donationErrorMessage(
+                      snapshot.error!,
+                      fallback: 'Gagal memuat riwayat donasi. Periksa koneksi internetmu lalu coba lagi.',
+                    ),
+                    onRetry: _reload,
+                  );
                 }
 
                 final all = snapshot.data ?? [];
@@ -212,7 +268,10 @@ class _DonasikuPageState extends State<DonasikuPage> {
                     onAction: () {
                       Navigator.pushReplacement(
                         context,
-                        MaterialPageRoute(builder: (_) => const KebutuhanAktifPage()),
+                        MaterialPageRoute(
+                          builder: (_) =>
+                              const KebutuhanAktifPage(showDrawer: false),
+                        ),
                       );
                     },
                   );
@@ -228,14 +287,19 @@ class _DonasikuPageState extends State<DonasikuPage> {
                     child: Center(
                       child: Text(
                         'Tidak ada donasi dengan status ini.',
-                        style: TextStyle(fontSize: 13.5, color: AppColors.inkMuted),
+                        style: TextStyle(
+                          fontSize: 13.5,
+                          color: AppColors.inkMuted,
+                        ),
                       ),
                     ),
                   );
                 }
 
                 return Column(
-                  children: filtered.map((item) => _buildHistoryItem(item)).toList(),
+                  children: filtered
+                      .map((item) => _buildHistoryItem(item))
+                      .toList(),
                 );
               },
             ),
@@ -262,7 +326,11 @@ class _DonasikuPageState extends State<DonasikuPage> {
               color: AppColors.grey100,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: const Icon(Icons.inventory_2_outlined, size: 22, color: AppColors.inkMuted),
+            child: const Icon(
+              Icons.inventory_2_outlined,
+              size: 22,
+              color: AppColors.inkMuted,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -287,7 +355,10 @@ class _DonasikuPageState extends State<DonasikuPage> {
                           const SizedBox(height: 2),
                           Text(
                             'ke ${item.namaLembaga} · ${formatFullDate(item.dibuat)}',
-                            style: const TextStyle(fontSize: 12.5, color: AppColors.inkMuted),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.inkMuted,
+                            ),
                           ),
                         ],
                       ),
@@ -316,14 +387,30 @@ class _DonasikuPageState extends State<DonasikuPage> {
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(
                       foregroundColor: DonationPalette.dangerRed,
-                      side: BorderSide(color: DonationPalette.dangerRed.withValues(alpha: 0.35)),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      side: BorderSide(
+                        color: DonationPalette.dangerRed.withValues(
+                          alpha: 0.35,
+                        ),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 6,
+                      ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                     ),
-                    onPressed: () => _confirmBatalkan(item),
-                    child: const Text('Batalkan', style: TextStyle(fontSize: 12.5)),
+                    onPressed: _cancellingIds.contains(item.id)
+                        ? null
+                        : () => _confirmBatalkan(item),
+                    child: Text(
+                      _cancellingIds.contains(item.id)
+                          ? 'Membatalkan...'
+                          : 'Batalkan',
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
                   ),
                 ],
               ],

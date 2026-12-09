@@ -24,7 +24,9 @@ class _RegisterPageState extends State<RegisterPage> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
 
-  late String _role = widget.initialRole.toUpperCase() == 'LEMBAGA' ? 'LEMBAGA' : 'PERSONAL';
+  late String _role = widget.initialRole.toUpperCase() == 'LEMBAGA'
+      ? 'LEMBAGA'
+      : 'PERSONAL';
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _submitting = false;
@@ -60,12 +62,12 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => _submitting = true);
     try {
       final result = await context.read<AuthProvider>().register(
-            email: _emailController.text.trim(),
-            username: _usernameController.text.trim(),
-            password: _passwordController.text,
-            confirm: _confirmController.text,
-            role: _role,
-          );
+        email: _emailController.text.trim(),
+        username: _usernameController.text.trim(),
+        password: _passwordController.text,
+        confirm: _confirmController.text,
+        role: _role,
+      );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -246,7 +248,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             description: 'Jual, beli, donasi, & Lemari Digital',
                             icon: Icons.person_outline,
                             selected: _role == 'PERSONAL',
-                            onTap: _submitting ? null : () => setState(() => _role = 'PERSONAL'),
+                            onTap: _submitting
+                                ? null
+                                : () => setState(() => _role = 'PERSONAL'),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -256,7 +260,9 @@ class _RegisterPageState extends State<RegisterPage> {
                             description: 'Panti, sekolah, atau komunitas penerima donasi',
                             icon: Icons.volunteer_activism_outlined,
                             selected: _role == 'LEMBAGA',
-                            onTap: _submitting ? null : () => setState(() => _role = 'LEMBAGA'),
+                            onTap: _submitting
+                                ? null
+                                : () => setState(() => _role = 'LEMBAGA'),
                           ),
                         ),
                       ],
@@ -290,13 +296,15 @@ class _RegisterPageState extends State<RegisterPage> {
                       decoration: _inputDecoration(
                         label: 'Username (opsional)',
                         hint: 'mis. nadia.rahma',
-                        helperText: 'Kosongkan agar dibuat otomatis dari email.',
+                        helperText:
+                            'Kosongkan agar dibuat otomatis dari email.',
                         errorText: _serverFieldError('username'),
                       ),
                       validator: (value) {
                         final trimmed = (value ?? '').trim();
                         if (trimmed.isEmpty) return null;
-                        if (trimmed.length < 3 || !_usernameRegex.hasMatch(trimmed)) {
+                        if (trimmed.length < 3 ||
+                            !_usernameRegex.hasMatch(trimmed)) {
                           return 'Minimal 3 karakter; hanya huruf, angka, titik, atau garis bawah.';
                         }
                         return null;
@@ -314,8 +322,12 @@ class _RegisterPageState extends State<RegisterPage> {
                         helperText: 'Minimal 8 karakter',
                         errorText: _serverFieldError('password'),
                         suffixIcon: IconButton(
-                          tooltip: _obscurePassword ? 'Tampilkan' : 'Sembunyikan',
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                          tooltip: _obscurePassword
+                              ? 'Tampilkan'
+                              : 'Sembunyikan',
+                          onPressed: () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
                           icon: Icon(
                             _obscurePassword
                                 ? Icons.visibility_outlined
@@ -343,8 +355,12 @@ class _RegisterPageState extends State<RegisterPage> {
                         label: 'Konfirmasi kata sandi',
                         errorText: _serverFieldError('confirm'),
                         suffixIcon: IconButton(
-                          tooltip: _obscureConfirm ? 'Tampilkan' : 'Sembunyikan',
-                          onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                          tooltip: _obscureConfirm
+                              ? 'Tampilkan'
+                              : 'Sembunyikan',
+                          onPressed: () => setState(
+                            () => _obscureConfirm = !_obscureConfirm,
+                          ),
                           icon: Icon(
                             _obscureConfirm
                                 ? Icons.visibility_outlined
@@ -394,7 +410,9 @@ class _RegisterPageState extends State<RegisterPage> {
                       children: [
                         Text(
                           'Sudah punya akun? ',
-                          style: text.bodyMedium?.copyWith(color: AppColors.inkSoft),
+                          style: text.bodyMedium?.copyWith(
+                            color: AppColors.inkSoft,
+                          ),
                         ),
                         TextButton(
                           onPressed: _submitting ? null : _goToLogin,
@@ -467,7 +485,9 @@ class _RoleOptionCard extends StatelessWidget {
                   ),
                   const Spacer(),
                   Icon(
-                    selected ? Icons.radio_button_checked : Icons.radio_button_off,
+                    selected
+                        ? Icons.radio_button_checked
+                        : Icons.radio_button_off,
                     size: 18,
                     color: selected ? AppColors.maroon : AppColors.inkMuted,
                   ),

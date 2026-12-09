@@ -7,12 +7,19 @@ import '../../shared/app_colors.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
+import 'kebutuhan_aktif_page.dart';
+import 'kirim_donasi_page.dart';
 import 'pilih_barang_lemari_page.dart';
 
 class KebutuhanCocokPage extends StatefulWidget {
   final List<LemariBarangItem> lemariItems;
+  final LemariBarangItem? selectedItem;
 
-  const KebutuhanCocokPage({super.key, this.lemariItems = const []});
+  const KebutuhanCocokPage({
+    super.key,
+    this.lemariItems = const [],
+    this.selectedItem,
+  });
 
   @override
   State<KebutuhanCocokPage> createState() => _KebutuhanCocokPageState();
@@ -33,10 +40,16 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
 
   void _reload() => setState(_load);
 
+  List<LemariBarangItem> get _candidateItems {
+    if (widget.selectedItem != null) return [widget.selectedItem!];
+    return widget.lemariItems;
+  }
+
   List<Kebutuhan> _filterCocok(List<Kebutuhan> all) {
-    if (widget.lemariItems.isEmpty) return all;
+    final candidates = _candidateItems;
+    if (candidates.isEmpty) return all;
     return all.where((k) {
-      return widget.lemariItems.any(
+      return candidates.any(
         (b) => k.cocokDengan(
           kategoriBarang: b.kategori,
           ukuranBarang: b.ukuran,
@@ -48,6 +61,7 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
 
   @override
   Widget build(BuildContext context) {
+    final selected = widget.selectedItem;
     return Scaffold(
       backgroundColor: AppColors.paper,
       appBar: AppBar(
@@ -57,7 +71,11 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
         iconTheme: const IconThemeData(color: AppColors.ink),
         title: const Text(
           'Cocok dengan lemarimu',
-          style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.ink),
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+            color: AppColors.ink,
+          ),
         ),
         actions: const [DonationHeaderAvatar()],
         bottom: PreferredSize(
@@ -69,27 +87,55 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
         future: _future,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: AppColors.maroon));
+            return const Center(
+              child: CircularProgressIndicator(color: AppColors.maroon),
+            );
           }
           if (snapshot.hasError) {
-            return ErrorView(error: snapshot.error!, onRetry: _reload);
+            return ErrorView(
+              error: donationErrorMessage(
+                snapshot.error!,
+                fallback: 'Gagal memuat kebutuhan yang cocok. Periksa koneksi internetmu lalu coba lagi.',
+              ),
+              onRetry: _reload,
+            );
           }
 
           final matched = _filterCocok(snapshot.data ?? []);
           if (matched.isEmpty) {
             return DonationEmptyView(
               icon: Icons.checkroom_outlined,
-              title: 'Belum ada kebutuhan yang cocok',
-              subtitle: 'Saat ini belum ada kebutuhan aktif yang sesuai dengan ukuran dan kategori barang di lemarimu.',
-              actionLabel: 'Kembali ke Donasikan',
-              onAction: () => Navigator.pop(context),
+              title: selected != null
+                  ? 'Belum ada kebutuhan yang cocok untuk ${selected.namaBarang}'
+                  : 'Belum ada kebutuhan yang cocok',
+              subtitle: 'Saat ini belum ada kebutuhan aktif yang sesuai dengan ukuran dan kategori barang ini. Kamu tetap bisa melihat seluruh kebutuhan aktif lembaga mitra.',
+              actionLabel: selected != null
+                  ? 'Lihat semua kebutuhan aktif'
+                  : 'Kembali ke Donasikan',
+              onAction: () {
+                if (selected != null) {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) =>
+                          const KebutuhanAktifPage(showDrawer: false),
+                    ),
+                  );
+                } else {
+                  Navigator.pop(context);
+                }
+              },
             );
           }
 
           return ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
             children: [
-              const DonationEyebrow('DONASI · COCOK DENGAN LEMARIMU'),
+              DonationEyebrow(
+                selected != null
+                    ? 'DONASI · ${selected.namaBarang}'
+                    : 'DONASI · COCOK DENGAN LEMARIMU',
+              ),
               const SizedBox(height: 4),
               const DonationSerifTitle(
                 normalText: 'Siap kamu ',
@@ -99,15 +145,22 @@ class _KebutuhanCocokPageState extends State<KebutuhanCocokPage> {
               ...matched.map(
                 (item) => KebutuhanCard(
                   item: item,
-                  actionLabel: 'Pilih dari lemari',
+                  actionLabel: selected != null
+                      ? 'Donasikan barang ini'
+                      : 'Pilih dari lemari',
                   onAction: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => PilihBarangLemariPage(
-                          kebutuhan: item,
-                          lemariItems: widget.lemariItems,
-                        ),
+                        builder: (_) => selected != null
+                            ? KirimDonasiPage(
+                                kebutuhan: item,
+                                lemariItem: selected,
+                              )
+                            : PilihBarangLemariPage(
+                                kebutuhan: item,
+                                lemariItems: widget.lemariItems,
+                              ),
                       ),
                     );
                   },

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../auth/auth_provider.dart';
 import '../auth/screens/login_page.dart';
 import '../impact/screens/impact_dashboard_page.dart';
+import '../profile/screens/profile_page.dart';
 import '../shared/app_colors.dart';
 import 'models.dart';
 import 'screens/donation_page.dart';
@@ -30,7 +31,10 @@ String formatFullDate(DateTime date) => _fullDateFormat.format(date);
 
 /// Memastikan pengguna sudah login sebelum menjalankan aksi Donatur/Lembaga.
 /// Jika masih tamu, tampilkan dialog ajakan login ke LoginPage.
-Future<bool> ensureLoggedInForDonation(BuildContext context, {String? reason}) async {
+Future<bool> ensureLoggedInForDonation(
+  BuildContext context, {
+  String? reason,
+}) async {
   final auth = context.read<AuthProvider>();
   if (auth.isLoggedIn) return true;
 
@@ -87,8 +91,22 @@ class DonationHeaderAvatar extends StatelessWidget {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         onSelected: (value) async {
-          if (value == 'logout') {
+          if (value == 'profile') {
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfilePage()),
+            );
+          } else if (value == 'logout') {
             await context.read<AuthProvider>().logout();
+            if (context.mounted) {
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Kamu sudah keluar dari akun.'),
+                  behavior: SnackBarBehavior.floating,
+                ),
+              );
+            }
           }
         },
         itemBuilder: (_) => [
@@ -119,6 +137,23 @@ class DonationHeaderAvatar extends StatelessWidget {
           ),
           const PopupMenuDivider(),
           const PopupMenuItem<String>(
+            value: 'profile',
+            child: Row(
+              children: [
+                Icon(Icons.person_outline, size: 18, color: AppColors.ink),
+                SizedBox(width: 8),
+                Text(
+                  'Lihat Profil',
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const PopupMenuItem<String>(
             value: 'logout',
             child: Row(
               children: [
@@ -142,10 +177,7 @@ class DonationHeaderAvatar extends StatelessWidget {
           foregroundColor: Colors.white,
           child: Text(
             user.initials,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
+            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
           ),
         ),
       ),
@@ -153,7 +185,7 @@ class DonationHeaderAvatar extends StatelessWidget {
   }
 }
 
-/// Eyebrow monospace huruf kapital 
+/// Eyebrow monospace huruf kapital
 class DonationEyebrow extends StatelessWidget {
   final String text;
 
@@ -253,10 +285,7 @@ class DonationPillButton extends StatelessWidget {
                   Color(0xFFD9DBDE),
                   Color(0xFFEEEFF1),
                 ]
-              : const [
-                  Color(0xFFF5F5F5),
-                  Color(0xFFEAEAEA),
-                ],
+              : const [Color(0xFFF5F5F5), Color(0xFFEAEAEA)],
         ),
         boxShadow: enabled
             ? [
@@ -281,7 +310,10 @@ class DonationPillButton extends StatelessWidget {
             const SizedBox(
               width: 15,
               height: 15,
-              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.ink),
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: AppColors.ink,
+              ),
             )
           else if (icon != null) ...[
             Icon(icon, size: 16, color: AppColors.ink),
@@ -341,7 +373,9 @@ class DonationOutlinePillButton extends StatelessWidget {
         style: OutlinedButton.styleFrom(
           foregroundColor: color,
           side: BorderSide(color: AppColors.ink.withValues(alpha: 0.25)),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(999),
+          ),
           padding: const EdgeInsets.symmetric(horizontal: 18),
         ),
         onPressed: onPressed,
@@ -353,7 +387,13 @@ class DonationOutlinePillButton extends StatelessWidget {
               Icon(icon, size: 16),
               const SizedBox(width: 6),
             ],
-            Text(label, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500)),
+            Text(
+              label,
+              style: const TextStyle(
+                fontSize: 13.5,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),
@@ -361,7 +401,7 @@ class DonationOutlinePillButton extends StatelessWidget {
   }
 }
 
-/// Progress bar tipis 4px dengan gradasi maroon 
+/// Progress bar tipis 4px dengan gradasi maroon
 class DonationProgressBar extends StatelessWidget {
   final int percent;
 
@@ -426,7 +466,7 @@ class DonationBadge extends StatelessWidget {
   }
 }
 
-/// Banner notifikasi di atas halaman 
+/// Banner notifikasi di atas halaman
 class DonationBanner extends StatelessWidget {
   final String message;
   final bool isError;
@@ -474,7 +514,11 @@ class DonationBanner extends StatelessWidget {
           if (onDismiss != null)
             GestureDetector(
               onTap: onDismiss,
-              child: const Icon(Icons.close, size: 16, color: AppColors.inkMuted),
+              child: const Icon(
+                Icons.close,
+                size: 16,
+                color: AppColors.inkMuted,
+              ),
             ),
         ],
       ),
@@ -482,7 +526,7 @@ class DonationBanner extends StatelessWidget {
   }
 }
 
-/// Dialog konfirmasi modal 
+/// Dialog konfirmasi modal
 Future<bool> showDonationConfirmDialog({
   required BuildContext context,
   required String title,
@@ -509,7 +553,11 @@ Future<bool> showDonationConfirmDialog({
       content: message != null
           ? Text(
               message,
-              style: const TextStyle(fontSize: 14, color: AppColors.inkSoft, height: 1.4),
+              style: const TextStyle(
+                fontSize: 14,
+                color: AppColors.inkSoft,
+                height: 1.4,
+              ),
             )
           : null,
       actions: [
@@ -517,7 +565,10 @@ Future<bool> showDonationConfirmDialog({
           onPressed: () => Navigator.pop(ctx, false),
           child: Text(
             cancelLabel,
-            style: const TextStyle(color: AppColors.inkMuted, fontWeight: FontWeight.w500),
+            style: const TextStyle(
+              color: AppColors.inkMuted,
+              fontWeight: FontWeight.w500,
+            ),
           ),
         ),
         TextButton(
@@ -525,7 +576,9 @@ Future<bool> showDonationConfirmDialog({
           child: Text(
             confirmLabel,
             style: TextStyle(
-              color: isDestructive ? DonationPalette.dangerRed : DonationPalette.dialogBlue,
+              color: isDestructive
+                  ? DonationPalette.dangerRed
+                  : DonationPalette.dialogBlue,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -536,7 +589,7 @@ Future<bool> showDonationConfirmDialog({
   return result ?? false;
 }
 
-/// Kartu item kebutuhan donasi 
+/// Kartu item kebutuhan donasi
 class KebutuhanCard extends StatelessWidget {
   final Kebutuhan item;
   final String actionLabel;
@@ -660,7 +713,11 @@ class DonationEmptyView extends StatelessWidget {
             Text(
               subtitle,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.inkMuted, height: 1.4),
+              style: const TextStyle(
+                fontSize: 13,
+                color: AppColors.inkMuted,
+                height: 1.4,
+              ),
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 18),
@@ -673,12 +730,13 @@ class DonationEmptyView extends StatelessWidget {
   }
 }
 
-/// Drawer navigasi bersama Modul Donasi & Modul lain.
+/// Drawer navigasi bersama Modul Donasi & Modul lain (hanya dipakai saat standalone root).
 class DonationDrawer extends StatelessWidget {
   const DonationDrawer({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
     return Drawer(
       backgroundColor: AppColors.paper,
       child: ListView(
@@ -707,33 +765,65 @@ class DonationDrawer extends StatelessWidget {
             ),
           ),
           ListTile(
-            leading: const Icon(Icons.volunteer_activism, color: AppColors.maroon),
+            leading: const Icon(
+              Icons.volunteer_activism,
+              color: AppColors.maroon,
+            ),
             title: const Text(
               'Donasi',
-              style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.maroon),
+              style: TextStyle(
+                fontWeight: FontWeight.w600,
+                color: AppColors.maroon,
+              ),
             ),
             onTap: () {
+              Navigator.pop(context);
               Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(builder: (_) => const DonationPage()),
               );
             },
           ),
-          const Divider(color: AppColors.border),
-          ListTile(
-            leading: const Icon(Icons.eco_outlined, color: AppColors.inkSoft),
-            title: const Text('Modul Dampak', style: TextStyle(color: AppColors.ink)),
-            subtitle: const Text(
-              'Poin, tantangan & peringkat',
-              style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
+          if (!auth.isLembaga) ...[
+            const Divider(color: AppColors.border),
+            ListTile(
+              leading: const Icon(Icons.eco_outlined, color: AppColors.inkSoft),
+              title: const Text(
+                'Modul Dampak',
+                style: TextStyle(color: AppColors.ink),
+              ),
+              subtitle: const Text(
+                'Poin, tantangan & peringkat',
+                style: TextStyle(fontSize: 12, color: AppColors.inkMuted),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const ImpactDashboardPage(),
+                  ),
+                );
+              },
             ),
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const ImpactDashboardPage()),
-              );
-            },
-          ),
+          ],
+          if (auth.isLoggedIn) ...[
+            const Divider(color: AppColors.border),
+            ListTile(
+              leading: const Icon(Icons.person_outline, color: AppColors.ink),
+              title: const Text(
+                'Profil',
+                style: TextStyle(color: AppColors.ink),
+              ),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfilePage()),
+                );
+              },
+            ),
+          ],
         ],
       ),
     );
