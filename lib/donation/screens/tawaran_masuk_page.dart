@@ -11,11 +11,13 @@ import '../widgets.dart';
 
 class TawaranMasukPage extends StatefulWidget {
   final bool embedded;
+  final int refreshVersion;
   final VoidCallback? onDataChanged;
 
   const TawaranMasukPage({
     super.key,
     this.embedded = false,
+    this.refreshVersion = 0,
     this.onDataChanged,
   });
 
@@ -33,6 +35,14 @@ class _TawaranMasukPageState extends State<TawaranMasukPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant TawaranMasukPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshVersion != widget.refreshVersion) {
+      setState(_load);
+    }
   }
 
   void _load() {

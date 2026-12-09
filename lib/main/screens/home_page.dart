@@ -36,8 +36,23 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   late int _currentIndex = widget.initialIndex;
   bool? _lastIsLembaga;
 
+  // Index tab Donasi di masing-masing konfigurasi navbar (lihat daftar `pages` di build).
+  static const int _personalDonationTabIndex = 3;
+  static const int _lembagaDonationTabIndex = 1;
+
+  // Naik setiap kali tab Donasi dibuka, dipakai untuk memaksa halaman Donasi refresh.
+  int _donationRefreshTick = 0;
+
   void _selectTab(int index) {
-    setState(() => _currentIndex = index);
+    setState(() {
+      final donationIndex = _lastIsLembaga == true
+          ? _lembagaDonationTabIndex
+          : _personalDonationTabIndex;
+      if (index == donationIndex && _currentIndex != donationIndex) {
+        _donationRefreshTick++;
+      }
+      _currentIndex = index;
+    });
   }
 
   @override
@@ -58,7 +73,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               onNavigateToDonation: () => _selectTab(1),
             ),
             LembagaDashboardPage(
-              key: ValueKey('lembaga-donation-${auth.authVersion}'),
+              key: ValueKey(
+                'lembaga-donation-${auth.authVersion}-$_donationRefreshTick',
+              ),
               embeddedInMainNav: true,
             ),
             ProfilePage(key: ValueKey('lembaga-profile-${auth.authVersion}')),
@@ -87,7 +104,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
                   Theme(data: marketTheme(context), child: const CatalogPage()),
             ),
             DonationPage(
-              key: ValueKey('donation-${auth.authVersion}'),
+              key: ValueKey(
+                'donation-${auth.authVersion}-$_donationRefreshTick',
+              ),
               embeddedInMainNav: true,
             ),
             ImpactDashboardPage(

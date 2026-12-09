@@ -33,6 +33,8 @@ class LembagaDashboardPage extends StatefulWidget {
 
 class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
   late int _tabIndex = widget.initialTab;
+  int _kebutuhanRefreshVersion = 0;
+  int _tawaranRefreshVersion = 0;
   int _riwayatRefreshVersion = 0;
   String? _bannerMessage;
   late Future<_DashboardBundle> _future;
@@ -64,8 +66,24 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
     setState(() {
       if (message != null) _bannerMessage = message;
       _load();
-      // IndexedStack mempertahankan state tab Riwayat. Ganti key agar tab itu
-      // mengambil ulang data setelah tawaran diterima, ditolak, atau diselesaikan.
+      _kebutuhanRefreshVersion++;
+      _tawaranRefreshVersion++;
+      _riwayatRefreshVersion++;
+    });
+  }
+
+  void _onKebutuhanChanged() {
+    setState(() {
+      _load();
+      _tawaranRefreshVersion++;
+      _riwayatRefreshVersion++;
+    });
+  }
+
+  void _onTawaranChanged() {
+    setState(() {
+      _load();
+      _kebutuhanRefreshVersion++;
       _riwayatRefreshVersion++;
     });
   }
@@ -73,7 +91,15 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
   void _switchTab(int index) {
     setState(() {
       _tabIndex = index;
-      _load();
+      if (index == 0) {
+        _load();
+      } else if (index == 1) {
+        _kebutuhanRefreshVersion++;
+      } else if (index == 2) {
+        _tawaranRefreshVersion++;
+      } else if (index == 3) {
+        _riwayatRefreshVersion++;
+      }
     });
   }
 
@@ -150,11 +176,19 @@ class _LembagaDashboardPageState extends State<LembagaDashboardPage> {
         index: _tabIndex,
         children: [
           _buildDashboardBody(lembagaName),
-          KelolaKebutuhanPage(embedded: true, onDataChanged: _reload),
-          TawaranMasukPage(embedded: true, onDataChanged: _reload),
-          RiwayatDonasiPage(
-            key: ValueKey('riwayat-$_riwayatRefreshVersion'),
+          KelolaKebutuhanPage(
             embedded: true,
+            refreshVersion: _kebutuhanRefreshVersion,
+            onDataChanged: _onKebutuhanChanged,
+          ),
+          TawaranMasukPage(
+            embedded: true,
+            refreshVersion: _tawaranRefreshVersion,
+            onDataChanged: _onTawaranChanged,
+          ),
+          RiwayatDonasiPage(
+            embedded: true,
+            refreshVersion: _riwayatRefreshVersion,
           ),
         ],
       ),

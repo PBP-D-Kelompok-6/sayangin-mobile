@@ -12,11 +12,13 @@ import 'kebutuhan_form_page.dart';
 
 class KelolaKebutuhanPage extends StatefulWidget {
   final bool embedded;
+  final int refreshVersion;
   final VoidCallback? onDataChanged;
 
   const KelolaKebutuhanPage({
     super.key,
     this.embedded = false,
+    this.refreshVersion = 0,
     this.onDataChanged,
   });
 
@@ -36,6 +38,14 @@ class _KelolaKebutuhanPageState extends State<KelolaKebutuhanPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant KelolaKebutuhanPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshVersion != widget.refreshVersion) {
+      setState(_load);
+    }
   }
 
   @override
