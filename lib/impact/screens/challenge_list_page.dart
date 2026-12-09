@@ -53,7 +53,9 @@ class _ChallengeListPageState extends State<ChallengeListPage> {
   Future<void> _openForm([Challenge? challenge]) async {
     final changed = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => ChallengeFormPage(challenge: challenge)),
+      MaterialPageRoute(
+        builder: (_) => ChallengeFormPage(challenge: challenge),
+      ),
     );
     if (changed == true && mounted) _reload();
   }
