@@ -113,44 +113,51 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
     final auth = _maybeAuth(context, listen: true);
     if (_isLembagaAccount(request, auth)) {
       _future = null;
-      return Scaffold(
-        appBar: buildImpactAppBar(context, title: 'Dampak', showAvatar: false),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 360),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.volunteer_activism_outlined,
-                    size: 48,
-                    color: ImpactColors.maroon,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Khusus Akun Personal',
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                      color: ImpactColors.ink,
+      return Theme(
+        data: impactTheme(context),
+        child: Scaffold(
+          appBar: buildImpactAppBar(
+            context,
+            title: 'Dampak',
+            showAvatar: false,
+          ),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 360),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.volunteer_activism_outlined,
+                      size: 48,
+                      color: ImpactColors.maroon,
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'Dasbor Dampak hanya tersedia untuk akun Personal. Akun Lembaga Mitra berfokus pada pengelolaan kebutuhan dan penerimaan donasi.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyMedium
-                        ?.copyWith(color: ImpactColors.inkSoft, height: 1.45),
-                  ),
-                  const SizedBox(height: 18),
-                  OutlinedButton(
-                    onPressed: () =>
-                        _open(LeaderboardPage(initialPeriod: _period)),
-                    style: impactOutlinePillStyle(),
-                    child: const Text('Lihat papan peringkat'),
-                  ),
-                ],
+                    const SizedBox(height: 12),
+                    Text(
+                      'Khusus Akun Personal',
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: ImpactColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Dasbor Dampak hanya tersedia untuk akun Personal. Akun Lembaga Mitra berfokus pada pengelolaan kebutuhan dan penerimaan donasi.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: ImpactColors.inkSoft, height: 1.45),
+                    ),
+                    const SizedBox(height: 18),
+                    OutlinedButton(
+                      onPressed: () =>
+                          _open(LeaderboardPage(initialPeriod: _period)),
+                      style: impactOutlinePillStyle(),
+                      child: const Text('Lihat papan peringkat'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -162,85 +169,89 @@ class _ImpactDashboardPageState extends State<ImpactDashboardPage> {
       return LeaderboardPage(onLoginRequested: widget.onLoginRequested);
     }
     if (_future == null) _load();
-    return Scaffold(
-      appBar: buildImpactAppBar(context, title: 'Dampak'),
-      body: FutureBuilder<Dashboard>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return ImpactErrorView(
-              error: snapshot.error!,
-              onRetry: _reload,
-              action: TextButton(
-                onPressed: () => _open(LeaderboardPage(initialPeriod: _period)),
-                child: const Text(
-                  'Lihat papan peringkat',
-                  style: TextStyle(color: ImpactColors.maroon),
-                ),
-              ),
-            );
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final data = snapshot.data!;
-          final username = _resolveUsername(data);
-          return RefreshIndicator(
-            onRefresh: () async {
-              _reload();
-              await _future;
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                ImpactEyebrow(
-                  username != null ? 'Dampak · @$username' : 'Dampak',
-                ),
-                const SizedBox(height: 4),
-                const ImpactHeading(
-                  leading: 'Dampak kecil, ',
-                  emphasis: 'nyata',
-                  trailing: '.',
-                ),
-                const SizedBox(height: 14),
-                PeriodToggle(
-                  period: _period,
-                  onChanged: (period) {
-                    _period = period;
-                    _reload();
-                  },
-                ),
-                const SizedBox(height: 16),
-                _PointsCard(data),
-                const SizedBox(height: 12),
-                _StatsGrid(data.stats),
-                const SizedBox(height: 16),
-                _LeaderboardPreviewCard(
-                  data: data,
-                  onSeeAll: () => _open(
-                    LeaderboardPage(
-                      initialPeriod: _period,
-                      onLoginRequested: widget.onLoginRequested,
-                    ),
+    return Theme(
+      data: impactTheme(context),
+      child: Scaffold(
+        appBar: buildImpactAppBar(context, title: 'Dampak'),
+        body: FutureBuilder<Dashboard>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return ImpactErrorView(
+                error: snapshot.error!,
+                onRetry: _reload,
+                action: TextButton(
+                  onPressed: () =>
+                      _open(LeaderboardPage(initialPeriod: _period)),
+                  child: const Text(
+                    'Lihat papan peringkat',
+                    style: TextStyle(color: ImpactColors.maroon),
                   ),
                 ),
-                const SizedBox(height: 16),
-                _NextStepCard(
-                  nextStep: data.nextStep,
-                  onOpenChallenges: () => _open(const ChallengeListPage()),
-                ),
-                const SizedBox(height: 16),
-                _ChallengesCard(
-                  data: data,
-                  onSeeAll: () => _open(const ChallengeListPage()),
-                  onAdd: () => _open(const ChallengeFormPage()),
-                ),
-                const SizedBox(height: 16),
-                _BadgesCard(data: data),
-              ],
-            ),
-          );
-        },
+              );
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final data = snapshot.data!;
+            final username = _resolveUsername(data);
+            return RefreshIndicator(
+              onRefresh: () async {
+                _reload();
+                await _future;
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  ImpactEyebrow(
+                    username != null ? 'Dampak · @$username' : 'Dampak',
+                  ),
+                  const SizedBox(height: 4),
+                  const ImpactHeading(
+                    leading: 'Dampak kecil, ',
+                    emphasis: 'nyata',
+                    trailing: '.',
+                  ),
+                  const SizedBox(height: 14),
+                  PeriodToggle(
+                    period: _period,
+                    onChanged: (period) {
+                      _period = period;
+                      _reload();
+                    },
+                  ),
+                  const SizedBox(height: 16),
+                  _PointsCard(data),
+                  const SizedBox(height: 12),
+                  _StatsGrid(data.stats),
+                  const SizedBox(height: 16),
+                  _LeaderboardPreviewCard(
+                    data: data,
+                    onSeeAll: () => _open(
+                      LeaderboardPage(
+                        initialPeriod: _period,
+                        onLoginRequested: widget.onLoginRequested,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _NextStepCard(
+                    nextStep: data.nextStep,
+                    onOpenChallenges: () => _open(const ChallengeListPage()),
+                  ),
+                  const SizedBox(height: 16),
+                  _ChallengesCard(
+                    data: data,
+                    onSeeAll: () => _open(const ChallengeListPage()),
+                    onAdd: () => _open(const ChallengeFormPage()),
+                  ),
+                  const SizedBox(height: 16),
+                  _BadgesCard(data: data),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }

@@ -81,143 +81,146 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     } else {
       _loadedAuthVersion ??= auth?.authVersion;
     }
-    return Scaffold(
-      appBar: buildImpactAppBar(
-        context,
-        title: 'Papan peringkat',
-        showAvatar: loggedIn,
-      ),
-      body: FutureBuilder<Leaderboard>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
-          }
-          if (!snapshot.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final data = snapshot.data!;
-          final pointsSummary = data.pointsInfo
-              .map((e) => '${e.key.toLowerCase()} (+${e.value})')
-              .join(', ');
+    return Theme(
+      data: impactTheme(context),
+      child: Scaffold(
+        appBar: buildImpactAppBar(
+          context,
+          title: 'Papan peringkat',
+          showAvatar: loggedIn,
+        ),
+        body: FutureBuilder<Leaderboard>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return ImpactErrorView(error: snapshot.error!, onRetry: _reload);
+            }
+            if (!snapshot.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final data = snapshot.data!;
+            final pointsSummary = data.pointsInfo
+                .map((e) => '${e.key.toLowerCase()} (+${e.value})')
+                .join(', ');
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              _reload();
-              await _future;
-            },
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-              children: [
-                if (Navigator.canPop(context)) ...[
-                  const ImpactBreadcrumb(
-                    parent: 'Dampak',
-                    current: 'Papan peringkat',
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                const ImpactEyebrow('Komunitas Sayangin'),
-                const SizedBox(height: 4),
-                Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 10,
-                  runSpacing: 6,
-                  children: [
-                    const ImpactHeading(
-                      leading: 'Papan ',
-                      emphasis: 'peringkat',
+            return RefreshIndicator(
+              onRefresh: () async {
+                _reload();
+                await _future;
+              },
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                children: [
+                  if (Navigator.canPop(context)) ...[
+                    const ImpactBreadcrumb(
+                      parent: 'Dampak',
+                      current: 'Papan peringkat',
                     ),
-                    if (data.myRank != null)
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: ImpactColors.maroonSoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'Kamu #${data.myRank!.rank}',
-                          style: impactMono(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: ImpactColors.maroon,
+                    const SizedBox(height: 14),
+                  ],
+                  const ImpactEyebrow('Komunitas Sayangin'),
+                  const SizedBox(height: 4),
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 10,
+                    runSpacing: 6,
+                    children: [
+                      const ImpactHeading(
+                        leading: 'Papan ',
+                        emphasis: 'peringkat',
+                      ),
+                      if (data.myRank != null)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: ImpactColors.maroonSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Kamu #${data.myRank!.rank}',
+                            style: impactMono(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: ImpactColors.maroon,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                PeriodToggle(period: _period, onChanged: _switchPeriod),
-                const SizedBox(height: 14),
-                if (data.rows.isNotEmpty) ...[
-                  Text(
-                    'Poin dari $pointsSummary. Akun lembaga tidak ikut.',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: ImpactColors.inkSoft,
-                      height: 1.45,
-                    ),
+                    ],
                   ),
                   const SizedBox(height: 14),
-                ],
-                ImpactCard(
-                  padding: const EdgeInsets.all(14),
-                  child: data.rows.isEmpty
-                      ? _EmptyLeaderboard(
-                          period: _period,
-                          onShowAllTime: _period == 'bulan'
-                              ? () => _switchPeriod('semua')
-                              : null,
-                          onOpenCloset: widget.onClosetRequested,
-                        )
-                      : Column(
-                          children: [
-                            for (var i = 0; i < data.rows.length; i++) ...[
-                              if (i > 0)
-                                const Divider(
-                                  height: 1,
-                                  color: ImpactColors.border,
-                                ),
-                              LeaderTile(data.rows[i]),
-                            ],
-                            if (data.myRank != null &&
-                                data.myRank!.rank > data.rows.length) ...[
-                              const Divider(
-                                height: 16,
-                                color: ImpactColors.border,
-                              ),
-                              LeaderTile(
-                                LeaderRow(
-                                  rank: data.myRank!.rank,
-                                  username: data.myRank!.username,
-                                  points: data.myRank!.points,
-                                  isMe: true,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                ),
-                if (!loggedIn) ...[
+                  PeriodToggle(period: _period, onChanged: _switchPeriod),
+                  const SizedBox(height: 14),
                   if (data.rows.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    const Text(
-                      'Nama pengguna disamarkan untuk tamu.',
-                      style: TextStyle(
+                    Text(
+                      'Poin dari $pointsSummary. Akun lembaga tidak ikut.',
+                      style: const TextStyle(
                         fontSize: 13,
                         color: ImpactColors.inkSoft,
+                        height: 1.45,
                       ),
                     ),
+                    const SizedBox(height: 14),
                   ],
-                  const SizedBox(height: 14),
-                  _GuestPromptCard(onLogin: _handleGuestLogin),
+                  ImpactCard(
+                    padding: const EdgeInsets.all(14),
+                    child: data.rows.isEmpty
+                        ? _EmptyLeaderboard(
+                            period: _period,
+                            onShowAllTime: _period == 'bulan'
+                                ? () => _switchPeriod('semua')
+                                : null,
+                            onOpenCloset: widget.onClosetRequested,
+                          )
+                        : Column(
+                            children: [
+                              for (var i = 0; i < data.rows.length; i++) ...[
+                                if (i > 0)
+                                  const Divider(
+                                    height: 1,
+                                    color: ImpactColors.border,
+                                  ),
+                                LeaderTile(data.rows[i]),
+                              ],
+                              if (data.myRank != null &&
+                                  data.myRank!.rank > data.rows.length) ...[
+                                const Divider(
+                                  height: 16,
+                                  color: ImpactColors.border,
+                                ),
+                                LeaderTile(
+                                  LeaderRow(
+                                    rank: data.myRank!.rank,
+                                    username: data.myRank!.username,
+                                    points: data.myRank!.points,
+                                    isMe: true,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                  ),
+                  if (!loggedIn) ...[
+                    if (data.rows.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'Nama pengguna disamarkan untuk tamu.',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: ImpactColors.inkSoft,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    _GuestPromptCard(onLogin: _handleGuestLogin),
+                  ],
                 ],
-              ],
-            ),
-          );
-        },
+              ),
+            );
+          },
+        ),
       ),
     );
   }

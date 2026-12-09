@@ -147,155 +147,158 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
         ? 'Tanggal selesai tidak boleh sebelum tanggal mulai.'
         : _serverError('end_date');
 
-    return Scaffold(
-      appBar: buildImpactAppBar(
-        context,
-        title: _isEdit ? 'Ubah tantangan' : 'Tambah tantangan',
-      ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-          children: [
-            ImpactBreadcrumb(
-              parent: 'Tantangan pribadi',
-              current: _isEdit ? 'Ubah' : 'Tambah',
-            ),
-            const SizedBox(height: 14),
-            ImpactHeading(
-              leading: _isEdit ? 'Ubah ' : 'Tambah ',
-              emphasis: 'tantangan',
-            ),
-            const SizedBox(height: 16),
-            ImpactCard(
-              padding: const EdgeInsets.all(18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const _FieldLabel('Judul tantangan'),
-                  TextFormField(
-                    controller: _title,
-                    maxLength: 120,
-                    decoration: _fieldDecoration(
-                      hintText: 'mis. Jual 3 barang minggu ini',
-                      errorText: _serverError('title'),
+    return Theme(
+      data: impactTheme(context),
+      child: Scaffold(
+        appBar: buildImpactAppBar(
+          context,
+          title: _isEdit ? 'Ubah tantangan' : 'Tambah tantangan',
+        ),
+        body: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+            children: [
+              ImpactBreadcrumb(
+                parent: 'Tantangan pribadi',
+                current: _isEdit ? 'Ubah' : 'Tambah',
+              ),
+              const SizedBox(height: 14),
+              ImpactHeading(
+                leading: _isEdit ? 'Ubah ' : 'Tambah ',
+                emphasis: 'tantangan',
+              ),
+              const SizedBox(height: 16),
+              ImpactCard(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const _FieldLabel('Judul tantangan'),
+                    TextFormField(
+                      controller: _title,
+                      maxLength: 120,
+                      decoration: _fieldDecoration(
+                        hintText: 'mis. Jual 3 barang minggu ini',
+                        errorText: _serverError('title'),
+                      ),
+                      validator: (value) =>
+                          (value == null || value.trim().isEmpty)
+                          ? 'Judul wajib diisi.'
+                          : null,
                     ),
-                    validator: (value) =>
-                        (value == null || value.trim().isEmpty)
-                        ? 'Judul wajib diisi.'
-                        : null,
-                  ),
-                  const SizedBox(height: 10),
-                  const _FieldLabel('Jenis aksi'),
-                  DropdownButtonFormField<String>(
-                    initialValue: challengeKinds.containsKey(_kind)
-                        ? _kind
-                        : null,
-                    isExpanded: true,
-                    hint: const Text('-----------'),
-                    decoration: _fieldDecoration(
-                      errorText: _serverError('kind'),
+                    const SizedBox(height: 10),
+                    const _FieldLabel('Jenis aksi'),
+                    DropdownButtonFormField<String>(
+                      initialValue: challengeKinds.containsKey(_kind)
+                          ? _kind
+                          : null,
+                      isExpanded: true,
+                      hint: const Text('-----------'),
+                      decoration: _fieldDecoration(
+                        errorText: _serverError('kind'),
+                      ),
+                      items: [
+                        for (final entry in challengeKinds.entries)
+                          DropdownMenuItem(
+                            value: entry.key,
+                            child: Text(
+                              entry.value,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (value) => setState(() => _kind = value),
+                      validator: (value) => (value == null || value.isEmpty)
+                          ? 'Pilih jenis aksi.'
+                          : null,
                     ),
-                    items: [
-                      for (final entry in challengeKinds.entries)
-                        DropdownMenuItem(
-                          value: entry.key,
-                          child: Text(
-                            entry.value,
-                            overflow: TextOverflow.ellipsis,
+                    const SizedBox(height: 16),
+                    const _FieldLabel('Target (jumlah)'),
+                    TextFormField(
+                      controller: _target,
+                      keyboardType: TextInputType.number,
+                      decoration: _fieldDecoration(
+                        errorText: _serverError('target'),
+                      ),
+                      validator: (value) {
+                        final number = int.tryParse((value ?? '').trim());
+                        if (number == null) return 'Isi dengan angka.';
+                        if (number < 1) return 'Target minimal 1.';
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _FieldLabel('Mulai'),
+                              _DateField(
+                                date: _start,
+                                decoration: _fieldDecoration(
+                                  errorText: _serverError('start_date'),
+                                  suffixIcon: const Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 18,
+                                  ),
+                                ),
+                                onTap: () => _pickDate(true),
+                              ),
+                            ],
                           ),
                         ),
-                    ],
-                    onChanged: (value) => setState(() => _kind = value),
-                    validator: (value) => (value == null || value.isEmpty)
-                        ? 'Pilih jenis aksi.'
-                        : null,
-                  ),
-                  const SizedBox(height: 16),
-                  const _FieldLabel('Target (jumlah)'),
-                  TextFormField(
-                    controller: _target,
-                    keyboardType: TextInputType.number,
-                    decoration: _fieldDecoration(
-                      errorText: _serverError('target'),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const _FieldLabel('Selesai'),
+                              _DateField(
+                                date: _end,
+                                decoration: _fieldDecoration(
+                                  errorText: endError,
+                                  suffixIcon: const Icon(
+                                    Icons.calendar_today_outlined,
+                                    size: 18,
+                                  ),
+                                ),
+                                onTap: () => _pickDate(false),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    validator: (value) {
-                      final number = int.tryParse((value ?? '').trim());
-                      if (number == null) return 'Isi dengan angka.';
-                      if (number < 1) return 'Target minimal 1.';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _FieldLabel('Mulai'),
-                            _DateField(
-                              date: _start,
-                              decoration: _fieldDecoration(
-                                errorText: _serverError('start_date'),
-                                suffixIcon: const Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 18,
-                                ),
-                              ),
-                              onTap: () => _pickDate(true),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const _FieldLabel('Selesai'),
-                            _DateField(
-                              date: _end,
-                              decoration: _fieldDecoration(
-                                errorText: endError,
-                                suffixIcon: const Icon(
-                                  Icons.calendar_today_outlined,
-                                  size: 18,
-                                ),
-                              ),
-                              onTap: () => _pickDate(false),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  SilverPillButton(
-                    label: 'Simpan',
-                    onPressed: _saving || _end.isBefore(_start)
-                        ? null
-                        : _submit,
-                    expand: true,
-                    loading: _saving,
-                    height: 48,
-                  ),
-                  const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      onPressed: _saving
+                    const SizedBox(height: 24),
+                    SilverPillButton(
+                      label: 'Simpan',
+                      onPressed: _saving || _end.isBefore(_start)
                           ? null
-                          : () => Navigator.pop(context, false),
-                      style: impactOutlinePillStyle(height: 46),
-                      child: const Text('Batal'),
+                          : _submit,
+                      expand: true,
+                      loading: _saving,
+                      height: 48,
                     ),
-                  ),
-                ],
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: _saving
+                            ? null
+                            : () => Navigator.pop(context, false),
+                        style: impactOutlinePillStyle(height: 46),
+                        child: const Text('Batal'),
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
