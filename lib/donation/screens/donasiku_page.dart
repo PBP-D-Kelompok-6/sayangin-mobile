@@ -25,6 +25,9 @@ class _DonasikuPageState extends State<DonasikuPage> {
   bool _bannerError = false;
   late Future<List<Penawaran>> _future;
   final Set<int> _cancellingIds = {};
+  // Penawaran yang sudah berhasil dibatalkan; disembunyikan dari daftar
+  // supaya langsung hilang walaupun server masih mengembalikannya.
+  final Set<int> _cancelledIds = {};
 
   static const List<MapEntry<String, String>> _statusFilters = [
     MapEntry('', 'Semua'),
@@ -66,9 +69,10 @@ class _DonasikuPageState extends State<DonasikuPage> {
           .batalkanPenawaran(item.id);
       if (!mounted) return;
       setState(() {
+        _cancelledIds.add(item.id);
         _bannerMessage = 'Tawaran donasi berhasil dibatalkan.';
         _bannerError = false;
-        _load();
+        _load(); // refresh halaman Donasi Kamu
       });
     } on DonationApiException catch (e) {
       if (!mounted) return;
@@ -258,7 +262,9 @@ class _DonasikuPageState extends State<DonasikuPage> {
                   );
                 }
 
-                final all = snapshot.data ?? [];
+                final all = (snapshot.data ?? [])
+                    .where((p) => !_cancelledIds.contains(p.id))
+                    .toList();
                 if (all.isEmpty) {
                   return DonationEmptyView(
                     icon: Icons.volunteer_activism_outlined,

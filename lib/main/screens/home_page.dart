@@ -32,8 +32,21 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
   late int _currentIndex = widget.initialIndex;
   bool? _lastIsLembaga;
 
+  // Index tab Donasi untuk akun personal (lihat daftar `pages` di build).
+  static const int _donationTabIndex = 3;
+
+  // Naik setiap kali tab Donasi dibuka, dipakai untuk memaksa DonationPage refresh.
+  int _donationRefreshTick = 0;
+
   void _selectTab(int index) {
-    setState(() => _currentIndex = index);
+    setState(() {
+      final opensDonation =
+          _lastIsLembaga != true &&
+          index == _donationTabIndex &&
+          _currentIndex != _donationTabIndex;
+      if (opensDonation) _donationRefreshTick++;
+      _currentIndex = index;
+    });
   }
 
   @override
@@ -84,7 +97,9 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               },
             ),
             DonationPage(
-              key: ValueKey('donation-${auth.authVersion}'),
+              key: ValueKey(
+                'donation-${auth.authVersion}-$_donationRefreshTick',
+              ),
               embeddedInMainNav: true,
             ),
           ];

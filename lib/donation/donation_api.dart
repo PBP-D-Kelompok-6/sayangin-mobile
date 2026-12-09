@@ -148,7 +148,12 @@ class DonationApi {
 
   /// `POST /donasi/api/v1/penawaran/<id>/batal/` (Khusus Donatur pemilik)
   Future<void> batalkanPenawaran(int id) async {
-    await _send('POST', '$baseUrl/donasi/api/v1/penawaran/$id/batal/');
+    // Memakai _sendWithStatus agar status HTTP terbaca: respons 200 berisi
+    // {"detail": "...berhasil dibatalkan."} tidak salah dianggap error.
+    await _sendWithStatus(
+      'POST',
+      '$baseUrl/donasi/api/v1/penawaran/$id/batal/',
+    );
   }
 
   /// `POST /donasi/api/v1/penawaran/<id>/terima/` (Khusus Lembaga)
@@ -282,8 +287,17 @@ class DonationApi {
       return json;
     }
 
-    // PATCH dan DELETE tetap memakai pengiriman HTTP khusus
-    // dengan menyertakan cookie sesi dan token CSRF dari CookieRequest.
+    // PATCH dan DELETE memakai pengiriman HTTP khusus.
+    return _sendWithStatus(method, url, data);
+  }
+
+  /// Pengiriman HTTP yang membaca status code respons, dengan menyertakan
+  /// cookie sesi dan token CSRF dari CookieRequest.
+  Future<dynamic> _sendWithStatus(
+    String method,
+    String url, [
+    Map<String, dynamic>? data,
+  ]) async {
     final headers = <String, String>{
       ...request.headers,
       'Content-Type': 'application/json; charset=UTF-8',

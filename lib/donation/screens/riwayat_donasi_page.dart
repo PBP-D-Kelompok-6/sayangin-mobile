@@ -10,8 +10,13 @@ import '../widgets.dart';
 
 class RiwayatDonasiPage extends StatefulWidget {
   final bool embedded;
+  final int refreshVersion;
 
-  const RiwayatDonasiPage({super.key, this.embedded = false});
+  const RiwayatDonasiPage({
+    super.key,
+    this.embedded = false,
+    this.refreshVersion = 0,
+  });
 
   @override
   State<RiwayatDonasiPage> createState() => _RiwayatDonasiPageState();
@@ -24,6 +29,14 @@ class _RiwayatDonasiPageState extends State<RiwayatDonasiPage> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void didUpdateWidget(covariant RiwayatDonasiPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.refreshVersion != widget.refreshVersion) {
+      setState(_load);
+    }
   }
 
   void _load() {
