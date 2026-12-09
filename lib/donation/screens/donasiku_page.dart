@@ -25,8 +25,6 @@ class _DonasikuPageState extends State<DonasikuPage> {
   bool _bannerError = false;
   late Future<List<Penawaran>> _future;
   final Set<int> _cancellingIds = {};
-  // Penawaran yang sudah berhasil dibatalkan; disembunyikan dari daftar
-  // supaya langsung hilang walaupun server masih mengembalikannya.
   final Set<int> _cancelledIds = {};
 
   static const List<MapEntry<String, String>> _statusFilters = [
