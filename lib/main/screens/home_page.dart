@@ -1,6 +1,7 @@
 // Halaman utama (Beranda) & kerangka navigasi aplikasi Sayangin.
 // Mengikuti palet warna global (AppColors) serta struktur halaman web (templates/index.html).
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/auth_provider.dart';
@@ -14,7 +15,7 @@ import '../../impact/screens/leaderboard_page.dart';
 import '../../impact/widgets.dart' show SectionTitle;
 import '../../lemari/screens/lemari_page.dart';
 import '../../marketplace/screens/catalog_page.dart';
-import '../../marketplace/widgets.dart' show marketRoute;
+import '../../marketplace/widgets.dart' show marketRoute, marketTheme;
 import '../../profile/screens/profile_page.dart';
 import '../../shared/app_colors.dart';
 import 'lembaga_home_page.dart';
@@ -59,20 +60,13 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             ),
             ProfilePage(key: ValueKey('lembaga-profile-${auth.authVersion}')),
           ]
+        // Urutan sama dengan tab bar web versi HP: Beranda, Lemari, Marketplace, Donasi, Dampak
         : <Widget>[
             HomePage(
-              onNavigateToImpact: () => _selectTab(1),
-              onNavigateToLemari: () => _selectTab(2),
+              onNavigateToImpact: () => _selectTab(4),
+              onNavigateToLemari: () => _selectTab(1),
               onNavigateToDonation: () => _selectTab(3),
-            ),
-            ImpactDashboardPage(
-              key: ValueKey('impact-${auth.authVersion}'),
-              onLoginRequested: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginPage()),
-                );
-              },
+              onNavigateToMarketplace: () => _selectTab(2),
             ),
             LemariPage(
               key: ValueKey('lemari-${auth.authVersion}'),
@@ -83,9 +77,23 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
                 );
               },
             ),
+            // Katalog Marketplace sebagai tab; tema dipasang di sini karena tidak lewat marketRoute.
+            Builder(
+              builder: (context) =>
+                  Theme(data: marketTheme(context), child: const CatalogPage()),
+            ),
             DonationPage(
               key: ValueKey('donation-${auth.authVersion}'),
               embeddedInMainNav: true,
+            ),
+            ImpactDashboardPage(
+              key: ValueKey('impact-${auth.authVersion}'),
+              onLoginRequested: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
             ),
           ];
 
@@ -113,26 +121,23 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         : const [
             NavigationDestination(
               icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home, color: AppColors.maroon),
               label: 'Beranda',
             ),
             NavigationDestination(
-              icon: Icon(Icons.auto_awesome_outlined),
-              selectedIcon: Icon(Icons.auto_awesome, color: AppColors.maroon),
-              label: 'Dampak',
-            ),
-            NavigationDestination(
               icon: Icon(Icons.checkroom_outlined),
-              selectedIcon: Icon(Icons.checkroom, color: AppColors.maroon),
               label: 'Lemari',
             ),
             NavigationDestination(
-              icon: Icon(Icons.volunteer_activism_outlined),
-              selectedIcon: Icon(
-                Icons.volunteer_activism,
-                color: AppColors.maroon,
-              ),
+              icon: Icon(Icons.shopping_bag_outlined),
+              label: 'Marketplace',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.favorite_border),
               label: 'Donasi',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_outlined),
+              label: 'Dampak',
             ),
           ];
 
@@ -144,12 +149,41 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: NavigationBar(
-          selectedIndex: safeIndex,
-          onDestinationSelected: _selectTab,
-          backgroundColor: AppColors.paper,
-          indicatorColor: AppColors.grey100,
-          destinations: destinations,
+        // Gaya tab bar web versi HP (marketplace.css .tabbar): tinggi 64, label 11px,
+        // aktif = maroon tebal tanpa latar pil.
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            height: 64,
+            backgroundColor: AppColors.paper,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            indicatorColor: Colors.transparent,
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (s) => GoogleFonts.interTight(
+                fontSize: 11,
+                fontWeight: s.contains(WidgetState.selected)
+                    ? FontWeight.w600
+                    : FontWeight.w400,
+                color: s.contains(WidgetState.selected)
+                    ? AppColors.maroon
+                    : AppColors.inkSoft,
+              ),
+            ),
+            iconTheme: WidgetStateProperty.resolveWith(
+              (s) => IconThemeData(
+                size: 22,
+                color: s.contains(WidgetState.selected)
+                    ? AppColors.maroon
+                    : AppColors.inkSoft,
+              ),
+            ),
+          ),
+          child: NavigationBar(
+            selectedIndex: safeIndex,
+            onDestinationSelected: _selectTab,
+            destinations: destinations,
+          ),
         ),
       ),
     );
@@ -160,12 +194,14 @@ class HomePage extends StatefulWidget {
   final VoidCallback? onNavigateToImpact;
   final VoidCallback? onNavigateToLemari;
   final VoidCallback? onNavigateToDonation;
+  final VoidCallback? onNavigateToMarketplace;
 
   const HomePage({
     super.key,
     this.onNavigateToImpact,
     this.onNavigateToLemari,
     this.onNavigateToDonation,
+    this.onNavigateToMarketplace,
   });
 
   @override
@@ -242,6 +278,14 @@ class _HomePageState extends State<HomePage> {
         context,
         MaterialPageRoute(builder: (_) => const DonationPage()),
       );
+    }
+  }
+
+  void _openMarketplace() {
+    if (widget.onNavigateToMarketplace != null) {
+      widget.onNavigateToMarketplace!();
+    } else {
+      Navigator.push(context, marketRoute(const CatalogPage()));
     }
   }
 
@@ -355,6 +399,7 @@ class _HomePageState extends State<HomePage> {
         onOpenImpact: _openImpact,
         onOpenLemari: _openLemari,
         onOpenDonation: _openDonation,
+        onOpenMarketplace: _openMarketplace,
         onOpenLeaderboard: _openLeaderboard,
         onOpenLogin: _openLogin,
         onOpenRegister: _openRegister,
@@ -432,6 +477,7 @@ class _HomePageState extends State<HomePage> {
             onOpenImpact: _openImpact,
             onOpenLemari: _openLemari,
             onOpenDonation: _openDonation,
+            onOpenMarketplace: _openMarketplace,
             onOpenLeaderboard: _openLeaderboard,
           ),
           SectionTitle('Dampak bersama'),
@@ -618,12 +664,14 @@ class _ModuleGrid extends StatelessWidget {
   final VoidCallback onOpenImpact;
   final VoidCallback onOpenLemari;
   final VoidCallback onOpenDonation;
+  final VoidCallback onOpenMarketplace;
   final VoidCallback onOpenLeaderboard;
 
   const _ModuleGrid({
     required this.onOpenImpact,
     required this.onOpenLemari,
     required this.onOpenDonation,
+    required this.onOpenMarketplace,
     required this.onOpenLeaderboard,
   });
 
@@ -652,7 +700,7 @@ class _ModuleGrid extends StatelessWidget {
         subtitle: 'Belanja & jual barang preloved layak pakai',
         icon: Icons.shopping_bag_outlined,
         highlighted: false,
-        onTap: () => Navigator.push(context, marketRoute(const CatalogPage())),
+        onTap: onOpenMarketplace,
       ),
       (
         number: '04',
@@ -900,6 +948,7 @@ class _AppDrawer extends StatelessWidget {
   final VoidCallback onOpenImpact;
   final VoidCallback onOpenLemari;
   final VoidCallback onOpenDonation;
+  final VoidCallback onOpenMarketplace;
   final VoidCallback onOpenLeaderboard;
   final VoidCallback onOpenLogin;
   final VoidCallback onOpenRegister;
@@ -911,6 +960,7 @@ class _AppDrawer extends StatelessWidget {
     required this.onOpenImpact,
     required this.onOpenLemari,
     required this.onOpenDonation,
+    required this.onOpenMarketplace,
     required this.onOpenLeaderboard,
     required this.onOpenLogin,
     required this.onOpenRegister,
@@ -1084,7 +1134,7 @@ class _AppDrawer extends StatelessWidget {
               title: const Text('Marketplace'),
               onTap: () {
                 Navigator.pop(context);
-                Navigator.push(context, marketRoute(const CatalogPage()));
+                onOpenMarketplace();
               },
             ),
             ListTile(

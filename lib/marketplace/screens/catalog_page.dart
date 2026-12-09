@@ -456,9 +456,14 @@ class _CatalogPageState extends State<CatalogPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: widget.seller.isEmpty
-            ? const MarketTitle('Market', 'place', space: false)
-            : MarketTitle('Barang', '@${widget.seller}', size: 24),
+        // Mengecil (bukan terpotong "Marketpla…") di layar HP sempit
+        title: FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: widget.seller.isEmpty
+              ? const MarketTitle('Market', 'place', space: false)
+              : MarketTitle('Barang', '@${widget.seller}', size: 24),
+        ),
         actions: [
           // Seperti header Figma: pil "Jualanku" untuk penjual
           OutlinedButton(
