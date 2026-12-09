@@ -1,6 +1,6 @@
 // Halaman Beranda khusus akun Lembaga Mitra (sayangin MITRA).
-// Selaras dengan templates/index.html & templates/menu.html untuk peran LEMBAGA:
-// fokus ke pengelolaan donasi & profil lembaga, tanpa Dampak / Marketplace / Lemari Digital.
+// Selaras dengan desain editorial web (templates/index.html, menu.html, footer.html) untuk peran LEMBAGA:
+// fokus ke pengelolaan donasi & profil lembaga, tanpa fitur khusus Personal.
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -11,9 +11,10 @@ import '../../donation/screens/kelola_kebutuhan_page.dart';
 import '../../donation/screens/lembaga_dashboard_page.dart';
 import '../../donation/screens/riwayat_donasi_page.dart';
 import '../../donation/screens/tawaran_masuk_page.dart';
-import '../../impact/widgets.dart' show SectionTitle;
 import '../../profile/screens/profile_page.dart';
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
+import '../widgets/editorial_ui.dart';
 
 class LembagaHomePage extends StatefulWidget {
   final VoidCallback? onNavigateToProfile;
@@ -33,26 +34,35 @@ class _LembagaHomePageState extends State<LembagaHomePage> {
   int _selectedStep = 0;
 
   static const List<
-    ({String tab, String title, String description, IconData icon})
+    ({
+      String tab,
+      String title,
+      String description,
+      String imageFile,
+      IconData fallbackIcon,
+    })
   >
   _steps = [
     (
       tab: '1 · Profil',
       title: 'Lengkapi data & legalitas lembaga',
       description: 'Isi nama, alamat, penanggung jawab, dan dokumen legalitas agar admin dapat memverifikasi lembaga.',
-      icon: Icons.verified_user_outlined,
+      imageFile: 'kemeja-linen.jpg',
+      fallbackIcon: Icons.verified_user_outlined,
     ),
     (
       tab: '2 · Kebutuhan',
       title: 'Publikasikan daftar kebutuhan barang',
       description: 'Cantumkan kategori dan jumlah barang yang sedang dibutuhkan supaya donatur menyalurkan barang yang tepat.',
-      icon: Icons.checklist_outlined,
+      imageFile: 'jaket-kulit.jpg',
+      fallbackIcon: Icons.checklist_outlined,
     ),
     (
       tab: '3 · Terima',
       title: 'Tinjau tawaran & konfirmasi penerimaan',
       description: 'Terima tawaran donasi dari lemari donatur dan perbarui status saat barang sudah sampai di lembaga.',
-      icon: Icons.volunteer_activism_outlined,
+      imageFile: 'tas-kulit.jpg',
+      fallbackIcon: Icons.volunteer_activism_outlined,
     ),
   ];
 
@@ -123,76 +133,11 @@ class _LembagaHomePageState extends State<LembagaHomePage> {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
-    final step = _steps[_selectedStep];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Container(
-              width: 28,
-              height: 28,
-              decoration: BoxDecoration(
-                color: AppColors.maroon,
-                borderRadius: BorderRadius.circular(8),
-              ),
-              child: const Icon(Icons.favorite, size: 16, color: Colors.white),
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'sayangin',
-              style: text.titleLarge?.copyWith(
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-                letterSpacing: -0.3,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
-              decoration: BoxDecoration(
-                color: AppColors.grey100,
-                borderRadius: BorderRadius.circular(6),
-                border: Border.all(color: AppColors.border),
-              ),
-              child: Text(
-                'MITRA',
-                style: text.labelSmall?.copyWith(
-                  color: AppColors.maroon,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 0.9,
-                ),
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          if (user != null)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: IconButton(
-                tooltip: 'Profil Lembaga',
-                onPressed: _openProfile,
-                padding: EdgeInsets.zero,
-                icon: CircleAvatar(
-                  radius: 16,
-                  backgroundColor: AppColors.maroon,
-                  foregroundColor: Colors.white,
-                  child: Text(
-                    user.initials,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
+      backgroundColor: AppColors.paper,
       drawer: _LembagaDrawer(
         user: user,
         onOpenProfile: _openProfile,
@@ -202,79 +147,254 @@ class _LembagaHomePageState extends State<LembagaHomePage> {
         onOpenHistory: _openRiwayatDonasi,
         onLogout: _logout,
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          if (user != null && !user.onboardingComplete) ...[
-            _OnboardingReminderBanner(onOpenProfile: _openProfile),
-            const SizedBox(height: 16),
-          ],
-          _MitraHeroBanner(
-            user: user,
-            onOpenProfile: _openProfile,
-            onOpenNeeds: _openCreateNeed,
-          ),
-          const SectionTitle('Menu Mitra'),
-          _MitraMenuList(
-            onOpenProfile: _openProfile,
-            onOpenDashboard: _openDonationDashboard,
-            onOpenNeeds: _openKelolaKebutuhan,
-            onOpenOffers: _openTawaranMasuk,
-            onOpenHistory: _openRiwayatDonasi,
-          ),
-          const SectionTitle('Alur donasi lembaga (3 langkah)'),
-          SegmentedButton<int>(
-            segments: [
-              for (var i = 0; i < _steps.length; i++)
-                ButtonSegment<int>(value: i, label: Text(_steps[i].tab)),
-            ],
-            selected: {_selectedStep},
-            showSelectedIcon: false,
-            onSelectionChanged: (selected) =>
-                setState(() => _selectedStep = selected.first),
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.border),
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _MitraEditorialHero(
+              user: user,
+              onOpenDashboard: _openDonationDashboard,
+              onOpenCreateNeed: _openCreateNeed,
+              onOpenProfile: _openProfile,
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.grey100,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(step.icon, color: AppColors.maroon, size: 24),
+            if (user != null && !user.onboardingComplete)
+              _OnboardingReminderBanner(onOpenProfile: _openProfile),
+            _MitraMenuSection(
+              needsOnboarding: user != null && !user.onboardingComplete,
+              onOpenProfile: _openProfile,
+              onOpenDashboard: _openDonationDashboard,
+              onOpenNeeds: _openKelolaKebutuhan,
+              onOpenOffers: _openTawaranMasuk,
+              onOpenHistory: _openRiwayatDonasi,
+            ),
+            _MitraFlowSection(
+              steps: _steps,
+              selectedIndex: _selectedStep,
+              onSelect: (index) => setState(() => _selectedStep = index),
+            ),
+            EditorialFooter(
+              groups: [
+                EditorialFooterGroup(
+                  title: 'Donasi',
+                  links: [
+                    (label: 'Dashboard', onTap: _openDonationDashboard),
+                    (label: 'Kebutuhan', onTap: _openKelolaKebutuhan),
+                    (label: 'Tawaran', onTap: _openTawaranMasuk),
+                    (label: 'Riwayat', onTap: _openRiwayatDonasi),
+                  ],
                 ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                EditorialFooterGroup(
+                  title: 'Lembaga',
+                  links: [
+                    (label: 'Data lembaga', onTap: _openProfile),
+                    (label: '+ Buat kebutuhan', onTap: _openCreateNeed),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MitraEditorialHero extends StatelessWidget {
+  final AuthUser? user;
+  final VoidCallback onOpenDashboard;
+  final VoidCallback onOpenCreateNeed;
+  final VoidCallback onOpenProfile;
+
+  const _MitraEditorialHero({
+    required this.user,
+    required this.onOpenDashboard,
+    required this.onOpenCreateNeed,
+    required this.onOpenProfile,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: const BoxConstraints(minHeight: 450),
+      color: AppColors.night,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.7, -0.65),
+                  radius: 1.3,
+                  colors: [
+                    EditorialPalette.maroonGlow.withValues(alpha: 0.72),
+                    AppColors.night,
+                  ],
+                ),
+              ),
+              child: const EditorialStaticImage(
+                'blus-putih.jpg',
+                fit: BoxFit.cover,
+                alignment: Alignment(0, -0.3),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: const [0.0, 0.25, 0.55, 1.0],
+                  colors: [
+                    const Color(0xFF140C0A).withValues(alpha: 0.72),
+                    const Color(0xFF140C0A).withValues(alpha: 0.28),
+                    const Color(0xFF140C0A).withValues(alpha: 0.56),
+                    const Color(0xFF140C0A).withValues(alpha: 0.90),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
                     children: [
-                      Text(
-                        step.title,
-                        style: text.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.ink,
+                      const SayanginBrandLogo(onDark: true, height: 28),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.14),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.34),
+                          ),
+                        ),
+                        child: Text(
+                          'MITRA',
+                          style: editorialMono(
+                            size: 9.5,
+                            color: EditorialPalette.onDark,
+                            fontWeight: FontWeight.w500,
+                            letterSpacing: 1.1,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        step.description,
-                        style: text.bodyMedium?.copyWith(
-                          color: AppColors.inkSoft,
+                      const Spacer(),
+                      if (user != null) ...[
+                        EditorialHeaderAccountButton(
+                          onDark: true,
+                          rightPadding: 0,
+                          onTap: onOpenProfile,
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Builder(
+                        builder: (ctx) => IconButton(
+                          tooltip: 'Buka menu',
+                          onPressed: () => Scaffold.of(ctx).openDrawer(),
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints.tightFor(
+                            width: 36,
+                            height: 36,
+                          ),
+                          style: IconButton.styleFrom(
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          icon: const Icon(
+                            Icons.menu,
+                            size: 22,
+                            color: EditorialPalette.onDark,
+                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                  const SizedBox(height: 56),
+                  if (user != null) ...[
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.32),
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: 0.22),
+                          ),
+                        ),
+                        child: Text(
+                          'Halo, ${user!.displayName} · Lembaga Mitra',
+                          style: editorialMono(
+                            size: 10,
+                            color: EditorialPalette.onDark,
+                            letterSpacing: 0.8,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                  ],
+                  const EditorialEyebrow('PORTAL LEMBAGA MITRA', onDark: true),
+                  const SizedBox(height: 10),
+                  Text.rich(
+                    TextSpan(
+                      style: editorialSerif(
+                        size: 46,
+                        height: 0.98,
+                        letterSpacing: -1.0,
+                        color: EditorialPalette.onDark,
+                      ),
+                      children: [
+                        const TextSpan(text: 'Kelola donasi\n'),
+                        TextSpan(
+                          text: 'tepat sasaran.',
+                          style: editorialSerif(
+                            size: 48,
+                            fontStyle: FontStyle.italic,
+                            color: const Color(0xFFEBD2CC),
+                            height: 0.98,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Publikasikan daftar kebutuhan barang secara spesifik dan pantau kiriman donasi yang masuk untuk penerima manfaat.',
+                    style: editorialSans(
+                      size: 14.5,
+                      color: EditorialPalette.onDarkMuted,
+                      height: 1.5,
+                    ),
+                  ),
+                  const SizedBox(height: 22),
+                  EditorialPrimaryPill(
+                    label: 'Dashboard donasi',
+                    height: 48,
+                    expand: true,
+                    onPressed: onOpenDashboard,
+                  ),
+                  const SizedBox(height: 10),
+                  EditorialGhostDarkPill(
+                    label: '+ Buat kebutuhan',
+                    height: 48,
+                    expand: true,
+                    onPressed: onOpenCreateNeed,
+                  ),
+                ],
+              ),
             ),
           ),
         ],
@@ -290,151 +410,47 @@ class _OnboardingReminderBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFFF7E8),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFEBD2A0)),
+      padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
+      decoration: const BoxDecoration(
+        color: Color(0xFFFFF8EB),
+        border: Border(bottom: BorderSide(color: Color(0xFFE5CE9E))),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(
                 Icons.info_outline,
-                size: 20,
+                size: 16,
                 color: Color(0xFF8A5A00),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Profil lembaga belum lengkap. Lengkapi nama dan alamat lembaga untuk mulai mempublikasikan kebutuhan donasi.',
-                  style: text.bodySmall?.copyWith(
-                    color: const Color(0xFF6B4600),
-                    height: 1.4,
-                  ),
+              const SizedBox(width: 8),
+              Text(
+                'PROFIL BELUM LENGKAP',
+                style: editorialMono(
+                  size: 10.5,
+                  color: const Color(0xFF8A5A00),
+                  letterSpacing: 1.3,
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton(
-              onPressed: onOpenProfile,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.ink,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-              ),
-              child: const Text('Lengkapi Profil'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MitraHeroBanner extends StatelessWidget {
-  final AuthUser? user;
-  final VoidCallback onOpenProfile;
-  final VoidCallback onOpenNeeds;
-
-  const _MitraHeroBanner({
-    required this.user,
-    required this.onOpenProfile,
-    required this.onOpenNeeds,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
-    return Container(
-      padding: const EdgeInsets.all(22),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: const RadialGradient(
-          center: Alignment(0.75, -0.75),
-          radius: 1.25,
-          colors: [Color(0x997A1E2A), AppColors.night],
-        ),
-        color: AppColors.night,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (user != null) ...[
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: const Color(0x26F4EEEB),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                'Halo, ${user!.displayName} · Lembaga Mitra',
-                style: text.labelSmall?.copyWith(
-                  color: const Color(0xFFF4EEEB),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
-          ],
+          const SizedBox(height: 6),
           Text(
-            'PORTAL LEMBAGA MITRA',
-            style: text.labelSmall?.copyWith(
-              color: const Color(0xFFCFC3BE),
-              letterSpacing: 1.3,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Kelola donasi\ntepat sasaran.',
-            style: text.headlineMedium?.copyWith(
-              color: const Color(0xFFF4EEEB),
-              fontWeight: FontWeight.w800,
-              height: 1.15,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'Publikasikan daftar kebutuhan barang secara spesifik dan pantau kiriman donasi yang masuk untuk penerima manfaat.',
-            style: text.bodyMedium?.copyWith(
-              color: const Color(0xFFCFC3BE),
+            'Lengkapi nama, alamat, dan dokumen legalitas lembaga untuk mulai mempublikasikan kebutuhan donasi.',
+            style: editorialSans(
+              size: 13.5,
+              color: const Color(0xFF5D3D00),
               height: 1.45,
             ),
           ),
-          const SizedBox(height: 18),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: [
-              FilledButton.icon(
-                onPressed: onOpenProfile,
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFFF4EEEB),
-                  foregroundColor: AppColors.ink,
-                ),
-                icon: const Icon(Icons.business_outlined, size: 18),
-                label: const Text('Profil Lembaga'),
-              ),
-              OutlinedButton.icon(
-                onPressed: onOpenNeeds,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFFF4EEEB),
-                  side: const BorderSide(color: Color(0x55CFC3BE)),
-                ),
-                icon: const Icon(Icons.add, size: 18),
-                label: const Text('Buat Kebutuhan'),
-              ),
-            ],
+          const SizedBox(height: 12),
+          EditorialDarkPill(
+            label: 'Lengkapi Profil',
+            height: 38,
+            onPressed: onOpenProfile,
           ),
         ],
       ),
@@ -442,14 +458,16 @@ class _MitraHeroBanner extends StatelessWidget {
   }
 }
 
-class _MitraMenuList extends StatelessWidget {
+class _MitraMenuSection extends StatelessWidget {
+  final bool needsOnboarding;
   final VoidCallback onOpenProfile;
   final VoidCallback onOpenDashboard;
   final VoidCallback onOpenNeeds;
   final VoidCallback onOpenOffers;
   final VoidCallback onOpenHistory;
 
-  const _MitraMenuList({
+  const _MitraMenuSection({
+    required this.needsOnboarding,
     required this.onOpenProfile,
     required this.onOpenDashboard,
     required this.onOpenNeeds,
@@ -459,114 +477,192 @@ class _MitraMenuList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = [
-      (
-        number: '01',
-        title: 'Profil & Data Lembaga',
-        subtitle: 'Data lembaga, status verifikasi, dokumen legalitas, & akun',
-        icon: Icons.business_outlined,
-        highlighted: true,
-        onTap: onOpenProfile,
-      ),
-      (
-        number: '02',
-        title: 'Dashboard Donasi',
-        subtitle: 'Pantau ringkasan & aktivitas donasi masuk',
-        icon: Icons.dashboard_outlined,
-        highlighted: false,
-        onTap: onOpenDashboard,
-      ),
-      (
-        number: '03',
-        title: 'Kelola Kebutuhan',
-        subtitle: 'Buat & perbarui daftar kebutuhan barang lembaga',
-        icon: Icons.checklist_outlined,
-        highlighted: false,
-        onTap: onOpenNeeds,
-      ),
-      (
-        number: '04',
-        title: 'Tawaran Masuk',
-        subtitle: 'Tinjau dan terima kiriman barang dari donatur',
-        icon: Icons.inbox_outlined,
-        highlighted: false,
-        onTap: onOpenOffers,
-      ),
-      (
-        number: '05',
-        title: 'Riwayat Donasi',
-        subtitle: 'Daftar barang donasi yang telah diterima',
-        icon: Icons.history_outlined,
-        highlighted: false,
-        onTap: onOpenHistory,
-      ),
-    ];
-
-    return Column(
-      children: [
-        for (final item in items)
-          Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(
-                color: item.highlighted ? AppColors.maroon : AppColors.border,
-                width: item.highlighted ? 1.4 : 1,
-              ),
-            ),
-            child: ListTile(
-              onTap: item.onTap,
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 16,
-                vertical: 6,
-              ),
-              leading: CircleAvatar(
-                backgroundColor: item.highlighted
-                    ? AppColors.maroon
-                    : AppColors.grey100,
-                foregroundColor: item.highlighted
-                    ? Colors.white
-                    : AppColors.ink,
-                child: Icon(item.icon, size: 20),
-              ),
-              title: Row(
-                children: [
-                  Text(
-                    item.number,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: AppColors.inkMuted,
-                      letterSpacing: 0.8,
-                    ),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 36, 20, 36),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const EditorialEyebrow('Menu Mitra'),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(
+              style: editorialSerif(size: 34, color: AppColors.ink),
+              children: [
+                const TextSpan(text: 'Ruang '),
+                TextSpan(
+                  text: 'kelola',
+                  style: editorialSerif(
+                    size: 36,
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.maroon,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      item.title,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          EditorialMenuRow(
+            number: '01',
+            title: 'Profil & Data Lembaga',
+            subtitle:
+                'Data lembaga, status verifikasi, dokumen legalitas, & akun',
+            showTopBorder: true,
+            accentTitle: needsOnboarding,
+            onTap: onOpenProfile,
+          ),
+          EditorialMenuRow(
+            number: '02',
+            title: 'Dashboard Donasi',
+            subtitle: 'Pantau ringkasan & aktivitas donasi masuk',
+            onTap: onOpenDashboard,
+          ),
+          EditorialMenuRow(
+            number: '03',
+            title: 'Kelola Kebutuhan',
+            subtitle: 'Buat & perbarui daftar kebutuhan barang lembaga',
+            onTap: onOpenNeeds,
+          ),
+          EditorialMenuRow(
+            number: '04',
+            title: 'Tawaran Masuk',
+            subtitle: 'Tinjau dan terima kiriman barang dari donatur',
+            onTap: onOpenOffers,
+          ),
+          EditorialMenuRow(
+            number: '05',
+            title: 'Riwayat Donasi',
+            subtitle: 'Daftar barang donasi yang telah diterima',
+            onTap: onOpenHistory,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MitraFlowSection extends StatelessWidget {
+  final List<
+    ({
+      String tab,
+      String title,
+      String description,
+      String imageFile,
+      IconData fallbackIcon,
+    })
+  >
+  steps;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
+
+  const _MitraFlowSection({
+    required this.steps,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final step = steps[selectedIndex];
+    return Container(
+      decoration: const BoxDecoration(
+        border: Border(top: BorderSide(color: AppColors.border)),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 38, 20, 44),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const EditorialEyebrow('Cara kerja mitra'),
+          const SizedBox(height: 8),
+          Text.rich(
+            TextSpan(
+              style: editorialSerif(size: 34, color: AppColors.ink),
+              children: [
+                const TextSpan(text: 'Alur '),
+                TextSpan(
+                  text: 'donasi',
+                  style: editorialSerif(
+                    size: 36,
+                    fontStyle: FontStyle.italic,
+                    color: AppColors.maroon,
+                  ),
+                ),
+                const TextSpan(text: ' lembaga'),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              for (var i = 0; i < steps.length; i++) ...[
+                if (i > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: i == selectedIndex
+                      ? EditorialDarkPill(
+                          label: steps[i].tab,
+                          height: 38,
+                          expand: true,
+                          onPressed: () => onSelect(i),
+                        )
+                      : EditorialOutlinePill(
+                          label: steps[i].tab,
+                          height: 38,
+                          expand: true,
+                          onPressed: () => onSelect(i),
+                        ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          AspectRatio(
+            aspectRatio: 4 / 3,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(2),
+              child: Container(
+                color: EditorialPalette.photoBg,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 240),
+                  child: SizedBox.expand(
+                    key: ValueKey(step.imageFile),
+                    child: EditorialStaticImage(
+                      step.imageFile,
+                      fit: BoxFit.cover,
+                      fallback: Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              step.fallbackIcon,
+                              size: 40,
+                              color: AppColors.maroon,
+                            ),
+                            const SizedBox(height: 8),
+                            EditorialEyebrow(step.tab),
+                          ],
+                        ),
                       ),
                     ),
                   ),
-                ],
-              ),
-              subtitle: Padding(
-                padding: const EdgeInsets.only(top: 2),
-                child: Text(
-                  item.subtitle,
-                  style: Theme.of(context).textTheme.bodySmall
-                      ?.copyWith(color: AppColors.inkSoft),
                 ),
-              ),
-              trailing: const Icon(
-                Icons.arrow_forward,
-                size: 18,
-                color: AppColors.inkMuted,
               ),
             ),
           ),
-      ],
+          const SizedBox(height: 16),
+          Text(
+            step.title,
+            style: editorialSerif(size: 26, color: AppColors.ink),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            step.description,
+            style: editorialSans(
+              size: 14.5,
+              color: AppColors.inkSoft,
+              height: 1.5,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -592,30 +688,72 @@ class _LembagaDrawer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     return Drawer(
       backgroundColor: AppColors.paper,
       child: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
-            if (user != null)
+            Row(
+              children: [
+                const SayanginBrandLogo(onDark: false, height: 26),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.grey100,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Text(
+                    'MITRA',
+                    style: editorialMono(
+                      size: 9.5,
+                      color: AppColors.maroon,
+                      fontWeight: FontWeight.w500,
+                      letterSpacing: 1.1,
+                    ),
+                  ),
+                ),
+                const Spacer(),
+                IconButton(
+                  tooltip: 'Tutup menu',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close, size: 20, color: AppColors.ink),
+                ),
+              ],
+            ),
+            if (user != null) ...[
+              const SizedBox(height: 8),
               InkWell(
                 onTap: () {
                   Navigator.pop(context);
                   onOpenProfile();
                 },
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 16, 16),
+                borderRadius: BorderRadius.circular(10),
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.border),
+                  ),
                   child: Row(
                     children: [
                       CircleAvatar(
-                        radius: 22,
+                        radius: 18,
                         backgroundColor: AppColors.maroon,
                         foregroundColor: Colors.white,
                         child: Text(
                           user!.initials,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                          style: editorialSans(
+                            size: 12,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 12),
@@ -627,8 +765,9 @@ class _LembagaDrawer extends StatelessWidget {
                               user!.displayName,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: text.titleMedium?.copyWith(
-                                fontWeight: FontWeight.w700,
+                              style: editorialSans(
+                                size: 14,
+                                fontWeight: FontWeight.w600,
                                 color: AppColors.ink,
                               ),
                             ),
@@ -638,26 +777,9 @@ class _LembagaDrawer extends StatelessWidget {
                                   : '@${user!.username}',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: text.bodySmall?.copyWith(
+                              style: editorialSans(
+                                size: 12,
                                 color: AppColors.inkMuted,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.grey100,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                'Lembaga Mitra',
-                                style: text.labelSmall?.copyWith(
-                                  color: AppColors.maroon,
-                                  fontWeight: FontWeight.w700,
-                                ),
                               ),
                             ),
                           ],
@@ -665,80 +787,89 @@ class _LembagaDrawer extends StatelessWidget {
                       ),
                       const Icon(
                         Icons.chevron_right,
+                        size: 18,
                         color: AppColors.inkMuted,
                       ),
                     ],
                   ),
                 ),
               ),
-            const Divider(height: 1),
-            ListTile(
-              leading: const Icon(Icons.home_outlined, color: AppColors.ink),
-              title: const Text('Beranda Mitra'),
-              onTap: () => Navigator.pop(context),
-            ),
-            ListTile(
-              leading: const Icon(
-                Icons.business_outlined,
-                color: AppColors.maroon,
-              ),
-              title: const Text('Profil & Data Lembaga'),
-              subtitle: const Text('Kelola profil & verifikasi'),
-              onTap: () {
-                Navigator.pop(context);
-                onOpenProfile();
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(
-                Icons.dashboard_outlined,
-                color: AppColors.ink,
-              ),
-              title: const Text('Dashboard Donasi'),
+            ],
+            const SizedBox(height: 20),
+            const EditorialEyebrow('Menu Mitra'),
+            const SizedBox(height: 8),
+            EditorialMenuRow(
+              number: '01',
+              title: 'Dashboard Donasi',
+              subtitle: 'Pantau ringkasan & aktivitas donasi',
+              showTopBorder: true,
               onTap: () {
                 Navigator.pop(context);
                 onOpenDashboard();
               },
             ),
-            ListTile(
-              leading: const Icon(
-                Icons.checklist_outlined,
-                color: AppColors.ink,
-              ),
-              title: const Text('Kelola Kebutuhan'),
+            EditorialMenuRow(
+              number: '02',
+              title: 'Kelola Kebutuhan',
+              subtitle: 'Buat & perbarui daftar kebutuhan barang',
               onTap: () {
                 Navigator.pop(context);
                 onOpenNeeds();
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.inbox_outlined, color: AppColors.ink),
-              title: const Text('Tawaran Masuk'),
+            EditorialMenuRow(
+              number: '03',
+              title: 'Tawaran Masuk',
+              subtitle: 'Tinjau dan terima kiriman donatur',
               onTap: () {
                 Navigator.pop(context);
                 onOpenOffers();
               },
             ),
-            ListTile(
-              leading: const Icon(Icons.history_outlined, color: AppColors.ink),
-              title: const Text('Riwayat Donasi'),
+            EditorialMenuRow(
+              number: '04',
+              title: 'Riwayat Donasi',
+              subtitle: 'Daftar barang donasi yang telah diterima',
               onTap: () {
                 Navigator.pop(context);
                 onOpenHistory();
               },
             ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: AppColors.maroon),
-              title: const Text(
-                'Keluar',
-                style: TextStyle(
-                  color: AppColors.maroon,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
+            EditorialMenuRow(
+              number: '05',
+              title: 'Data Lembaga',
+              subtitle: 'Profil, dokumen legalitas, & pengaturan akun',
               onTap: () {
+                Navigator.pop(context);
+                onOpenProfile();
+              },
+            ),
+            const SizedBox(height: 22),
+            EditorialPrimaryPill(
+              label: 'Dashboard donasi',
+              height: 46,
+              expand: true,
+              onPressed: () {
+                Navigator.pop(context);
+                onOpenDashboard();
+              },
+            ),
+            const SizedBox(height: 10),
+            EditorialOutlinePill(
+              label: 'Profil lembaga',
+              height: 46,
+              expand: true,
+              onPressed: () {
+                Navigator.pop(context);
+                onOpenProfile();
+              },
+            ),
+            const SizedBox(height: 10),
+            EditorialOutlinePill(
+              label: 'Keluar',
+              height: 46,
+              expand: true,
+              onPressed: () {
                 Navigator.pop(context);
                 onLogout();
               },

@@ -152,7 +152,9 @@ class _ChallengeFormPageState extends State<ChallengeFormPage> {
       child: Scaffold(
         appBar: buildImpactAppBar(
           context,
-          title: _isEdit ? 'Ubah tantangan' : 'Tambah tantangan',
+          title: _isEdit ? 'Ubah' : 'Tambah',
+          accent: 'tantangan',
+          titleSize: 28,
         ),
         body: Form(
           key: _formKey,

@@ -86,7 +86,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
       child: Scaffold(
         appBar: buildImpactAppBar(
           context,
-          title: 'Papan peringkat',
+          title: 'Papan',
+          accent: 'peringkat',
+          titleSize: 28,
           showAvatar: loggedIn,
         ),
         body: FutureBuilder<Leaderboard>(

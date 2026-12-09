@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../auth/auth_provider.dart';
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../models.dart';
 import '../profile_api.dart';
 
@@ -185,11 +186,10 @@ class _EditLembagaProfilePageState extends State<EditLembagaProfilePage> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: Text(
-          _isOnboarding ? 'Lengkapi Profil Lembaga' : 'Ubah Profil Lembaga',
-        ),
+      appBar: buildEditorialAppBar(
+        title: _isOnboarding ? 'Lengkapi' : 'Ubah',
+        accent: 'profil lembaga',
+        titleSize: 26,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

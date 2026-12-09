@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../auth/auth_provider.dart';
 import '../../impact/widgets.dart' show ErrorView;
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -189,24 +190,11 @@ class _KebutuhanAktifPageState extends State<KebutuhanAktifPage> {
     return Scaffold(
       backgroundColor: AppColors.paper,
       drawer: showDrawer ? const DonationDrawer() : null,
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        iconTheme: const IconThemeData(color: AppColors.ink),
-        title: const Text(
-          'Donasikan',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-          ),
-        ),
+      appBar: buildEditorialAppBar(
+        title: 'Donasi',
+        accent: 'kan',
+        space: false,
         actions: const [DonationHeaderAvatar()],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
-        ),
       ),
       body: FutureBuilder<List<Kebutuhan>>(
         future: _future,

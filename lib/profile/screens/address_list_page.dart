@@ -9,6 +9,7 @@ import 'package:provider/provider.dart';
 import '../../auth/models.dart';
 import '../../impact/widgets.dart' show ErrorView;
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../models.dart';
 import '../profile_api.dart';
 import 'address_form_page.dart';
@@ -177,9 +178,10 @@ class _AddressListPageState extends State<AddressListPage> {
     ];
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: const Text('Alamat Pengiriman'),
+      appBar: buildEditorialAppBar(
+        title: 'Alamat',
+        accent: 'pengiriman',
+        titleSize: 28,
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),

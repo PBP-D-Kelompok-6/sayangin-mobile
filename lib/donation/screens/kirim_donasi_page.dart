@@ -4,6 +4,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../donation_api.dart';
 import '../models.dart';
 import '../widgets.dart';
@@ -145,24 +146,11 @@ class _KirimDonasiPageState extends State<KirimDonasiPage> {
 
     return Scaffold(
       backgroundColor: AppColors.paper,
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        surfaceTintColor: Colors.transparent,
-        centerTitle: false,
-        iconTheme: const IconThemeData(color: AppColors.ink),
-        title: const Text(
-          'Kirim donasi',
-          style: TextStyle(
-            fontSize: 15,
-            fontWeight: FontWeight.w700,
-            color: AppColors.ink,
-          ),
-        ),
+      appBar: buildEditorialAppBar(
+        title: 'Kirim',
+        accent: 'donasi',
+        titleSize: 28,
         actions: const [DonationHeaderAvatar()],
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: AppColors.border),
-        ),
       ),
       body: Form(
         key: _formKey,

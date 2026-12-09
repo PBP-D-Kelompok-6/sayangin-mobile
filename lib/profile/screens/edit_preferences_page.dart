@@ -5,6 +5,7 @@ import 'package:pbp_django_auth/pbp_django_auth.dart';
 import 'package:provider/provider.dart';
 
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../models.dart';
 import '../profile_api.dart';
 
@@ -93,9 +94,10 @@ class _EditPreferencesPageState extends State<EditPreferencesPage> {
     final text = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.paper,
-        title: const Text('Preferensi'),
+      appBar: buildEditorialAppBar(
+        title: 'Preferensi',
+        accent: 'kamu',
+        titleSize: 28,
       ),
       body: SafeArea(
         child: SingleChildScrollView(

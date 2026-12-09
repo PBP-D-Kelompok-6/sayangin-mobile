@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import '../../auth/auth_provider.dart';
 import '../../shared/app_colors.dart';
+import '../../shared/editorial_header.dart';
 import '../profile_api.dart';
 
 class ChangePasswordPage extends StatefulWidget {
@@ -131,12 +132,14 @@ class _ChangePasswordPageState extends State<ChangePasswordPage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final title = widget.hasUsablePassword
-        ? 'Ubah Kata Sandi'
-        : 'Atur Kata Sandi';
+    final titlePrefix = widget.hasUsablePassword ? 'Ubah' : 'Atur';
 
     return Scaffold(
-      appBar: AppBar(backgroundColor: AppColors.paper, title: Text(title)),
+      appBar: buildEditorialAppBar(
+        title: titlePrefix,
+        accent: 'Kata Sandi',
+        titleSize: 28,
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
