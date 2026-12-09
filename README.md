@@ -5,7 +5,7 @@
 ## Tautan Penting
 - Situs web (PWS): [muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id](https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id)
 - Repositori situs web Django: [PBP-D-Kelompok-6/sayangin](https://github.com/PBP-D-Kelompok-6/sayangin)
-- Desain Figma: [Figma]([https://www.figma.com/design/gwE9NWB3Qvtjp4aHCL2q0R](https://www.figma.com/design/e7z3Iaf1L8OmcydvKkvKrY/Sayangin-%E2%80%94-UI-FOR-EVERY-MODUL?node-id=1-6&t=MJFlOXe3hvT8ziUs-1))
+- Desain Figma: [Figma](https://www.figma.com/design/e7z3Iaf1L8OmcydvKkvKrY/Sayangin-%E2%80%94-UI-FOR-EVERY-MODUL?node-id=1-6&t=MJFlOXe3hvT8ziUs-1)
 - APK (seluruh history rilis): [GitHub Releases](https://github.com/PBP-D-Kelompok-6/sayangin-mobile/releases)
 - Video Promosi: [Video Promosi](https://youtu.be/WBvxES_anDw)
 
