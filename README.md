@@ -6,7 +6,7 @@
 - Situs web (PWS): [muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id](https://muhammad-ghazi51-sayang-in.pws.cs.ui.ac.id)
 - Repositori situs web Django: [PBP-D-Kelompok-6/sayangin](https://github.com/PBP-D-Kelompok-6/sayangin)
 - Desain Figma: [Figma](https://www.figma.com/design/gwE9NWB3Qvtjp4aHCL2q0R)
-- APK (rilis terbaru): [GitHub Releases](https://github.com/PBP-D-Kelompok-6/sayangin-mobile/releases/latest)
+- APK (rilis terbaru): [GitHub Releases](https://github.com/PBP-D-Kelompok-6/sayangin-mobile/releases)
 
 ## Anggota Kelompok 6 - PBP D
 | NPM | Nama |
