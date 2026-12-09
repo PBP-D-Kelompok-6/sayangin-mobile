@@ -78,7 +78,10 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
               },
             ),
             // Katalog Marketplace sebagai tab; tema dipasang di sini karena tidak lewat marketRoute.
-            Builder(builder: (context) => Theme(data: marketTheme(context), child: const CatalogPage())),
+            Builder(
+              builder: (context) =>
+                  Theme(data: marketTheme(context), child: const CatalogPage()),
+            ),
             DonationPage(
               key: ValueKey('donation-${auth.authVersion}'),
               embeddedInMainNav: true,
@@ -116,11 +119,26 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             ),
           ]
         : const [
-            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Beranda'),
-            NavigationDestination(icon: Icon(Icons.checkroom_outlined), label: 'Lemari'),
-            NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), label: 'Marketplace'),
-            NavigationDestination(icon: Icon(Icons.favorite_border), label: 'Donasi'),
-            NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: 'Dampak'),
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              label: 'Beranda',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.checkroom_outlined),
+              label: 'Lemari',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.shopping_bag_outlined),
+              label: 'Marketplace',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.favorite_border),
+              label: 'Donasi',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.auto_awesome_outlined),
+              label: 'Dampak',
+            ),
           ];
 
     final safeIndex = _currentIndex.clamp(0, pages.length - 1);
@@ -144,14 +162,20 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             labelTextStyle: WidgetStateProperty.resolveWith(
               (s) => GoogleFonts.interTight(
                 fontSize: 11,
-                fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
-                color: s.contains(WidgetState.selected) ? AppColors.maroon : AppColors.inkSoft,
+                fontWeight: s.contains(WidgetState.selected)
+                    ? FontWeight.w600
+                    : FontWeight.w400,
+                color: s.contains(WidgetState.selected)
+                    ? AppColors.maroon
+                    : AppColors.inkSoft,
               ),
             ),
             iconTheme: WidgetStateProperty.resolveWith(
               (s) => IconThemeData(
                 size: 22,
-                color: s.contains(WidgetState.selected) ? AppColors.maroon : AppColors.inkSoft,
+                color: s.contains(WidgetState.selected)
+                    ? AppColors.maroon
+                    : AppColors.inkSoft,
               ),
             ),
           ),
