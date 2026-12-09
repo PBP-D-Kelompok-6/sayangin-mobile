@@ -1,6 +1,7 @@
 // Halaman utama (Beranda) & kerangka navigasi aplikasi Sayangin.
 // Mengikuti palet warna global (AppColors) serta struktur halaman web (templates/index.html).
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../auth/auth_provider.dart';
@@ -59,21 +60,13 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             ),
             ProfilePage(key: ValueKey('lembaga-profile-${auth.authVersion}')),
           ]
+        // Urutan sama dengan tab bar web versi HP: Beranda, Lemari, Marketplace, Donasi, Dampak
         : <Widget>[
             HomePage(
-              onNavigateToImpact: () => _selectTab(1),
-              onNavigateToLemari: () => _selectTab(2),
+              onNavigateToImpact: () => _selectTab(4),
+              onNavigateToLemari: () => _selectTab(1),
               onNavigateToDonation: () => _selectTab(3),
-              onNavigateToMarketplace: () => _selectTab(4),
-            ),
-            ImpactDashboardPage(
-              key: ValueKey('impact-${auth.authVersion}'),
-              onLoginRequested: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginPage()),
-                );
-              },
+              onNavigateToMarketplace: () => _selectTab(2),
             ),
             LemariPage(
               key: ValueKey('lemari-${auth.authVersion}'),
@@ -84,12 +77,21 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
                 );
               },
             ),
+            // Katalog Marketplace sebagai tab; tema dipasang di sini karena tidak lewat marketRoute.
+            Builder(builder: (context) => Theme(data: marketTheme(context), child: const CatalogPage())),
             DonationPage(
               key: ValueKey('donation-${auth.authVersion}'),
               embeddedInMainNav: true,
             ),
-            // Katalog Marketplace sebagai tab; tema dipasang di sini karena tidak lewat marketRoute.
-            Builder(builder: (context) => Theme(data: marketTheme(context), child: const CatalogPage())),
+            ImpactDashboardPage(
+              key: ValueKey('impact-${auth.authVersion}'),
+              onLoginRequested: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const LoginPage()),
+                );
+              },
+            ),
           ];
 
     final destinations = isLembaga
@@ -114,34 +116,11 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
             ),
           ]
         : const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home, color: AppColors.maroon),
-              label: 'Beranda',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.auto_awesome_outlined),
-              selectedIcon: Icon(Icons.auto_awesome, color: AppColors.maroon),
-              label: 'Dampak',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.checkroom_outlined),
-              selectedIcon: Icon(Icons.checkroom, color: AppColors.maroon),
-              label: 'Lemari',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.volunteer_activism_outlined),
-              selectedIcon: Icon(
-                Icons.volunteer_activism,
-                color: AppColors.maroon,
-              ),
-              label: 'Donasi',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.storefront_outlined),
-              selectedIcon: Icon(Icons.storefront, color: AppColors.maroon),
-              label: 'Belanja',
-            ),
+            NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Beranda'),
+            NavigationDestination(icon: Icon(Icons.checkroom_outlined), label: 'Lemari'),
+            NavigationDestination(icon: Icon(Icons.shopping_bag_outlined), label: 'Marketplace'),
+            NavigationDestination(icon: Icon(Icons.favorite_border), label: 'Donasi'),
+            NavigationDestination(icon: Icon(Icons.auto_awesome_outlined), label: 'Dampak'),
           ];
 
     final safeIndex = _currentIndex.clamp(0, pages.length - 1);
@@ -152,12 +131,35 @@ class _MainNavigationPageState extends State<MainNavigationPage> {
         decoration: const BoxDecoration(
           border: Border(top: BorderSide(color: AppColors.border)),
         ),
-        child: NavigationBar(
-          selectedIndex: safeIndex,
-          onDestinationSelected: _selectTab,
-          backgroundColor: AppColors.paper,
-          indicatorColor: AppColors.grey100,
-          destinations: destinations,
+        // Gaya tab bar web versi HP (marketplace.css .tabbar): tinggi 64, label 11px,
+        // aktif = maroon tebal tanpa latar pil.
+        child: NavigationBarTheme(
+          data: NavigationBarThemeData(
+            height: 64,
+            backgroundColor: AppColors.paper,
+            surfaceTintColor: Colors.transparent,
+            elevation: 0,
+            indicatorColor: Colors.transparent,
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+            labelTextStyle: WidgetStateProperty.resolveWith(
+              (s) => GoogleFonts.interTight(
+                fontSize: 11,
+                fontWeight: s.contains(WidgetState.selected) ? FontWeight.w600 : FontWeight.w400,
+                color: s.contains(WidgetState.selected) ? AppColors.maroon : AppColors.inkSoft,
+              ),
+            ),
+            iconTheme: WidgetStateProperty.resolveWith(
+              (s) => IconThemeData(
+                size: 22,
+                color: s.contains(WidgetState.selected) ? AppColors.maroon : AppColors.inkSoft,
+              ),
+            ),
+          ),
+          child: NavigationBar(
+            selectedIndex: safeIndex,
+            onDestinationSelected: _selectTab,
+            destinations: destinations,
+          ),
         ),
       ),
     );

@@ -148,6 +148,10 @@ void main() {
           find.descendant(of: navBar, matching: find.text('Donasi')),
           findsOneWidget,
         );
+        expect(
+          find.descendant(of: navBar, matching: find.text('Marketplace')),
+          findsOneWidget,
+        );
         expect(find.byType(HomePage), findsOneWidget);
         expect(find.byType(LembagaHomePage), findsNothing);
       },
